@@ -235,6 +235,7 @@ select.tsel{background:var(--ink);color:var(--paper);border:1px solid var(--line
 .book-rv .prv-list{grid-template-columns:1fr}
 @media (min-width:1000px){.book-wrap{grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:48px;align-items:start}.book-rv{border-top:0;padding-top:28px}.book-wrap.solo{grid-template-columns:minmax(0,640px);justify-content:center}}
 .load-note{color:var(--bad-text);font-size:var(--fs-ui);margin:4px 0 0}
+.ln-any{appearance:none;display:block;text-align:left;background:none;border:0;margin:2px 0 0;padding:4px 0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer} /* promoter kín: chuyển sang để quán xếp người */
 /* chân trang: logo quán, câu chào, nút mạng xã hội */
 footer.foot{border-top:1px solid var(--line);margin-top:24px;padding-block:36px 44px}
 footer.foot .fmark{display:block;height:22px;width:auto}
@@ -289,6 +290,18 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);padding:
 .done .display:not(.done-hold){padding-top:.18em} /* màn cảm ơn trên tablet: chừa chỗ dấu hỏi trên chữ hoa, không đè dòng "bàn …" phía trên */
 /* GIỮ CHỖ: nhỏ hơn 30% và đủ line-height để dấu Ữ, Ỗ không đè dòng "đã gửi yêu cầu" */
 .done .display.done-hold{font-size:clamp(31px,6.3vw,67px);line-height:1.2}
+/* mã đặt bàn + tóm tắt trên màn GIỮ CHỖ (28/11): khách chụp lại để đối chiếu */
+.done-ref{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:0}
+.done-ref span{font-size:var(--fs-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--concrete)}
+.done-ref b{font-family:var(--display);font-weight:400;font-size:var(--fs-d-l);line-height:1;letter-spacing:.08em;color:var(--acid)}
+.done-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;margin:0 0 6px;border-top:1px solid var(--line)}
+.done-sum div{padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
+.done-sum div:first-child{grid-column:1/-1}
+.done-sum dt{font-size:var(--fs-xs);color:var(--concrete)}
+.done-sum dd{margin:0;font-size:var(--fs-lead);font-weight:500;color:var(--paper);overflow-wrap:anywhere}
+@media (min-width:700px){.done-sum{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.done-tip{margin:0 0 14px;font-size:var(--fs-ui);color:var(--paper-2);max-width:46ch}
+.done-tip a{color:var(--acid);font-weight:700;white-space:nowrap}
 
 .rate-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:end}
 .rate-face{position:relative;aspect-ratio:3/4;background:var(--acid);overflow:hidden;transform:skewX(-6deg);border:2px solid var(--acid)}
@@ -586,6 +599,8 @@ button.btn-line{background:none;font-family:var(--display);font-size:var(--fs-md
 .ros-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
 .ros-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:var(--fs-d-m);line-height:1.3;text-transform:uppercase;text-wrap:balance}
 .ros-head p{margin:8px 0 0;color:var(--paper-3);max-width:68ch;font-size:var(--fs-ui)}
+.ros-full{display:block;margin-top:4px;color:var(--paper-2)} /* có người kín tối nay (28/11) */
+.ros-full a{color:var(--acid);font-weight:700;text-underline-offset:3px;white-space:nowrap}
 @media (min-width:900px){.ros-head h2{font-size:var(--fs-d-xl)}.ros-head p{font-size:var(--fs-body)}}
 @media (min-width:1100px){.ros-head h2 br{display:none}}
 .ros-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1 1 100%}
@@ -853,6 +868,7 @@ body.paper .tk .tqb:hover:not(:disabled){background:var(--acid);color:var(--ink)
 body.paper .tk .tqb:disabled{opacity:.3;cursor:not-allowed}
 body.paper .tk .dhint{font-size:var(--fs-sm);color:var(--muted-p)}
 body.paper .tk .load-note{color:var(--bad-p);font-size:var(--fs-ui)}
+body.paper .tk .ln-any{color:var(--ink)}
 body.paper .tk .hold-note{background:var(--acid);color:var(--ink);padding:10px 12px;font-size:var(--fs-ui)}
 body.paper .tk .hold-note.bad{background:transparent;color:var(--bad-p);border-left:3px solid var(--bad-p)}
 body.paper .tk .tmap-wrap{border:2px solid var(--ink)}
@@ -990,6 +1006,9 @@ const S={flyDate:"",flyWeek:"",db:null,user:null,assets:null,canEdit:false,canWr
 const app=document.getElementById("app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rid=(n=12)=>{const a="abcdefghijkmnpqrstuvwxyz23456789";let s="";const r=crypto.getRandomValues(new Uint8Array(n));for(const x of r)s+=a[x%a.length];return s};
+/* mã đặt bàn khách giữ (anh Minh chọn gói B, 28/11): 6 ký tự cuối của id viết hoa, trùng với ma_dat trong tin Zalo (tools/apps-script/Code.gs).
+   bộ chữ của rid không có 0, 1, l, o nên đọc qua điện thoại không lẫn */
+const bookRef=id=>String(id||"").slice(-6).toUpperCase();
 const mkCode=()=>{let s="";const r=crypto.getRandomValues(new Uint8Array(6));for(const x of r)s+=CODE_ABC[x%CODE_ABC.length];return s};
 const PUBLIC_MIN_STARS=4; // tab đánh giá chỉ hiện lượt từ 4 sao; 1–3 sao chỉ quản lý xem
 const fmt1=n=>n.toLocaleString("vi-VN",{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -1614,6 +1633,7 @@ function renderLineup(){
   const loading=!S.loaded.idols&&!S.dbMissing;
   const empty=!loading&&!rows.length;
   const tdy=todayStr();
+  const anyFull=rows.some(r=>loadOf(tdy,r.idol.id)>=LOAD_MAX); // có người kín tối nay thì chỉ lối đặt cho quán xếp người (gói B, 28/11)
   const shown=S.rosShown=Math.max(ROS_CUT,S.rosShown||0); // số thẻ đang mở, giữ nguyên khi vẽ lại (đổi tháng, mở rồi đóng khung hồ sơ); rời trang chủ rồi quay lại thì về 6
   const moreTxt=n=>`xem thêm ${Math.min(ROS_CUT,n)} promoter`;
   fetchTonight();
@@ -1623,7 +1643,7 @@ function renderLineup(){
   ${nightsHTML()}
   <section class="ros" id="roster" aria-label="chọn promoter">
     <div class="ros-head">
-      <div><h2>Chọn người takecare <br>cuộc chơi tối nay</h2><p>bấm vào thẻ để xem hồ sơ.</p></div>
+      <div><h2>Chọn người takecare <br>cuộc chơi tối nay</h2><p>bấm vào thẻ để xem hồ sơ.${anyFull?`<span class="ros-full">thẻ fully booked đã kín khách tối nay. <a href="#book" data-go="book" data-ev="${tdy}">đặt bàn, quán xếp người khác&nbsp;→</a></span>`:""}</p></div>
       <div class="ros-tools"><div class="ros-per" role="group" aria-label="khoảng thời gian">
         <button type="button" class="sq" id="pMonth" aria-pressed="${S.period==="month"}">tháng này</button>
         <button type="button" class="sq" id="pAll" aria-pressed="${S.period==="all"}">từ đầu</button>
@@ -2082,7 +2102,7 @@ function renderVoucher(dow){
       await withSrc(v=>S.db.createVoucher(vid,v),{promo:p.tag,dow,name:capName(V.name).slice(0,40),phone,date,time:V.time,mode:lady?V.mode:"",guests,source:"web",createdAt:Date.now()});
       V.busy=false;V.done=true;fx("vc"); // quay lại #voucher-N thì thấy màn đã ghi, không gửi trùng
       /* điền sẵn form đặt bàn: chỉ những ô trùng với form voucher */
-      Object.assign(S.book,{idolKey:"",idolIds:[],salutation:lady?"Miss":"",guestName:capName(V.name),phone:V.phone,dateText:isoToDM(date),time:V.time,guests,note:"",table:"",doneTable:"",doneUntil:0,err:"",busy:false,done:false,wantFor:S.wantDate,
+      Object.assign(S.book,{idolKey:"",idolIds:[],salutation:lady?"Miss":"",guestName:capName(V.name),phone:V.phone,dateText:isoToDM(date),time:V.time,guests,note:"",table:"",doneTable:"",doneUntil:0,doneId:"",err:"",busy:false,done:false,wantFor:S.wantDate,
         fromVoucher:{tag:p.tag,dow,name:V.name,before:p.before}});
       location.hash="book";
     }catch(e){V.busy=false;fail("chưa gửi được, kiểm tra lại thông tin rồi thử lại.")}
@@ -2108,13 +2128,18 @@ function bookFace(i){
 const faceImg=src=>src?`<img src="${esc(src)}" alt="" onerror="this.remove()">`:"";
 
 /* ---------- khách đặt bàn từ lineup ---------- */
+/* tóm tắt trên màn GIỮ CHỖ (28/11): khách chụp lại là có đủ ngày, giờ, bàn để đối chiếu khi quán gọi */
+function doneSum(B,who){
+  const it=[["ngày",dateHint(B.dateText).replace(/^hôm nay, /,"")],["giờ đến",B.time],["số người",B.guests],["bàn",B.doneTable||"quán xếp"],["promoter",who||"quán xếp"]].filter(x=>x[1]);
+  return `<dl class="done-sum">${it.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+}
 function renderBook(idolId){
   const B=S.book;idolId=idolId||"";const anyone=!idolId; // anyone = khách không chọn promoter, quán xếp người
-  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(todayStr(),idolId)?isoOfVN(Date.now()+86400e3):todayStr()),time:"",guests:"",note:"",table:"",doneTable:"",doneUntil:0,err:"",busy:false,done:false,fromVoucher:null})}
+  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(todayStr(),idolId)?isoOfVN(Date.now()+86400e3):todayStr()),time:"",guests:"",note:"",table:"",doneTable:"",doneUntil:0,doneId:"",err:"",busy:false,done:false,fromVoucher:null})}
   if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=todayStr())B.dateText=isoToDM(S.wantDate)}
   const i=anyone?{id:"",stageName:"BLK46"}:idolById(idolId);
   if(!anyone&&(!i||!isPublic(i))){app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy promoter này.":"đang tải…"}</b></div>`;return}
-  if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1><p class="lede">quán sẽ gọi ${esc(B.salutation)} ${esc(capName(B.guestName))} để xác nhận thông tin bàn đặt${B.doneTable?` (bàn ${esc(B.doneTable)})`:""}. quản lý xem yêu cầu từ 17h mỗi ngày. hẹn gặp quý khách ở quán sớm nhất.</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneUntil?`<p class="hold-note">${esc(holdNote(B.doneUntil))}</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;return}
+  if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1>${B.doneId?`<p class="done-ref"><span>mã đặt bàn</span><b>${esc(bookRef(B.doneId))}</b></p>${doneSum(B,anyone?"":i.stageName)}`:""}<p class="lede">quán sẽ gọi ${esc(B.salutation)} ${esc(capName(B.guestName))} để xác nhận thông tin bàn đặt. quản lý xem yêu cầu từ 17h mỗi ngày. hẹn gặp quý khách ở quán sớm nhất.</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneUntil?`<p class="hold-note">${esc(holdNote(B.doneUntil))}</p>`:""}${B.doneId?`<p class="done-tip">chụp lại màn hình này. cần đổi giờ hay huỷ, gọi <a href="tel:${HOTLINE}">${HOTLINE_SHOW}</a> và đọc mã đặt bàn.</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;return}
   const can=!!S.db;
   const br=anyone?null:computeBoard().find(x=>x.idol.id===idolId);
   const tkMeta=br&&br.n?`★ ${fmt1(br.avg)} · ${br.n} lượt · hạng ${grade(br)}`:"chưa có lượt chấm";
@@ -2157,7 +2182,10 @@ function renderBook(idolId){
   app.querySelectorAll(".bsal").forEach(x=>x.onclick=()=>{sync();B.salutation=x.dataset.v;B.err="";render()});
   app.querySelectorAll(".tspot").forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(HOLDS.taken.has(t))return;B.table=B.table===t?"":t;paintMap(B)});
   app.querySelectorAll("[data-tclear]").forEach(x=>x.onclick=()=>{B.table="";paintMap(B)});
-  const paintLoad=()=>{const d=dmToIso(B.dateText);const el=document.getElementById("loadNote");if(el)el.textContent=d&&!anyone&&loadFull(d,idolId)?`${i.stageName} đã đủ ${LOAD_MAX} khách đặt trước ngày này, chọn ngày khác nhé.`:""};
+  /* promoter đã kín ngày khách gõ (gói B, 28/11): ngoài chọn ngày khác, cho khách chuyển sang đặt để quán xếp người, giữ nguyên chữ đã điền */
+  const paintLoad=()=>{const d=dmToIso(B.dateText);const el=document.getElementById("loadNote");if(!el)return;
+    el.innerHTML=d&&!anyone&&loadFull(d,idolId)?`${esc(i.stageName)} đã đủ ${LOAD_MAX} khách đặt trước ngày này. chọn ngày khác, hoặc <button type="button" class="ln-any" data-anyone>để quán xếp người khác&nbsp;→</button>`:"";
+    const a=el.querySelector("[data-anyone]");if(a)a.onclick=()=>{sync();Object.assign(B,{idolKey:"",idolIds:[],err:""});if(location.hash==="#book")render();else location.hash="book"}};
   /* dòng ngày · giờ mở cửa trên vé, theo ngày khách gõ */
   const tkPaint=()=>{const iso=dmToIso(B.dateText),a=document.getElementById("tkDay"),z=document.getElementById("tkTime");if(!a||!z)return;
     const ve=document.getElementById("tkEv"),ev=iso&&eventOn(iso);if(ve){ve.hidden=!ev;ve.textContent=ev?"ĐÊM NÀY: "+ev.name:""}
@@ -2188,7 +2216,7 @@ function renderBook(idolId){
     try{const id="b"+rid(12);const now=Date.now();const holdUntil=holdUntilFor(date,B.time,now);
       const booking={holdUntil,salutation:B.salutation,guestName:capName(B.guestName).slice(0,40),phone,date,time:B.time,guests:B.guests.replace(/\D/g,""),table,idolIds:anyone?[]:[idolId],note:B.note.slice(0,160),status:"requested",source:"web",code:"",createdAt:now};
       await withSrc(b=>S.db.createBooking(id,b,table?holdKey(date,table):"",table?{date,table,bookingId:id,createdAt:now,until:holdUntil}:null),booking);
-      if(HOLDS.off){HOLDS.off();HOLDS.off=null;HOLDS.date=""}B.doneTable=table;B.doneUntil=holdUntil;B.busy=false;B.done=true;fx("xong");render()}
+      if(HOLDS.off){HOLDS.off();HOLDS.off=null;HOLDS.date=""}B.doneTable=table;B.doneUntil=holdUntil;B.doneId=id;B.busy=false;B.done=true;fx("xong");render()}
     catch(e){B.busy=false;if(e&&e.code==="taken"){B.err="bàn "+table+" vừa có khách khác đặt ngày này, chọn bàn khác nhé.";B.table="";fx("e_ban")}else{B.err="chưa gửi được, kiểm tra lại thông tin rồi thử lại.";fx("e_mang")}render()}
   };
 }
@@ -2336,7 +2364,7 @@ function adminBookings(p){
   ${list.length?`<div class="bookings">${list.map(bookingCard).join("")}</div>`:`<div class="empty"><b>không có đặt bàn nào ${f==="today"?"hôm nay":""}.</b><span>bấm "tạo đặt bàn" khi khách nhắn đặt, hoặc chờ yêu cầu khách gửi từ lineup.</span></div>`}`;
   p.querySelectorAll("[data-bf]").forEach(x=>x.onclick=()=>{S.bookFilter=x.dataset.bf;render()});
   document.getElementById("newBook").onclick=()=>{S.bookEdit={date:td,idolIds:[]};drawBookForm()};
-  p.querySelectorAll("[data-bedit]").forEach(x=>x.onclick=()=>{S.bookEdit=JSON.parse(JSON.stringify(S.bookings.find(b=>b.id===x.dataset.bedit)));drawBookForm();document.getElementById("bookSlot").scrollIntoView({block:"start"})});
+  p.querySelectorAll("[data-bedit]").forEach(x=>x.onclick=()=>{S.bookEdit=JSON.parse(JSON.stringify(S.bookings.find(b=>b.id===x.dataset.bedit)));{const k=S.bookEdit;if(!(k.idolIds||[]).length&&!k.noIdol&&k.status!=="seated")k.pickLater=true}drawBookForm();document.getElementById("bookSlot").scrollIntoView({block:"start"})});
   p.querySelectorAll("[data-bconfirm]").forEach(x=>x.onclick=()=>{const b=S.bookings.find(y=>y.id===x.dataset.bconfirm);const f=b?fullIdols(b.date,b.idolIds,b.id):[];if(f.length){x.textContent=loadFullMsg(f,b.date);return}bookPatch(x,x.dataset.bconfirm,{status:"confirmed"})});
   p.querySelectorAll("[data-bcancel]").forEach(x=>{let armed=false;x.onclick=()=>{if(!armed){armed=true;x.textContent="bấm lần nữa để huỷ";return}bookPatch(x,x.dataset.bcancel,{status:"cancelled"})}});
   p.querySelectorAll("[data-bseat]").forEach(x=>x.onclick=()=>seatBooking(x,x.dataset.bseat));
@@ -2399,7 +2427,7 @@ function bookingCard(b){
   return `<div class="bk">
     <div class="bk-time"><b>${esc(b.time||"--:--")}</b><span>${esc(fmtDate(b.date))}</span></div>
     <div class="bk-main">
-      <div class="rowbtns"><b>${b.guestName?esc(guestLabel(b)):"(chưa có tên)"}</b><span class="muted">${esc(b.phone||"")}${b.guests?` · ${esc(b.guests)} người`:""}${b.table?` · bàn ${esc(b.table)}`:""}</span>
+      <div class="rowbtns"><b>${b.guestName?esc(guestLabel(b)):"(chưa có tên)"}</b><span class="muted">${esc(b.phone||"")}${b.guests?` · ${esc(b.guests)} người`:""}${b.table?` · bàn ${esc(b.table)}`:""} · mã&nbsp;${esc(bookRef(b.id))}</span>
         <span class="pill ${cls}">${allRated?"đã đánh giá":st}</span>${b.source==="web"?`<span class="pill off">từ web</span>`:""}${voucherOf(b)?`<span class="pill warn">voucher ${esc(String(voucherOf(b).promo||"").toLowerCase())}</span>`:""}${b.status!=="seated"&&b.status!=="cancelled"&&b.holdUntil?(holdExpired(b)?`<span class="pill bad">quá giờ giữ bàn${b.table?" · bàn đã mở lại":""}</span>`:`<span class="pill warn">giữ đến ${fmtHM(b.holdUntil)}</span>`):""}</div>
       <div class="bk-idols">${idols.map(i=>`<span class="bk-idol${done.has(i.id)?" ok":""}">${coverId(i)?`<img src="${esc(coverId(i))}" alt="" onerror="this.remove()">`:""}${esc(i.stageName)}${done.has(i.id)?" ✓":""}</span>`).join("")||`<span class="muted">${b.noIdol?"khách không cần promoter":"khách để quán xếp promoter"}</span>`}</div>
       ${b.note?`<div class="muted">${esc(b.note)}</div>`:""}
@@ -2436,6 +2464,7 @@ function drawBookForm(){
   const e=S.bookEdit||{};const pub=S.idols.filter(i=>i.active!==false);
   slot.innerHTML=`<form class="idol" id="bkForm">
     <div class="rowbtns" style="justify-content:space-between"><b>${e.id?"sửa đặt bàn":"đặt bàn mới"}</b><button type="button" class="ghostbtn" id="bkClose">đóng</button></div>
+    ${e.id?"":`<p class="note" style="margin:0">khách nhắn đặt qua chat, hotline: tạo ngay lúc hứa bàn. có chọn bàn thì sơ đồ trên form đặt bàn của khách khoá bàn đó luôn.</p>`}
     <div class="fields">
       <div class="f"><span>danh xưng</span><div class="tags" role="radiogroup" aria-label="danh xưng">${["Mr","Miss"].map(t=>`<button type="button" class="chip ksal" role="radio" data-v="${t}" aria-checked="${e.salutation===t}" aria-pressed="${e.salutation===t}">${t}</button>`).join("")}</div></div>
       <label class="f">tên khách *<input id="k_name" required maxlength="40" value="${esc(e.guestName||"")}"></label>
@@ -2446,7 +2475,7 @@ function drawBookForm(){
       <label class="f">bàn${tableSelect("k_table",e.table,e.id,true,e.date)}</label>
     </div>
     <div class="checks"><span class="muted">promoter đặt trước cho bàn *</span>
-      <div class="tags"><button type="button" class="chip knoidol" aria-pressed="${!!e.noIdol}">khách không cần promoter</button></div>
+      <div class="tags">${e.status==="seated"?"":`<button type="button" class="chip klater" aria-pressed="${!!e.pickLater}">xếp promoter lúc khách tới</button>`}<button type="button" class="chip knoidol" aria-pressed="${!!e.noIdol}">khách không cần promoter</button></div>
       <div class="tags">${pub.map(x=>`<button type="button" class="chip kidol" data-id="${esc(x.id)}" aria-pressed="${(e.idolIds||[]).includes(x.id)}">${esc(x.stageName)}</button>`).join("")||`<span class="muted">chưa có hồ sơ promoter nào.</span>`}</div></div>
     <label class="f">ghi chú<input id="k_note" maxlength="160" value="${esc(e.note||"")}"></label>
     <div class="err" id="kErr" role="alert"></div>
@@ -2455,13 +2484,18 @@ function drawBookForm(){
   document.getElementById("bkClose").onclick=()=>{S.bookEdit=null;slot.innerHTML=""};
   slot.querySelectorAll(".ksal").forEach(x=>x.onclick=()=>{e.salutation=e.salutation===x.dataset.v?"":x.dataset.v;slot.querySelectorAll(".ksal").forEach(y=>{const on=y.dataset.v===e.salutation;y.setAttribute("aria-pressed",on);y.setAttribute("aria-checked",on)})});
   /* khách ghi chú không muốn có promoter thì quản lý bấm nút này thay cho chọn promoter (anh Minh 21/11). không bấm thì vẫn phải chọn, để quản lý nhớ xếp người */
-  const noBtn=slot.querySelector(".knoidol");
-  noBtn.onclick=()=>{e.noIdol=!e.noIdol;noBtn.setAttribute("aria-pressed",e.noIdol);if(e.noIdol){e.idolIds=[];slot.querySelectorAll(".kidol").forEach(y=>y.setAttribute("aria-pressed",false))}};
-  slot.querySelectorAll(".kidol").forEach(x=>x.onclick=()=>{const id=x.dataset.id;const a=e.idolIds||(e.idolIds=[]);const k=a.indexOf(id);if(k>=0)a.splice(k,1);else a.push(id);x.setAttribute("aria-pressed",k<0);if(a.length&&e.noIdol){e.noIdol=false;noBtn.setAttribute("aria-pressed",false)}});
+  /* khách đặt qua chat lúc quán chưa biết xếp ai (anh Minh 28/11): lưu đơn chưa có promoter, bàn vẫn khoá ngay.
+     bấm "khách đã đến · tạo mã bàn" vẫn bắt chọn promoter, nên vẫn nhớ việc như quy tắc 21/11. nút này chỉ ở form, không lưu vào đơn */
+  const noBtn=slot.querySelector(".knoidol"),laterBtn=slot.querySelector(".klater");
+  const setLater=v=>{e.pickLater=v;if(laterBtn)laterBtn.setAttribute("aria-pressed",v)};
+  const clearIdols=()=>{e.idolIds=[];slot.querySelectorAll(".kidol").forEach(y=>y.setAttribute("aria-pressed",false))};
+  if(laterBtn)laterBtn.onclick=()=>{setLater(!e.pickLater);if(e.pickLater){clearIdols();e.noIdol=false;noBtn.setAttribute("aria-pressed",false)}};
+  noBtn.onclick=()=>{e.noIdol=!e.noIdol;noBtn.setAttribute("aria-pressed",e.noIdol);if(e.noIdol){clearIdols();setLater(false)}};
+  slot.querySelectorAll(".kidol").forEach(x=>x.onclick=()=>{const id=x.dataset.id;const a=e.idolIds||(e.idolIds=[]);const k=a.indexOf(id);if(k>=0)a.splice(k,1);else a.push(id);x.setAttribute("aria-pressed",k<0);if(a.length){setLater(false);if(e.noIdol){e.noIdol=false;noBtn.setAttribute("aria-pressed",false)}}});
   document.getElementById("bkForm").onsubmit=async ev=>{
     ev.preventDefault();const err=document.getElementById("kErr");const btn=document.getElementById("kSave");
     const name=val("k_name");if(!name){err.textContent="cần tên khách.";return}
-    if(!(e.idolIds||[]).length&&!e.noIdol){err.textContent="chọn ít nhất một promoter cho bàn. khách ghi chú không cần promoter thì bấm \"khách không cần promoter\".";return}
+    if(!(e.idolIds||[]).length&&!e.noIdol&&!(e.pickLater&&e.status!=="seated")){err.textContent=e.status==="seated"?"bàn đã ngồi phải có promoter. khách ghi chú không cần promoter thì bấm \"khách không cần promoter\".":"chọn promoter cho bàn, hoặc bấm \"xếp promoter lúc khách tới\". khách ghi chú không cần promoter thì bấm \"khách không cần promoter\".";return}
     const kdate=dmToIso(val("k_date"));if(!kdate){err.textContent="ngày chưa đúng, gõ kiểu 08/11.";return}
     if(val("k_time")&&!okTime(val("k_time"))){err.textContent="giờ đến chưa đúng, gõ kiểu 22:30.";return}
     if(e.status==="seated"&&!(S.tables||[]).includes(val("k_table").toUpperCase())){err.textContent="bàn đang ngồi phải là số bàn trên sơ đồ.";return}
