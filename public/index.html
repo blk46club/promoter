@@ -2865,7 +2865,7 @@ async function nightCommit(){
 const NB={known:null,fresh:[],bell:false,ac:null,lock:null,tick:0,title:document.title};
 function nbCheck(){
   const by={};S.bookings.forEach(b=>by[b.id]=b);
-  // chỉ máy đang mở trang quản lý hoặc đã bật chuông mới báo: tablet chấm điểm (cũng đăng nhập quản lý, quay về phía khách) không hiện tên khách
+  // chỉ máy đang mở trang quản lý hoặc đã bật chuông mới báo
   const add=NB.known&&(NB.bell||route().view==="admin")?S.bookings.filter(b=>!NB.known.has(b.id)&&b.source==="web"&&b.status==="requested"):[];
   NB.known=new Set(Object.keys(by));
   const n=NB.fresh.length;
