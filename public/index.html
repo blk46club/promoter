@@ -116,6 +116,16 @@ nav.tabs a:hover{color:var(--acid)}
 
 .banner{margin-top:16px;padding:10px 14px;border:1px dashed var(--concrete);color:var(--concrete);font-size:var(--fs-sm)}
 .banner[data-kind="warn"]{border-color:var(--acid);color:var(--acid)}
+/* chuông đơn mới: băng vàng dán trên cùng trang quản lý, nhấp nháy vài giây rồi đứng yên tới khi bấm đã xem */
+.nb{position:fixed;inset:0 0 auto 0;z-index:60;display:grid;gap:8px;padding:14px max(16px,env(safe-area-inset-right,0px),calc((100% - 1180px)/2 + 16px)) 16px max(16px,env(safe-area-inset-left,0px),calc((100% - 1180px)/2 + 16px));background:var(--acid);color:var(--ink);box-shadow:0 6px 0 var(--ink)}
+.nb.blink{animation:nb-blink 1s steps(1) 6}
+.nb[hidden]{display:none}
+.nb b{font-family:var(--display);font-weight:400;font-size:var(--fs-d-s);line-height:1;letter-spacing:.02em}
+.nb ul{margin:0;padding:0;list-style:none;font-size:var(--fs-md);font-weight:700;display:grid;gap:2px}
+.nb button{justify-self:start;margin-top:4px;padding:12px 22px;border:0;background:var(--ink);color:var(--acid);font-family:var(--display);font-size:var(--fs-md);letter-spacing:.04em;cursor:pointer}
+@keyframes nb-blink{50%{background:var(--paper)}}
+.bell[aria-pressed="true"]{border-color:var(--acid);color:var(--acid)}
+.bell-tip{flex-basis:100%;font-size:var(--fs-xs)}
 
 /* hero */
 .hero{padding-block:36px 20px;display:grid;gap:10px}
@@ -2848,6 +2858,51 @@ async function nightCommit(){
 }
 
 /* ---------- admin ---------- */
+/* chuông đơn mới (anh Minh chọn cách A ngày 29/11): tablet trực đang mở trang quản lý mà khách gửi đơn trên web thì kêu, rung nếu máy rung được,
+   hiện băng vàng trên cùng, tiêu đề tab có số đơn. kêu lại 2 phút một lần tới khi bấm "đã xem". màn hình giữ sáng khi chuông bật.
+   không thêm lượt đọc: dùng luôn danh sách bookings đang nghe. chỉ đơn khách gửi (source web, chờ xác nhận) đến sau lúc mở trang.
+   trình duyệt cấm tự phát tiếng nên mỗi lần mở lại trang phải bấm "bật chuông" một lần. trang đóng hay máy khoá màn hình thì không kêu. */
+const NB={known:null,fresh:[],bell:false,ac:null,lock:null,tick:0,title:document.title};
+function nbCheck(){
+  const by={};S.bookings.forEach(b=>by[b.id]=b);
+  // chỉ máy đang mở trang quản lý hoặc đã bật chuông mới báo
+  const add=NB.known&&(NB.bell||route().view==="admin")?S.bookings.filter(b=>!NB.known.has(b.id)&&b.source==="web"&&b.status==="requested"):[];
+  NB.known=new Set(Object.keys(by));
+  const n=NB.fresh.length;
+  NB.fresh=NB.fresh.concat(add).filter(b=>by[b.id]&&by[b.id].status==="requested").map(b=>by[b.id]); // quản lý khác đã xác nhận hay huỷ thì thôi báo
+  if(n||NB.fresh.length)nbShow();
+  if(add.length){clearInterval(NB.tick);NB.tick=setInterval(nbRing,120e3);nbRing()}
+}
+function nbShow(){
+  let el=document.getElementById("nbBar");
+  if(!NB.fresh.length){if(el)el.hidden=true;document.title=NB.title;return}
+  if(!el){el=document.createElement("div");el.id="nbBar";el.className="nb";el.setAttribute("role","alert");document.body.appendChild(el)}
+  const L=NB.fresh.slice(-3).reverse().map(b=>`<li>${esc(b.time||"?")} · ${esc(b.guests||"?")} người · ${esc(isoToDM(b.date||""))} · ${esc(((b.salutation||"")+" "+(b.guestName||"")).trim())}</li>`).join("");
+  el.innerHTML=`<b>${NB.fresh.length>1?NB.fresh.length+" ĐƠN MỚI":"ĐƠN MỚI"} TỪ WEB</b><ul>${L}</ul><button type="button" id="nbSeen">ĐÃ XEM · GỌI KHÁCH</button>`;
+  el.hidden=false;el.classList.remove("blink");void el.offsetWidth;el.classList.add("blink");
+  document.title=`(${NB.fresh.length}) ĐƠN MỚI · ${NB.title}`;
+  el.querySelector("#nbSeen").onclick=()=>{NB.fresh=[];clearInterval(NB.tick);nbShow();if(location.hash!=="#admin")location.hash="admin";else{S.adminTab="bookings";S.editing=null;render();scrollTo(0,0)}};
+}
+function nbRing(){
+  if(!NB.fresh.length){clearInterval(NB.tick);return}
+  const el=document.getElementById("nbBar");if(el){el.classList.remove("blink");void el.offsetWidth;el.classList.add("blink")}
+  if(NB.bell)try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(_){}
+  nbSound();
+}
+function nbSound(){
+  const a=NB.ac;if(!NB.bell||!a)return;
+  try{a.resume();const t=a.currentTime+.05;
+    for(let k=0;k<6;k++){const o=a.createOscillator(),g=a.createGain(),d=t+k*.32;o.type="square";o.frequency.value=k%2?660:990;
+      g.gain.setValueAtTime(.0001,d);g.gain.exponentialRampToValueAtTime(.6,d+.02);g.gain.exponentialRampToValueAtTime(.0001,d+.28);o.connect(g).connect(a.destination);o.start(d);o.stop(d+.3)}}catch(_){}
+}
+async function nbLock(){if(!NB.bell||document.visibilityState!=="visible"||NB.lock)return;
+  try{NB.lock=await navigator.wakeLock.request("screen");NB.lock.addEventListener("release",()=>{NB.lock=null})}catch(_){NB.lock=null}}
+function nbToggle(){
+  NB.bell=!NB.bell;
+  if(NB.bell){try{NB.ac=NB.ac||new (window.AudioContext||window.webkitAudioContext)();NB.ac.resume()}catch(_){}nbLock();nbSound()} // kêu thử một lần cho quản lý chỉnh âm lượng
+  else{try{NB.lock&&NB.lock.release()}catch(_){}NB.lock=null}
+}
+document.addEventListener("visibilitychange",nbLock);
 function renderAdmin(){
   if(!S.canEdit){
     app.innerHTML=`<section class="admin"><div class="hero" style="padding:12px 0 0"><div class="eyebrow">chỉ quản lý</div><h1 class="display" style="font-size:clamp(44px,8vw,88px)">ĐĂNG <span class="y">NHẬP</span></h1></div>
@@ -2868,7 +2923,7 @@ function renderAdmin(){
   const t=S.adminTab;
   app.innerHTML=`${banner()}
   <section class="admin">
-    <div class="hero" style="padding:12px 0 0"><div class="eyebrow">chỉ quản lý thấy</div><h1 class="display admin-title">QUẢN LÝ</h1><div class="rowbtns"><span class="muted">${esc(S.authEmail||"")}</span><button class="ghostbtn" id="adminOut">đăng xuất</button></div></div>
+    <div class="hero" style="padding:12px 0 0"><div class="eyebrow">chỉ quản lý thấy</div><h1 class="display admin-title">QUẢN LÝ</h1><div class="rowbtns"><span class="muted">${esc(S.authEmail||"")}</span><button class="ghostbtn" id="adminOut">đăng xuất</button><button class="ghostbtn bell" id="bellBtn" aria-pressed="${NB.bell}">${NB.bell?"chuông đơn mới: đang bật":"bật chuông đơn mới"}</button>${NB.bell?"":`<span class="muted bell-tip">tablet trực: bấm một lần mỗi khi mở lại trang này, để trang mở và cắm sạc.</span>`}</div></div>
     ${usageBox()}
     <div class="subtabs" role="tablist">
       ${[["bookings","đặt bàn"],["points","tích điểm"],["idols","hồ sơ promoter"],["reviews","đánh giá & tip"]].map(([k,l])=>`<button class="chip" role="tab" data-at="${k}" aria-pressed="${t===k}">${l}</button>`).join("")}
@@ -2877,6 +2932,7 @@ function renderAdmin(){
   </section>`;
   app.querySelectorAll("[data-at]").forEach(b=>b.onclick=()=>{S.adminTab=b.dataset.at;S.editing=null;render()});
   document.getElementById("adminOut").onclick=async()=>{await __backend.logout();location.reload()};
+  document.getElementById("bellBtn").onclick=()=>{nbToggle();render()};
   const p=document.getElementById("panel");
   if(t==="bookings")adminBookings(p);else if(t==="points")adminPoints(p);else if(t==="idols")adminIdols(p);else adminReviews(p);
 }
@@ -3028,7 +3084,7 @@ render();
   if(db.watchLoads)db.watchLoads(todayStr(),list=>{const m={};list.forEach(x=>{m[x.date]=x.counts||{}});S.loads=m;S.loaded.loads=true;syncLoads();soon()},()=>{S.loaded.loads=false});
   if(S.canEdit){
     db.collection("bills").onSnapshot(s=>{S.bills=s.docs.map(d=>d.data());soon()},()=>{});
-    db.collection("bookings").onSnapshot(s=>{S.bookings=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded.bookings=true;syncLoads();soon()},()=>{S.loaded.bookings=true});
+    db.collection("bookings").onSnapshot(s=>{S.bookings=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded.bookings=true;nbCheck();syncLoads();soon()},()=>{S.loaded.bookings=true});
     db.collection("notes").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.notes=m;soon()},()=>{});
     db.collection("venue").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="tables");S.tables=d?(d.data().list||[]):DEFAULT_TABLES.slice();S.loaded.tables=true;soon()},()=>{S.tables=DEFAULT_TABLES.slice();S.loaded.tables=true});
     db.collection("redeemed").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.redeemed=m;soon()},()=>{});
