@@ -9,10 +9,10 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BLK46">
 <meta property="og:locale" content="vi_VN">
-<meta property="og:url" content="https://blk46club.github.io/promoter/">
+<meta property="og:url" content="https://blk46.com/">
 <meta property="og:title" content="BLK46 · chọn promoter, đặt bàn tối nay">
 <meta property="og:description" content="hip-hop, upper house, afro house. tầng 1, 46 mã mây, hà nội.">
-<meta property="og:image" content="https://blk46club.github.io/promoter/brand/share.jpg">
+<meta property="og:image" content="https://blk46.com/brand/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="BLK46 promoter lineup: chọn promoter, đặt bàn tối nay. tầng 1, 46 mã mây, hà nội.">
@@ -22,8 +22,8 @@
 <link rel="icon" type="image/png" sizes="48x48" href="brand/favicon-48.png?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png?v=3">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=3">
-<link rel="canonical" href="https://blk46club.github.io/promoter/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"NightClub","name":"BLK46","url":"https://blk46club.github.io/promoter/","image":"https://blk46club.github.io/promoter/brand/share.jpg","telephone":"+84852839239","address":{"@type":"PostalAddress","streetAddress":"Tầng 1, 46 Mã Mây","addressLocality":"Hà Nội","addressCountry":"VN"},"hasMap":"https://share.google/SntJEvVotOjQeHLYL","hasMenu":"https://blkmenu.vercel.app","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Thursday","Sunday"],"opens":"21:00","closes":"03:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Friday","Saturday"],"opens":"21:00","closes":"04:00"}],"sameAs":["https://www.instagram.com/blk.hanoi/","https://www.threads.com/@blk.hanoi","https://www.tiktok.com/@blk.hanoi","https://www.facebook.com/share/1FHCWCqqY9/"]}</script>
+<link rel="canonical" href="https://blk46.com/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NightClub","name":"BLK46","url":"https://blk46.com/","image":"https://blk46.com/brand/share.jpg","telephone":"+84852839239","address":{"@type":"PostalAddress","streetAddress":"Tầng 1, 46 Mã Mây","addressLocality":"Hà Nội","addressCountry":"VN"},"hasMap":"https://share.google/SntJEvVotOjQeHLYL","hasMenu":"https://blkmenu.vercel.app","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Thursday","Sunday"],"opens":"21:00","closes":"03:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Friday","Saturday"],"opens":"21:00","closes":"04:00"}],"sameAs":["https://www.instagram.com/blk.hanoi/","https://www.threads.com/@blk.hanoi","https://www.tiktok.com/@blk.hanoi","https://www.facebook.com/share/1FHCWCqqY9/"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;700&family=Yellowtail&display=swap">
@@ -1426,7 +1426,7 @@ const dowOfIso=iso=>{const [y,m,d]=iso.split("-").map(Number);return new Date(Da
 const hoursOf=iso=>{const c=closeOf(iso);return c!=null?`${OPEN_FROM}.00 – ${c}.00`:"QUÁN NGHỈ"};
 /* dữ liệu Event cho Google (schema.org), sinh từ EVENTS: mỗi đêm sắp tới thành một sự kiện có giờ mở, giờ đóng, poster, guest dj.
    không hiện gì trên trang; sửa EVENTS là tự đổi theo (đánh giá claude-seo 19/11). */
-const SITE_URL="https://blk46club.github.io/promoter/";
+const SITE_URL="https://blk46.com/";
 function eventsLD(){
   const place={"@type":"Place","name":"BLK46","address":{"@type":"PostalAddress","streetAddress":"Tầng 1, 46 Mã Mây","addressLocality":"Hà Nội","addressCountry":"VN"}};
   const list=upcomingEvents().filter(e=>closeOf(e.date)!=null).map(e=>{

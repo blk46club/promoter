@@ -6,7 +6,8 @@ Web công khai cho khách xem lineup idol, đặt bàn kèm idol, và tablet c�
 - `public/backend.js`: nối giao diện với Firebase (Firestore, Auth, Storage).
 - `public/firebase-config.js`: thông tin project Firebase (không phải mật khẩu).
 - `firestore.rules`, `storage.rules`: luật bảo mật. Đây là thứ thật sự giữ số điện thoại khách, lời nhắn và tip khỏi người ngoài.
-- `.github/workflows/deploy.yml`: merge vào `main` là web tự cập nhật.
+- `.github/workflows/hosting.yml`: merge vào `main` là web trên https://blk46.com/ tự cập nhật (Firebase Hosting, bản đã xoá ghi chú trong `_site`). `pages.yml` vẫn đưa bản giống hệt lên github.io cho tới khi link cũ chuyển hẳn sang blk46.com.
+- `.github/workflows/deploy.yml`: bấm tay để đẩy luật Firestore.
 - `docs/bo-thiet-ke.md`: bộ thiết kế dùng chung (màu, chữ, nút). Sửa giao diện thì lấy token trong `:root`, chạy `node tools/kiem-token.cjs` trước khi gửi PR. Trang mẫu: `tools/bo-thiet-ke.html`.
 
 ## Hai chế độ chạy
@@ -14,7 +15,7 @@ Web công khai cho khách xem lineup idol, đặt bàn kèm idol, và tablet c�
 | | Chạy thử (thêm `?demo=1`) | Firebase (đang dùng) |
 |---|---|---|
 | Chi phí | 0đ, không cần tài khoản | gói Spark miễn phí, không cần thẻ |
-| Ở đâu | https://blk46club.github.io/promoter/?demo=1 | https://blk46club.github.io/promoter/ (project Firebase `blk46-promoter`, gói Spark) |
+| Ở đâu | https://blk46.com/?demo=1 | https://blk46.com/ (Firebase Hosting, project `blk46-promoter`, gói Spark). Link cũ blk46club.github.io/promoter/ còn chạy song song |
 | Dữ liệu | lưu trong trình duyệt đang mở, mỗi máy một bản | dùng chung: khách, tablet, quản lý cùng thấy |
 | Đăng nhập quản lý | email, mật khẩu bất kỳ | tài khoản tạo trong Firebase |
 | Ảnh idol | nén và lưu trong trình duyệt | nén và lưu trong Firestore (không cần Storage, không cần Blaze) |
@@ -54,7 +55,8 @@ Chạy thử hợp để chỉnh giao diện, đồ hoạ, tính năng. Không d
 2. Repo GitHub → Settings → Secrets and variables → Actions → New repository secret:
    - `FIREBASE_SERVICE_ACCOUNT`: dán toàn bộ nội dung file JSON.
    - `FIREBASE_PROJECT_ID`: project id.
-3. Actions → "Đẩy luật bảo mật Firestore lên Firebase (bấm tay)" → Run workflow. Không có khoá thì dán tay `firestore.rules` vào Firestore → Rules → Publish cũng được (cách đang dùng).
+3. Google Cloud console → IAM & Admin → IAM → dòng của service account trên → Edit → Add another role → **Firebase Hosting Admin** → Save. Thiếu quyền này thì bước đưa web lên blk46.com báo đỏ.
+4. Actions → "Đẩy luật bảo mật Firestore lên Firebase (bấm tay)" → Run workflow. Không có khoá thì dán tay `firestore.rules` vào Firestore → Rules → Publish cũng được (cách đang dùng).
 
 Nếu lần đầu tải ảnh idol báo lỗi quyền: vào Storage → Rules, bấm cấp quyền cho Storage đọc Firestore khi console hỏi (luật ảnh kiểm tra danh sách quản lý trong Firestore).
 
@@ -70,6 +72,7 @@ Nếu lần đầu tải ảnh idol báo lỗi quyền: vào Storage → Rules, 
 
 ```bash
 npm i -g firebase-tools
+python3 tools/xoa-ghi-chu.py public _site   # Hosting đọc thư mục _site
 firebase emulators:start --only firestore,auth,hosting --project demo-blk
 # mở http://localhost:5000/?emu=1
 ```

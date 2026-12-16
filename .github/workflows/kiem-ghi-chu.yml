@@ -2,7 +2,7 @@ name: Kiểm bước xoá ghi chú trước khi đưa web lên
 # Chạy đúng lệnh mà bước đưa web lên sẽ chạy, để lỗi hiện ngay ở PR thay vì lúc merge.
 on:
   pull_request:
-    paths: ["public/**", "tools/xoa-ghi-chu.py", "tools/kiem-xls.cjs", ".github/workflows/pages.yml"]
+    paths: ["public/**", "tools/xoa-ghi-chu.py", "tools/kiem-xls.cjs", ".github/workflows/pages.yml", ".github/workflows/hosting.yml", "firebase.json"]
 permissions:
   contents: read
 jobs:
