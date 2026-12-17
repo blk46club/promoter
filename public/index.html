@@ -37,6 +37,7 @@
   --paper:#F0ECE1;      /* Distressed Paper: chữ trên nền tối, nền giấy */
   --acid:#EDD029;       /* Acid Street Yellow: hành động chính, điểm nhấn */
   --bad:#E20810;        /* Vibrant Red: viền lỗi */
+  --red:#E20810;        /* Vibrant Red làm điểm nhấn dịp đặc biệt (theme giáng sinh): dấu, băng keo. không dùng làm màu thường ngày */
   --concrete:#8a8880;   /* Concrete Gray: chữ phụ trên nền tối (guideline #888888, web giữ #8a8880) */
   --idol-pink:#FF5FA2;  /* riêng chữ "promoter" cạnh logo */
   --white:#fff;         /* chỉ 3 chỗ: tiêu đề quản lý, nút đổi người, nút ưu đãi khi rê chuột */
@@ -587,6 +588,20 @@ button.btn-line{background:none;font-family:var(--display);font-size:var(--fs-md
 .fly-art .tape{position:absolute;height:28px;background:rgba(0,0,0,.88)}
 .fly-art .tape.l{left:-12px;top:10px;width:120px;transform:rotate(-15deg)}
 .fly-art .tape.r{right:-8px;top:38px;width:100px;transform:rotate(18deg)}
+/* THEME GIÁNG SINH (anh Minh 17/12): tự bật theo ngày (XMAS_FROM..XMAS_TO), html có class xmas.
+   chỉ vẽ bằng css, không ảnh, không thêm lượt đọc. đen + vàng giữ nguyên, đỏ làm điểm nhấn, không xanh lá.
+   tuyết: 2 lớp chấm tròn trượt xuống bằng transform (máy chạy nhẹ), nằm sau chữ. giảm chuyển động thì tuyết đứng yên */
+html.xmas .fly>*{position:relative;z-index:1}
+html.xmas{overflow-x:clip} /* lớp tuyết rộng bằng màn hình: không để trang bị kéo ngang */
+html.xmas .fly::before,html.xmas .fly::after{content:"";position:absolute;left:calc(50% - 50vw);right:calc(50% - 50vw);top:-300px;bottom:0;pointer-events:none;z-index:0;background-repeat:repeat;animation:xsnow 16s linear infinite}
+html.xmas .fly::before{background-size:260px 300px;opacity:.9;background-image:radial-gradient(circle at 20px 40px,var(--white) 0 2px,transparent 3px),radial-gradient(circle at 150px 110px,var(--white) 0 1.5px,transparent 2.5px),radial-gradient(circle at 90px 210px,var(--white) 0 2px,transparent 3px),radial-gradient(circle at 220px 260px,var(--white) 0 1.5px,transparent 2.5px)}
+html.xmas .fly::after{background-size:380px 300px;opacity:.75;animation-duration:26s;background-image:radial-gradient(circle at 60px 80px,var(--white) 0 3.5px,transparent 4.5px),radial-gradient(circle at 300px 170px,var(--white) 0 3px,transparent 4px),radial-gradient(circle at 190px 280px,var(--white) 0 3.5px,transparent 4.5px)}
+@keyframes xsnow{to{transform:translateY(300px)}}
+@media (prefers-reduced-motion:reduce){html.xmas .fly::before,html.xmas .fly::after{animation:none}}
+/* dấu đỏ "CHRISTMAS WEEK" đóng trên tờ rơi, khi đang xem một đêm trong tuần giáng sinh */
+.xm-stamp{justify-self:start;margin:0 0 -4px;border:3px solid var(--red);color:var(--red);font-family:var(--display);font-size:var(--fs-md);letter-spacing:.14em;line-height:1;padding:7px 12px 6px;transform:rotate(-3deg);white-space:nowrap}
+@media (min-width:900px){.xm-stamp{font-size:var(--fs-lead);padding:8px 14px 7px}}
+html.xmas .fly-art .tape{background:var(--red)}
 /* poster event: giữ đúng tỉ lệ poster, bấm vào xem to */
 .fly-art.pst .pic{display:block;width:100%;padding:0;border:0;aspect-ratio:auto;background:var(--ink);cursor:zoom-in;color:inherit}
 .fly-art.pst .pic>img{height:auto}
@@ -643,6 +658,7 @@ button.btn-line{background:none;font-family:var(--display);font-size:var(--fs-md
 .pc:nth-child(4n+3){transform:rotate(-.6deg)}
 .pc:nth-child(4n){transform:rotate(1deg)}
 .pc-tape{position:absolute;left:50%;top:-9px;width:56px;height:18px;margin-left:-28px;background:rgba(237,208,41,.92);border:1px solid rgba(0,0,0,.25);transform:rotate(-4deg)}
+html.xmas .pc-tape{background:var(--red)} /* theme giáng sinh: băng keo đỏ */
 .pc-ph{display:block;position:relative;aspect-ratio:3/4;background:var(--sheet-ph);color:var(--sheet-ph-mark);overflow:hidden}
 .pc-ph svg{position:absolute;left:12%;bottom:0;width:76%;display:block}
 .pc-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -1185,6 +1201,7 @@ function setTabs(v){
 }
 function render(){
   const r=route();setTabs(r.view);
+  document.documentElement.classList.toggle("xmas",inXmas(nightInfo().iso));
   if(r.view!=="lineup"){const d=document.getElementById("sdlg");if(d&&d.open){d._nav=true;d.close()}} // rời lineup thì đóng khung hồ sơ
   if(r.view==="book")return renderBook(r.id);
   if(r.view==="voucher")return renderVoucher(r.dow);
@@ -1414,6 +1431,10 @@ const EVENTS=[
 ];
 // poster lịch cả tháng: "năm-tháng":đường dẫn. hiện ở mục lịch (nút xem poster) và ở đầu trang khi không còn poster đêm nào.
 const MONTH_POSTERS={"2026-11":"events/lich-thang-11.jpg"};
+/* theme giáng sinh (anh Minh 17/12): bật cả web trong tuần christmas, tính theo đêm đang nói tới (giờ Hà Nội), hết tuần tự tắt.
+   năm sau chỉ cần đổi 2 ngày này. để trống = tắt */
+const XMAS_FROM="2026-12-21",XMAS_TO="2026-12-27";
+const inXmas=iso=>!!XMAS_FROM&&iso>=XMAS_FROM&&iso<=XMAS_TO;
 /* ưu đãi lặp lại hằng tuần, theo thứ (4 = thứ 5, 0 = chủ nhật). chủ đề từng đêm vẫn ghi ở EVENTS.
    anh Minh 09/11: đăng đủ nội dung + poster ưu đãi (đã biết rủi ro luật 44/2019 điều 5, 12).
    poster: ảnh trong public/events/. before: giờ phải tới để được ưu đãi (theo google form cũ của quán).
@@ -1512,7 +1533,8 @@ function flyHTML(){
     const tape=`<span class="tape l" aria-hidden="true"></span><span class="tape r" aria-hidden="true"></span>`;
     if(pe)art=`<div class="fly-art pst${pe.wide?" wide":""}"><button type="button" class="pic" data-pst="${pe.date}" aria-label="xem to poster ${esc(pe.name)}"><img src="${esc(pe.poster)}" alt="poster ${esc(pe.name)}, ${evDayText(pe)}"${pe.pos?` style="object-position:${esc(pe.pos)} 50%"`:""} onerror="this.closest('.fly-art').remove()"></button>${tape}${djCap}</div>`;
   }
-  return `<div class="fly-main">
+  return `<div class="fly-main">${inXmas(nightInfo().iso)&&inXmas(sel)?`
+      <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
       <p class="fly-pre" id="flyPre">${esc(h.pre)}</p>
       <h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
