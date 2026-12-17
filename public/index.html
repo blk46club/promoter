@@ -542,7 +542,8 @@ body.v-lineup .hbook{display:inline-flex}
 .fly-dj{margin:0;font-family:var(--display);font-weight:400;font-size:min(132px,calc((100vw - 32px) / var(--f,4)));line-height:1;text-transform:uppercase;overflow-wrap:anywhere;text-wrap:balance}
 .fly-dj.vn{line-height:1.22}
 .fly-dj.art{line-height:0;font-size:var(--fs-body)} /* tiêu đề dạng ảnh (EVENTS title) */
-.fly-dj.art img{display:block;width:100%;max-width:540px;height:auto}
+.fly-dj.art img{display:block;width:100%;max-width:min(540px,calc(var(--ar,9)*240px));height:auto} /* --ar = rộng/cao: ảnh chữ gần vuông thì giới hạn theo chiều cao */
+@media (min-width:900px){.fly-dj.art img{max-width:min(540px,calc(var(--ar,9)*300px))}}
 @media (min-width:1024px){.fly-dj{font-size:min(168px,14vw,var(--cap,19vh),calc((min(100vw,1180px) - 32px - var(--art) - var(--gap)) / var(--f,4)))}.fly-dj.vn{--cap:16vh}}
 /* cuống vé: giờ, ngày, địa chỉ trên dải đen, ngăn bằng nét đứt */
 .fly-row{display:flex;flex-wrap:wrap;background:var(--ink);color:var(--paper);font-family:var(--display);font-size:var(--fs-lead);letter-spacing:.02em}
@@ -1428,7 +1429,9 @@ const GOOGLE_REVIEW_URL="https://share.google/SntJEvVotOjQeHLYL",GOOGLE_REVIEW_Q
    đầu trang hiện poster của đêm gần nhất có poster. thẻ đêm có poster thì có nút "xem poster".
    dj: guest dj của đêm đó (hiện thành dòng "guest dj" trên tờ rơi và thẻ). dress: dress code.
    title: chữ tiêu đề dạng ảnh thay cho chữ to trên tờ rơi (anh Minh 17/12, ảnh nền trong suốt). src không đuôi: cần 2 file src.webp (bản gốc, rộng w) và src-720.webp (cho điện thoại). w, h: kích thước bản gốc.
+   ảnh rộng không quá 720 px thì chỉ cần 1 file src.webp. alt: chữ trên ảnh, khi khác tên đêm.
    đêm nào tên bắt đầu bằng COOC-XÊ thì tự dùng ảnh chữ cooc xê (TITLE_ART bên dưới), không cần ghi title. */
+const ART_NOEL={src:"events/no-end-noel",w:640,h:579,alt:"NO-END NOEL"}; // ảnh chữ chuỗi 25–26/12 (anh Minh 17/12)
 const EVENTS=[
   {date:"2026-11-12",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng."},
   {date:"2026-11-13",name:"WALK OF FAME",line:"thứ 6 ngày 13. hôm nay xui cỡ nào thì bước vào blk cũng bỏ lại ngoài cửa.",poster:"events/walk-of-fame-13-11.jpg"},
@@ -1444,10 +1447,11 @@ const EVENTS=[
   {date:"2026-11-29",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   /* tháng 12 (anh Minh 17/12). đêm không ghi ở đây thì web để HOUSE PARTY. */
   {date:"2026-12-17",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng."},
-  {date:"2026-12-18",name:"DADDY'S HOME #3",line:"daddy's home lần thứ 3. lần trước ai tới thì biết, ai chưa thì tới đi.",dj:"ANTEI"},
+  {date:"2026-12-18",name:"DADDY'S HOME #3",line:"daddy's home lần thứ 3. lần trước ai tới thì biết, ai chưa thì tới đi.",dj:"ANTEI",poster:"events/daddys-home-18-12.webp"},
   {date:"2026-12-20",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA",poster:"events/cooc-xe-24-12.webp"},
-  {date:"2026-12-25",name:"CHRISTMAS",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK"},
+  {date:"2026-12-25",name:"CHRISTMAS",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK",title:ART_NOEL},
+  {date:"2026-12-26",name:"NO-END NOEL",line:"giáng sinh chưa hết đâu. đêm thứ 3 liền ở blk.",poster:"events/no-end-noel-26-12.webp",title:ART_NOEL},
   {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk."},
   {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi."},
@@ -1567,7 +1571,7 @@ function flyHTML(){
   return `<div class="fly-main">${inXmas(nightInfo().iso)&&inXmas(sel)?`
       <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
       <p class="fly-pre" id="flyPre">${esc(h.pre)}</p>
-      ${ta?`<h1 class="fly-dj art" id="flyDj"><img src="${esc(ta.src)}.webp" srcset="${esc(ta.src)}-720.webp 720w, ${esc(ta.src)}.webp ${ta.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)" width="${ta.w}" height="${ta.h}" alt="${esc(dj)}"></h1>`:`<h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>`}
+      ${ta?`<h1 class="fly-dj art" id="flyDj"><img src="${esc(ta.src)}.webp"${ta.w>720?` srcset="${esc(ta.src)}-720.webp 720w, ${esc(ta.src)}.webp ${ta.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)"`:""} width="${ta.w}" height="${ta.h}" style="--ar:${(ta.w/ta.h).toFixed(3)}" alt="${esc(ta.alt||dj)}"></h1>`:`<h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>`}
       ${inXmas(n.iso)?`<div class="xm-lane" aria-hidden="true"><div class="xm-sky"><span class="xm-sleigh" style="animation-delay:${(1-(performance.now()-(XM_T0??=performance.now()))/1000).toFixed(2)}s">${XM_SLEIGH}</span></div></div>`:""}
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
       ${!isNow||n.state==="tonight"?"":`<p class="fly-state" role="status">${esc(t.text)}</p>`}
