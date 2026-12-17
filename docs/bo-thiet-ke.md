@@ -116,7 +116,7 @@ Bóng dùng kiểu tem dán: `box-shadow:var(--hard) <màu>` (5px), còn khi b�
 Từ PR sửa theo bản soi (10/11):
 
 - Trên trang khách (nền giấy), `.cta` mang cùng kiểu với `.btn-acid`. Nút gửi trong vé vẫn là nút đen chữ vàng. Trang quản lý giữ `.cta` nhỏ.
-- Vùng bấm được nới bằng lớp `::after` vô hình. Bàn trên sơ đồ nới theo khoảng trống giữa các bàn (`.tspot.k-*`), được khoảng 43–63px, riêng SV2 và SV4 rộng 32px.
+- Vùng bấm được nới bằng lớp `::after` vô hình. Bàn trên sơ đồ nới theo khoảng trống giữa các bàn (`.tspot.k-*`). Từ sơ đồ 3D (17/12/2026, 26 bàn): vùng bấm khoảng 37–64px trên máy tính (sơ đồ vừa khung form) và 46–81px trên điện thoại (sơ đồ rộng 720px, vuốt ngang). Bàn tròn bấm theo hình tròn, bàn V nằm trên bàn C3.
 
 ## Trang lineup: tờ flyer vàng (từ 10/11)
 
