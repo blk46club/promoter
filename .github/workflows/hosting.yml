@@ -1,7 +1,8 @@
 name: Đưa web lên Firebase Hosting (blk46.com)
 # Merge vào main là web trên blk46.com tự cập nhật. Chạy song song với pages.yml (github.io) cho tới khi github.io chuyển hẳn sang blk46.com.
 # Bản đưa lên là _site: bản đã xoá ghi chú, giống hệt bản lên GitHub Pages.
-# Khoá service account cần thêm quyền "Firebase Hosting Admin" (chủ quán cấp trong Google Cloud, IAM). Thiếu quyền thì bước cuối báo đỏ, web đang chạy giữ nguyên.
+# Khoá: secret FIREBASE_HOSTING_SA = file JSON của một service account riêng, chỉ có quyền Firebase Hosting Admin + API Keys Viewer
+# (không dùng khoá firebase-adminsdk: khoá đó đọc được cả dữ liệu khách). Thiếu khoá hay thiếu quyền thì báo đỏ, web đang chạy giữ nguyên.
 on:
   push:
     branches: [main]
@@ -27,13 +28,18 @@ jobs:
       - run: npm install -g firebase-tools@13.29.1
       - name: Ghi khoá service account
         env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          SA: ${{ secrets.FIREBASE_HOSTING_SA }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error::Chưa có secret FIREBASE_HOSTING_SA trong repo (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      # project lấy từ .firebaserc (blk46-promoter), không cần secret
       - name: Đưa web lên Firebase Hosting
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-          PROJECT: ${{ secrets.FIREBASE_PROJECT_ID }}
-        run: firebase deploy --only hosting --project "$PROJECT" --non-interactive --message "${GITHUB_SHA::7}"
+        run: firebase deploy --only hosting --non-interactive --message "${GITHUB_SHA::7}"
       - name: Xoá khoá
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
