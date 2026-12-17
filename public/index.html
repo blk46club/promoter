@@ -836,7 +836,8 @@ html.sdlg-on{overflow:hidden;scrollbar-gutter:stable}
 .wk-t{font-family:var(--display);font-size:var(--fs-md);line-height:1.3;overflow-wrap:anywhere}
 .wk-x{font-size:var(--fs-sm);color:var(--paper-3);font-variant-numeric:tabular-nums}
 .wk-n[aria-pressed="true"] .wk-x{color:var(--ink)}
-@media (min-width:900px){.wk-n{padding:16px 20px 18px}.wk-d b{font-size:var(--fs-d-l)}.wk-d span{font-size:var(--fs-md)}.wk-t{font-size:var(--fs-d-xs)}}
+@media (min-width:900px){.wk-n{padding:16px 20px 18px}.wk-d b{font-size:var(--fs-d-l)}.wk-d span{font-size:var(--fs-md)}.wk-t{font-size:var(--fs-d-xs)}
+  .wk-row.c .wk-n{padding-inline:16px}.wk-row.c .wk-d{flex-direction:column;gap:0}} /* tuần 5–7 đêm: thứ xuống dòng dưới ngày cho mọi thẻ đều nhau */
 .wk-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;margin-top:16px}
 .wk-weeks{display:flex;flex:1 1 100%}
 .wk-weeks .sq{flex:1 1 auto;font-family:var(--display);font-size:var(--fs-lead);font-weight:400;letter-spacing:.04em;padding:0 8px}
@@ -1426,7 +1427,8 @@ const GOOGLE_REVIEW_URL="https://share.google/SntJEvVotOjQeHLYL",GOOGLE_REVIEW_Q
    ảnh ngang thêm wide:true: đầu trang cắt khung dọc 4:5, bấm vào ra ảnh ngang. pos = điểm giữa khung dọc theo chiều ngang, vd "55%" (mặc định giữa ảnh).
    đầu trang hiện poster của đêm gần nhất có poster. thẻ đêm có poster thì có nút "xem poster".
    dj: guest dj của đêm đó (hiện thành dòng "guest dj" trên tờ rơi và thẻ). dress: dress code.
-   title: chữ tiêu đề dạng ảnh thay cho chữ to trên tờ rơi (anh Minh 17/12, ảnh nền trong suốt). src không đuôi: cần 2 file src.webp (bản gốc, rộng w) và src-720.webp (cho điện thoại). w, h: kích thước bản gốc. */
+   title: chữ tiêu đề dạng ảnh thay cho chữ to trên tờ rơi (anh Minh 17/12, ảnh nền trong suốt). src không đuôi: cần 2 file src.webp (bản gốc, rộng w) và src-720.webp (cho điện thoại). w, h: kích thước bản gốc.
+   đêm nào tên bắt đầu bằng COOC-XÊ thì tự dùng ảnh chữ cooc xê (TITLE_ART bên dưới), không cần ghi title. */
 const EVENTS=[
   {date:"2026-11-12",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng."},
   {date:"2026-11-13",name:"WALK OF FAME",line:"thứ 6 ngày 13. hôm nay xui cỡ nào thì bước vào blk cũng bỏ lại ngoài cửa.",poster:"events/walk-of-fame-13-11.jpg"},
@@ -1444,13 +1446,16 @@ const EVENTS=[
   {date:"2026-12-17",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng."},
   {date:"2026-12-18",name:"DADDY'S HOME #3",line:"daddy's home lần thứ 3. lần trước ai tới thì biết, ai chưa thì tới đi.",dj:"ANTEI"},
   {date:"2026-12-20",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
-  {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA",title:{src:"events/cooc-xe-giang-sinh",w:1108,h:402}},
+  {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA",poster:"events/cooc-xe-24-12.webp"},
   {date:"2026-12-25",name:"CHRISTMAS",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK"},
   {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk."},
   {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi."},
   {date:"2027-01-02",name:"NEW YEAR SERIES",line:"thứ 7 đầu tiên của 2027. có giveaway: iphone 18 pro."},
 ];
+// chữ tiêu đề dạng ảnh theo tên đêm (anh Minh 17/12: đêm nào cooc-xê cũng dùng ảnh này). đêm có title riêng thì dùng title riêng
+const TITLE_ART=[{re:/^COOC[\s-]*X[ÊE]/i,src:"events/cooc-xe-tieu-de",w:1108,h:402}];
+const titleOf=ev=>ev?ev.title||TITLE_ART.find(t=>t.re.test(ev.name))||null:null;
 // poster lịch cả tháng: "năm-tháng":đường dẫn. hiện ở mục lịch (nút xem poster) và ở đầu trang khi không còn poster đêm nào.
 const MONTH_POSTERS={"2026-11":"events/lich-thang-11.jpg"};
 /* theme giáng sinh (anh Minh 17/12): bật cả web trong tuần christmas, tính theo đêm đang nói tới (giờ Hà Nội), hết tuần tự tắt.
@@ -1519,7 +1524,8 @@ function djOf(iso){
     S.db.doc("tonight/"+iso).get().then(d=>{
       const dj=d&&d.exists?String((d.data()||{}).dj||"").trim().slice(0,60):"";
       if(iso===nightInfo().iso)S.tonight={iso,dj};
-      if(dj!==S.djs[iso]){S.djs[iso]=dj;paintFly()}
+      if(dj!==S.djs[iso]){S.djs[iso]=dj;paintFly();
+        const c=!eventOn(iso)&&document.querySelector(`[data-night="${iso}"] .wk-t`);if(c)c.textContent=dj||DJ_FALLBACK}
     }).catch(()=>{});
   }
   return S.djs[iso];
@@ -1531,8 +1537,8 @@ function flyHead(n,iso=n.iso){
   const ev=eventOn(iso),dj=djOf(iso);
   return {ev,dj:ev?dj.replace(/^dj\s+/i,""):"",head:(ev&&ev.name)||dj||DJ_FALLBACK,pre:"BLK46 PRESENTS"+(iso===n.iso&&n.state!=="closed"?" · TỐI NAY":"")};
 }
-/* đêm đang hiện trên tờ rơi: đêm khách bấm ở dải tuần, không thì đêm đang nói tới */
-const flySel=n=>S.flyDate&&S.flyDate>n.iso&&eventOn(S.flyDate)?S.flyDate:n.iso;
+/* đêm đang hiện trên tờ rơi: đêm khách bấm ở dải tuần (đêm nào quán mở cũng được), không thì đêm đang nói tới */
+const flySel=n=>S.flyDate&&S.flyDate>n.iso&&closeOf(S.flyDate)!=null?S.flyDate:n.iso;
 /* bề rộng từng chữ Anton, tính bằng phần nghìn cỡ chữ (đo 10/11). dùng để tính cỡ chữ tên đêm sao cho vừa 2 dòng, không phải đo lại trên máy khách */
 const AW={A:485,B:479,C:474,D:493,E:412,F:399,G:485,H:499,I:227,J:466,K:472,L:397,M:746,N:498,O:486,P:472,Q:494,R:477,S:461,T:396,U:474,V:469,W:712,X:484,Y:446,Z:410,"1":331," ":234,"#":546,":":242,".":229,",":236,"&":520,"'":214,"-":311,"/":405,"+":355,"!":229};
 const flyW=t=>[...t.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/Đ/g,"D")].reduce((a,c)=>a+(AW[c]||500),0)/1000;
@@ -1549,7 +1555,7 @@ const WIDE=matchMedia("(min-width:1024px)"); // poster bên phải tờ rơi ch�
 const DONE_PIC=matchMedia("(min-width:768px) and (min-height:500px)"); // ảnh cạnh vé "GIỮ CHỖ.": máy tính, máy tính bảng
 const ddmm=iso=>iso.slice(8)+"."+iso.slice(5,7);
 function flyHTML(){
-  const n=nightInfo(),sel=flySel(n),isNow=sel===n.iso,t=tonightInfo(),h=flyHead(n,sel),dj=h.head,ev=h.ev,dw=dowOfIso(sel);
+  const n=nightInfo(),sel=flySel(n),isNow=sel===n.iso,t=tonightInfo(),h=flyHead(n,sel),dj=h.head,ev=h.ev,dw=dowOfIso(sel),ta=titleOf(ev);
   const pe=WIDE.matches&&ev&&ev.poster?ev:null,djCap=h.dj&&pe?`<p class="fly-cap">DJ ${esc(h.dj)}</p>`:"";
   const evLine=ev?`<p class="fly-ev">${esc(ev.line)}${ev.dj?`<span class="x">guest dj: ${esc(ev.dj.toLowerCase())}</span>`:""}${h.dj&&!pe?`<span class="x">dj: ${esc(h.dj.toLowerCase())}</span>`:""}${ev.dress?`<span class="x">dress code: ${esc(ev.dress)}</span>`:""}${ev.poster&&!WIDE.matches?` <button type="button" class="fly-more" data-pst="${ev.date}">xem poster</button>`:""}</p>`:"";
   let art="";
@@ -1561,7 +1567,7 @@ function flyHTML(){
   return `<div class="fly-main">${inXmas(nightInfo().iso)&&inXmas(sel)?`
       <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
       <p class="fly-pre" id="flyPre">${esc(h.pre)}</p>
-      ${ev&&ev.title?`<h1 class="fly-dj art" id="flyDj"><img src="${esc(ev.title.src)}.webp" srcset="${esc(ev.title.src)}-720.webp 720w, ${esc(ev.title.src)}.webp ${ev.title.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)" width="${ev.title.w}" height="${ev.title.h}" alt="${esc(dj)}"></h1>`:`<h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>`}
+      ${ta?`<h1 class="fly-dj art" id="flyDj"><img src="${esc(ta.src)}.webp" srcset="${esc(ta.src)}-720.webp 720w, ${esc(ta.src)}.webp ${ta.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)" width="${ta.w}" height="${ta.h}" alt="${esc(dj)}"></h1>`:`<h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>`}
       ${inXmas(n.iso)?`<div class="xm-lane" aria-hidden="true"><div class="xm-sky"><span class="xm-sleigh" style="animation-delay:${(1-(performance.now()-(XM_T0??=performance.now()))/1000).toFixed(2)}s">${XM_SLEIGH}</span></div></div>`:""}
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
       ${!isNow||n.state==="tonight"?"":`<p class="fly-state" role="status">${esc(t.text)}</p>`}
@@ -1570,11 +1576,17 @@ function flyHTML(){
       ${promoHTML(dw)}
     </div>${art}`;
 }
-/* dải các đêm trong tuần: event gom theo tuần (thứ 2 → chủ nhật), mỗi lần hiện một tuần */
+/* dải các đêm trong tuần (anh Minh 17/12): mọi đêm quán mở, kể cả đêm chưa có event (hiện HOUSE PARTY), quán nghỉ thì không có thẻ.
+   gom theo tuần (thứ 2 → chủ nhật), từ tuần này tới tuần có event cuối cùng, ít nhất 2 tuần. mỗi lần hiện một tuần */
 const isoWeek=iso=>addDaysIso(iso,-((dowOfIso(iso)+6)%7));
 function weeksOf(){
-  const m=new Map();upcomingEvents().forEach(e=>{const k=isoWeek(e.date);if(!m.has(k))m.set(k,[]);m.get(k).push(e)});
-  return [...m].map(([k,list])=>({k,list}));
+  const from=nightInfo().iso,up=upcomingEvents(),first=isoWeek(from),ws=[];
+  let last=addDaysIso(first,7);if(up.length&&isoWeek(up[up.length-1].date)>last)last=isoWeek(up[up.length-1].date);
+  for(let k=first;k<=last;k=addDaysIso(k,7)){
+    const list=[];for(let i=0;i<7;i++){const d=addDaysIso(k,i);if(d>=from&&closeOf(d)!=null)list.push({date:d,ev:eventOn(d)})}
+    if(list.length)ws.push({k,list});
+  }
+  return ws;
 }
 function weekLabel(w,n){
   const a=w.list[0].date,b=w.list[w.list.length-1].date;
@@ -1586,10 +1598,11 @@ function nightsHTML(){
   const n=nightInfo(),sel=flySel(n);
   let k=ws.findIndex(w=>w.k===S.flyWeek);if(k<0)k=ws.findIndex(w=>w.k===isoWeek(sel));if(k<0)k=0;S.flyWeek=ws[k].k;
   const list=ws[k].list,mp=MONTH_POSTERS[list[0].date.slice(0,7)];
-  const tab=e=>{const dw=dowOfIso(e.date),p=WEEKLY_PROMOS[dw],x=[hoursOf(e.date)];if(p)x.push(p.tag.toLowerCase());if(e.poster)x.push("có poster");
-    return `<button type="button" class="wk-n" data-night="${e.date}" aria-pressed="${e.date===sel}"><span class="wk-d"><b>${ddmm(e.date)}</b><span>${DAY_FULL[dw]}${e.date===n.iso&&n.state!=="closed"?" · TỐI NAY":""}</span></span><span class="wk-t">${esc(e.name)}</span><span class="wk-x">${esc(x.join(" · "))}</span></button>`};
+  /* đêm không có event: tên DJ nếu đã đọc sẵn (không đọc thêm firestore cho từng thẻ), không thì HOUSE PARTY */
+  const tab=({date:d,ev:e})=>{const dw=dowOfIso(d),p=WEEKLY_PROMOS[dw],x=[hoursOf(d)];if(p)x.push(p.tag.toLowerCase());if(e&&e.poster)x.push("có poster");
+    return `<button type="button" class="wk-n" data-night="${d}" aria-pressed="${d===sel}"><span class="wk-d"><b>${ddmm(d)}</b><span>${DAY_FULL[dw]}${d===n.iso&&n.state!=="closed"?" · TỐI NAY":""}</span></span><span class="wk-t">${esc(e?e.name:S.djs[d]||DJ_FALLBACK)}</span><span class="wk-x">${esc(x.join(" · "))}</span></button>`};
   return `<section class="wk" id="events" aria-label="các đêm sắp tới">
-    <div class="wk-row" role="group" aria-label="chọn đêm" style="--n:${Math.max(4,list.length)}">${list.map(tab).join("")}</div>
+    <div class="wk-row${list.length>4?" c":""}" role="group" aria-label="chọn đêm" style="--n:${Math.max(4,list.length)}">${list.map(tab).join("")}</div>
     <div class="wk-foot">${ws.length>1?`<div class="wk-weeks" role="group" aria-label="chọn tuần">${ws.map(w=>`<button type="button" class="sq" data-week="${w.k}" aria-pressed="${w.k===ws[k].k}">${esc(weekLabel(w,n))}</button>`).join("")}</div>`:""}
       <p class="wk-hint"><span>bấm vào một đêm để xem và giữ bàn đêm đó. </span>${mp?`<button type="button" class="wk-mp" data-pst="month">xem poster lịch tháng ${+list[0].date.slice(5,7)}</button>`:""}</p></div>
   </section>`;
