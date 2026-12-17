@@ -821,6 +821,9 @@ html.sdlg-on{overflow:hidden;scrollbar-gutter:stable}
 .fly-ev{margin:0;font-size:var(--fs-body);font-weight:500;max-width:60ch}
 @media (min-width:900px){.fly-ev{font-size:var(--fs-md)}}
 .fly-ev .x{display:block;margin-top:4px;font-size:var(--fs-body);font-weight:400;color:var(--muted-p)}
+.fly-mo{margin:12px 0 0;max-width:60ch;font-size:var(--fs-body);font-weight:500;text-wrap:pretty} /* đêm này có gì (MOMENTS) */
+.fly-mo b{display:block;font-family:var(--display);font-weight:400;font-size:var(--fs-ui);letter-spacing:.08em}
+@media (min-width:900px){.fly-mo{font-size:var(--fs-md)}}
 .fly-more{font:inherit;font-weight:700;background:none;border:0;color:var(--ink);padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
 /* dải các đêm trong tuần, ngay dưới tờ rơi (thay mục lịch cuối trang): bấm một đêm thì tờ rơi đổi sang đêm đó.
    đêm đang chọn có nền vàng, nối liền với tờ rơi ở trên */
@@ -1450,13 +1453,21 @@ const EVENTS=[
   {date:"2026-12-18",name:"DADDY'S HOME #3",line:"daddy's home lần thứ 3. lần trước ai tới thì biết, ai chưa thì tới đi.",dj:"ANTEI",poster:"events/daddys-home-18-12.webp"},
   {date:"2026-12-20",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA",poster:"events/cooc-xe-24-12.webp"},
-  {date:"2026-12-25",name:"CHRISTMAS",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK",title:ART_NOEL},
+  {date:"2026-12-25",name:"NO-END NOEL",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK",poster:"events/no-end-noel-25-12.webp",title:ART_NOEL},
   {date:"2026-12-26",name:"NO-END NOEL",line:"giáng sinh chưa hết đâu. đêm thứ 3 liền ở blk.",poster:"events/no-end-noel-26-12.webp",title:ART_NOEL},
   {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk."},
   {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi."},
   {date:"2027-01-02",name:"NEW YEAR SERIES",line:"thứ 7 đầu tiên của 2027. có giveaway: iphone 18 pro."},
 ];
+/* đêm này có gì (anh Minh 17/12, để khách có thêm lý do đặt bàn): "ngày":"một câu ngắn". đêm có event hay không đều hiện được.
+   chỉ ghi khách được gì. KHÔNG ghi giờ, số lượng, cách làm, việc của nhân viên (quán khác có vào xem). */
+const MOMENTS={
+  "2026-12-17":"đoàn tàu đi khắp phòng, giữa đêm có 2 dancer nam lên sân khấu.",
+  "2026-12-18":"tắt đèn đón guest dj antei, có dancer và pháo giấy. đoàn tàu đi khắp phòng.",
+  "2026-12-19":"jellyshot mời đầu đêm, đoàn tàu đi khắp phòng, mascot minecraft đi phát quà.",
+  "2026-12-20":"đoàn tàu đi khắp phòng, giữa đêm có hoa quả dầm mời khách.",
+};
 // chữ tiêu đề dạng ảnh theo tên đêm (anh Minh 17/12: đêm nào cooc-xê cũng dùng ảnh này). đêm có title riêng thì dùng title riêng
 const TITLE_ART=[{re:/^COOC[\s-]*X[ÊE]/i,src:"events/cooc-xe-tieu-de",w:1108,h:402}];
 const titleOf=ev=>ev?ev.title||TITLE_ART.find(t=>t.re.test(ev.name))||null:null;
@@ -1575,7 +1586,7 @@ function flyHTML(){
       ${inXmas(n.iso)?`<div class="xm-lane" aria-hidden="true"><div class="xm-sky"><span class="xm-sleigh" style="animation-delay:${(1-(performance.now()-(XM_T0??=performance.now()))/1000).toFixed(2)}s">${XM_SLEIGH}</span></div></div>`:""}
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
       ${!isNow||n.state==="tonight"?"":`<p class="fly-state" role="status">${esc(t.text)}</p>`}
-      ${evLine}
+      ${evLine}${MOMENTS[sel]?`<p class="fly-mo"><b>${isNow&&n.state!=="closed"?"TỐI NAY CÓ":"ĐÊM NÀY CÓ"}</b>${esc(MOMENTS[sel])}</p>`:""}
       <div class="fly-btns"><button type="button" class="btn-ink" data-go="book" data-ev="${sel}">${isNow&&n.state==="tonight"?"ĐẶT BÀN TỐI NAY":isNow?"ĐẶT BÀN":"GIỮ BÀN ĐÊM NÀY"}${ICO_ARW}</button><button type="button" class="btn-line" data-go="roster"${isNow?"":` data-ev="${sel}"`}>CHỌN PROMOTER</button><span class="fly-links"><a class="fly-call" href="${MENU_URL}" target="_blank" rel="noopener">xem menu</a><a class="fly-call tel" href="tel:${HOTLINE}">${ICO_TEL}<span>gọi ${HOTLINE_SHOW}</span></a></span></div>
       ${promoHTML(dw)}
     </div>${art}`;
