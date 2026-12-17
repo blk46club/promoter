@@ -602,6 +602,24 @@ html.xmas .fly::after{background-size:380px 300px;opacity:.75;animation-duration
 .xm-stamp{justify-self:start;margin:0 0 -4px;border:3px solid var(--red);color:var(--red);font-family:var(--display);font-size:var(--fs-md);letter-spacing:.14em;line-height:1;padding:7px 12px 6px;transform:rotate(-3deg);white-space:nowrap}
 @media (min-width:900px){.xm-stamp{font-size:var(--fs-lead);padding:8px 14px 7px}}
 html.xmas .fly-art .tape{background:var(--red)}
+/* mũ noel đội lên chữ đầu của tiêu đề: 2 lớp cắt hình (thân đỏ, viền + quả bông màu giấy), to nhỏ theo cỡ chữ tiêu đề */
+html.xmas .fly-dj{position:relative}
+html.xmas .fly-dj:not(.vn){padding-top:.11em} /* chừa chỗ cho mũ, để mũ không chạm dòng BLK46 PRESENTS (tiêu đề có dấu đã sẵn khoảng này) */
+html.xmas .fly-dj::before,html.xmas .fly-dj::after{content:"";position:absolute;left:-.08em;top:-.09em;width:.46em;height:.37em;transform:rotate(-14deg);transform-origin:20% 90%;pointer-events:none;-webkit-mask:var(--hat) center/contain no-repeat;mask:var(--hat) center/contain no-repeat}
+html.xmas .fly-dj::before{--hat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 60C16 34 30 14 50 12C66 10 82 18 90 38C80 32 72 34 70 44L76 60Z'/%3E%3C/svg%3E");background:var(--red)}
+html.xmas .fly-dj::after{--hat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Crect x='4' y='55' width='80' height='19' rx='9.5'/%3E%3Ccircle cx='90' cy='42' r='9'/%3E%3C/svg%3E");background:var(--paper)}
+/* xe trượt ông già noel + 2 tuần lộc: bóng đen trong một làn riêng ngay dưới tiêu đề, không đè lên chữ nào.
+   mở trang thì xe bay từ mép phải vào rồi đỗ lại thẳng mép trái nội dung, đứng yên từ đó (chỉ bay một lần mỗi lần mở trang).
+   làn rộng bằng màn hình (đo bằng cqw của khung .fly), phần xe ngoài làn bị cắt nên trang không bị kéo ngang.
+   js giữ mốc giờ lần vẽ đầu (XM_T0) nên bấm đổi đêm xe vẫn đỗ yên, không bay lại. giảm chuyển động: xe đỗ sẵn, không bay */
+html.xmas .fly{container-type:inline-size}
+.xm-lane{position:relative;z-index:-1;height:44px;margin:-8px 0 -4px;pointer-events:none}
+.xm-sky{position:absolute;top:0;bottom:0;left:calc(50cqw - 50vw);width:100vw;overflow:hidden}
+.xm-sleigh{position:absolute;left:0;top:0;width:144px;color:var(--ink);transform:translateX(calc(50vw - 50cqw)) scaleX(-1);animation:xsleigh 5s cubic-bezier(.2,.65,.3,1) both}
+.xm-sleigh svg{display:block;width:100%;height:auto}
+@media (min-width:900px){.xm-lane{height:62px;margin:-12px 0 -6px}.xm-sleigh{width:196px}}
+@keyframes xsleigh{from{transform:translateX(100vw) scaleX(-1)}}
+@media (prefers-reduced-motion:reduce){.xm-sleigh{animation:none}}
 /* poster event: giữ đúng tỉ lệ poster, bấm vào xem to */
 .fly-art.pst .pic{display:block;width:100%;padding:0;border:0;aspect-ratio:auto;background:var(--ink);cursor:zoom-in;color:inherit}
 .fly-art.pst .pic>img{height:auto}
@@ -1435,6 +1453,9 @@ const MONTH_POSTERS={"2026-11":"events/lich-thang-11.jpg"};
    năm sau chỉ cần đổi 2 ngày này. để trống = tắt */
 const XMAS_FROM="2026-12-21",XMAS_TO="2026-12-27";
 const inXmas=iso=>!!XMAS_FROM&&iso>=XMAS_FROM&&iso<=XMAS_TO;
+// bóng xe trượt ông già noel kéo bởi 2 tuần lộc (vẽ tay, một màu theo chữ). chỉ hiện trong tuần giáng sinh
+let XM_T0=null; // lần đầu vẽ xe trượt: mốc cho đường bay
+const XM_SLEIGH=`<svg viewBox="0 -4 216 66" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M9 33C6 22 12 14 18 15C24 16 25 24 22 33ZM22 34C21 24 26 20 31 20C37 20 41 25 41 34ZM26 12C27 6 33 3 38 5L42 9C38 8 35 9 35 12ZM5 46C4 38 7 31 12 31L50 32C56 32 60 27 64 22C66 30 63 41 56 46Z"/><circle stroke="none" cx="31" cy="15" r="5"/><circle stroke="none" cx="42.5" cy="9.5" r="2.4"/><path fill="none" stroke-width="2.6" d="M3 55H58C66 55 69 49 65 45M3 55C0 55-.5 51 2 49M15 46V55M46 46V55"/><path fill="none" stroke-width="1.2" d="M40 26Q90 36 137 26M139 25L160 22"/><g transform="translate(92 4)"><path stroke="none" d="M10 26C10 21 18 19 30 19C40 19 47 21 48 25C49 30 44 33 36 33C26 34 15 34 11 32C9 31 9 28 10 26ZM45 13C46 11 50 10 52 11L59 14C60 15 59 17 57 17L52 17L49 26L42 24ZM46 12L41 9.5L45 14.5ZM11 25L4.5 21.5L9 29Z"/><path fill="none" stroke-width="1.6" d="M48 12L44 3M46 7.5L40.5 5.5M44.6 4.2L45 .3M51 12L52.5 3M52 7.5L56.5 4.5M52.6 4L55.5 .4"/><path fill="none" stroke-width="2.4" d="M42 31L50 35.5L54.5 33.5M37 33L43.5 39L49 39M17 31L9 37.5L2.5 37.5M21 33L14.5 40L8.5 41"/></g><g transform="translate(150 -2)"><path stroke="none" d="M10 26C10 21 18 19 30 19C40 19 47 21 48 25C49 30 44 33 36 33C26 34 15 34 11 32C9 31 9 28 10 26ZM45 13C46 11 50 10 52 11L59 14C60 15 59 17 57 17L52 17L49 26L42 24ZM46 12L41 9.5L45 14.5ZM11 25L4.5 21.5L9 29Z"/><path fill="none" stroke-width="1.6" d="M48 12L44 3M46 7.5L40.5 5.5M44.6 4.2L45 .3M51 12L52.5 3M52 7.5L56.5 4.5M52.6 4L55.5 .4"/><path fill="none" stroke-width="2.4" d="M42 31L50 35.5L54.5 33.5M37 33L43.5 39L49 39M17 31L9 37.5L2.5 37.5M21 33L14.5 40L8.5 41"/></g></svg>`;
 /* ưu đãi lặp lại hằng tuần, theo thứ (4 = thứ 5, 0 = chủ nhật). chủ đề từng đêm vẫn ghi ở EVENTS.
    anh Minh 09/11: đăng đủ nội dung + poster ưu đãi (đã biết rủi ro luật 44/2019 điều 5, 12).
    poster: ảnh trong public/events/. before: giờ phải tới để được ưu đãi (theo google form cũ của quán).
@@ -1537,6 +1558,7 @@ function flyHTML(){
       <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
       <p class="fly-pre" id="flyPre">${esc(h.pre)}</p>
       <h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>
+      ${inXmas(n.iso)?`<div class="xm-lane" aria-hidden="true"><div class="xm-sky"><span class="xm-sleigh" style="animation-delay:${(1-(performance.now()-(XM_T0??=performance.now()))/1000).toFixed(2)}s">${XM_SLEIGH}</span></div></div>`:""}
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
       ${!isNow||n.state==="tonight"?"":`<p class="fly-state" role="status">${esc(t.text)}</p>`}
       ${evLine}
