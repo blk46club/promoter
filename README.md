@@ -55,7 +55,7 @@ Chạy thử hợp để chỉnh giao diện, đồ hoạ, tính năng. Không d
 2. Repo GitHub → Settings → Secrets and variables → Actions → New repository secret:
    - `FIREBASE_SERVICE_ACCOUNT`: dán toàn bộ nội dung file JSON.
    - `FIREBASE_PROJECT_ID`: project id.
-3. Google Cloud console → IAM & Admin → IAM → dòng của service account trên → Edit → Add another role → **Firebase Hosting Admin** → Save. Thiếu quyền này thì bước đưa web lên blk46.com báo đỏ.
+3. Đưa web lên blk46.com dùng một service account riêng, ít quyền hơn: IAM & Admin → Service accounts → Create service account (`github-hosting-deploy`), quyền **Firebase Hosting Admin** + **API Keys Viewer** → Keys → Add key → JSON. Dán nội dung file vào secret `FIREBASE_HOSTING_SA`, rồi xoá file trên máy.
 4. Actions → "Đẩy luật bảo mật Firestore lên Firebase (bấm tay)" → Run workflow. Không có khoá thì dán tay `firestore.rules` vào Firestore → Rules → Publish cũng được (cách đang dùng).
 
 Nếu lần đầu tải ảnh idol báo lỗi quyền: vào Storage → Rules, bấm cấp quyền cho Storage đọc Firestore khi console hỏi (luật ảnh kiểm tra danh sách quản lý trong Firestore).
