@@ -1,4 +1,4 @@
-name: Đưa web lên GitHub Pages
+name: Đưa trang chuyển hướng lên GitHub Pages (link cũ → blk46.com)
 on:
   push:
     branches: [main]
@@ -24,6 +24,12 @@ jobs:
         run: python3 tools/xoa-ghi-chu.py public _site
         env:
           CAN_NODE: "1"
+      # Từ khi có blk46.com: github.io chỉ còn trang chuyển hướng. Ảnh, poster, file js giữ nguyên để link và ảnh xem trước cũ trên Zalo, Facebook vẫn mở được.
+      - name: Thay trang chủ và trang 404 bằng trang chuyển sang blk46.com
+        run: |
+          cp tools/github-io-chuyen.html _site/index.html
+          cp tools/github-io-chuyen.html _site/404.html
+          rm -f _site/robots.txt _site/sitemap.xml
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

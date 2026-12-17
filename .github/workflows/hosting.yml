@@ -1,5 +1,5 @@
 name: Đưa web lên Firebase Hosting (blk46.com)
-# Merge vào main là web trên blk46.com tự cập nhật. Chạy song song với pages.yml (github.io) cho tới khi github.io chuyển hẳn sang blk46.com.
+# Merge vào main là web trên blk46.com tự cập nhật. github.io (pages.yml) chỉ còn trang chuyển khách sang blk46.com.
 # Bản đưa lên là _site: bản đã xoá ghi chú, giống hệt bản lên GitHub Pages.
 # Khoá: secret FIREBASE_HOSTING_SA = file JSON của một service account riêng, chỉ có quyền Firebase Hosting Admin + API Keys Viewer
 # (không dùng khoá firebase-adminsdk: khoá đó đọc được cả dữ liệu khách). Thiếu khoá hay thiếu quyền thì báo đỏ, web đang chạy giữ nguyên.
