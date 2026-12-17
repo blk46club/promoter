@@ -1502,7 +1502,10 @@ const WD_FLY=["CN","THỨ 2","THỨ 3","THỨ 4","THỨ 5","THỨ 6","THỨ 7"];
    đêm thứ 7 nào ghi trong EVENTS thì theo EVENTS. */
 const SAT_DEFAULT={name:"SPECIAL GIMMICK",line:"mỗi thứ 7 một trò riêng, không tuần nào giống tuần nào."};
 const SAT_POSTERS={"2026-12":{poster:"events/special-gimmick-t12.webp",wide:true,pos:"55%"}};
-const eventOn=iso=>EVENTS.find(e=>e.date===iso)||(iso&&dowOfIso(iso)===6?{date:iso,...SAT_DEFAULT,...(SAT_POSTERS[iso.slice(0,7)]||{})}:undefined);
+/* chủ nhật chưa có event (anh Minh 17/12): PHỐ HÀNG NHẠC, poster chủ nhật chung. */
+const SUN_DEFAULT={name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"};
+const nightDefault=iso=>{const d=dowOfIso(iso);return d===6?{date:iso,...SAT_DEFAULT,...(SAT_POSTERS[iso.slice(0,7)]||{})}:d===0?{date:iso,...SUN_DEFAULT}:undefined};
+const eventOn=iso=>EVENTS.find(e=>e.date===iso)||(iso?nightDefault(iso):undefined);
 /* event từ đêm đang nói tới trên tờ rơi trở đi (đêm đã qua thì ẩn) */
 const upcomingEvents=()=>{const from=nightInfo().iso;return EVENTS.filter(e=>e.date>=from).sort((a,b)=>a.date<b.date?-1:1)};
 const pad2=n=>String(n).padStart(2,"0");
