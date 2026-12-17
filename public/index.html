@@ -541,6 +541,8 @@ body.v-lineup .hbook{display:inline-flex}
    từ 900px còn chặn theo bề rộng và chiều cao màn để nút đặt bàn không tụt khỏi màn đầu. tên có dấu thì dãn dòng ra */
 .fly-dj{margin:0;font-family:var(--display);font-weight:400;font-size:min(132px,calc((100vw - 32px) / var(--f,4)));line-height:1;text-transform:uppercase;overflow-wrap:anywhere;text-wrap:balance}
 .fly-dj.vn{line-height:1.22}
+.fly-dj.art{line-height:0;font-size:var(--fs-body)} /* tiêu đề dạng ảnh (EVENTS title) */
+.fly-dj.art img{display:block;width:100%;max-width:540px;height:auto}
 @media (min-width:1024px){.fly-dj{font-size:min(168px,14vw,var(--cap,19vh),calc((min(100vw,1180px) - 32px - var(--art) - var(--gap)) / var(--f,4)))}.fly-dj.vn{--cap:16vh}}
 /* cuống vé: giờ, ngày, địa chỉ trên dải đen, ngăn bằng nét đứt */
 .fly-row{display:flex;flex-wrap:wrap;background:var(--ink);color:var(--paper);font-family:var(--display);font-size:var(--fs-lead);letter-spacing:.02em}
@@ -604,8 +606,9 @@ html.xmas .fly::after{background-size:380px 300px;opacity:.75;animation-duration
 html.xmas .fly-art .tape{background:var(--red)}
 /* mũ noel đội lên chữ đầu của tiêu đề: 2 lớp cắt hình (thân đỏ, viền + quả bông màu giấy), to nhỏ theo cỡ chữ tiêu đề */
 html.xmas .fly-dj{position:relative}
-html.xmas .fly-dj:not(.vn){padding-top:.11em} /* chừa chỗ cho mũ, để mũ không chạm dòng BLK46 PRESENTS (tiêu đề có dấu đã sẵn khoảng này) */
+html.xmas .fly-dj:not(.vn):not(.art){padding-top:.11em} /* chừa chỗ cho mũ, để mũ không chạm dòng BLK46 PRESENTS (tiêu đề có dấu đã sẵn khoảng này) */
 html.xmas .fly-dj::before,html.xmas .fly-dj::after{content:"";position:absolute;left:-.08em;top:-.09em;width:.46em;height:.37em;transform:rotate(-14deg);transform-origin:20% 90%;pointer-events:none;-webkit-mask:var(--hat) center/contain no-repeat;mask:var(--hat) center/contain no-repeat}
+html.xmas .fly-dj.art::before,html.xmas .fly-dj.art::after{content:none} /* tiêu đề dạng ảnh đã có tuyết riêng: không đội mũ */
 html.xmas .fly-dj::before{--hat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 60C16 34 30 14 50 12C66 10 82 18 90 38C80 32 72 34 70 44L76 60Z'/%3E%3C/svg%3E");background:var(--red)}
 html.xmas .fly-dj::after{--hat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Crect x='4' y='55' width='80' height='19' rx='9.5'/%3E%3Ccircle cx='90' cy='42' r='9'/%3E%3C/svg%3E");background:var(--paper)}
 /* xe trượt ông già noel + 2 tuần lộc: bóng đen trong một làn riêng ngay dưới tiêu đề, không đè lên chữ nào.
@@ -1422,7 +1425,8 @@ const GOOGLE_REVIEW_URL="https://share.google/SntJEvVotOjQeHLYL",GOOGLE_REVIEW_Q
    poster: chép ảnh vào public/events/ rồi ghi đường dẫn, vd "events/walk-of-fame-13-11.jpg". giữ chiều ảnh gốc, webp ~99 KB (anh Minh 13/11).
    ảnh ngang thêm wide:true: đầu trang cắt khung dọc 4:5, bấm vào ra ảnh ngang. pos = điểm giữa khung dọc theo chiều ngang, vd "55%" (mặc định giữa ảnh).
    đầu trang hiện poster của đêm gần nhất có poster. thẻ đêm có poster thì có nút "xem poster".
-   dj: guest dj của đêm đó (hiện thành dòng "guest dj" trên tờ rơi và thẻ). dress: dress code. */
+   dj: guest dj của đêm đó (hiện thành dòng "guest dj" trên tờ rơi và thẻ). dress: dress code.
+   title: chữ tiêu đề dạng ảnh thay cho chữ to trên tờ rơi (anh Minh 17/12, ảnh nền trong suốt). src không đuôi: cần 2 file src.webp (bản gốc, rộng w) và src-720.webp (cho điện thoại). w, h: kích thước bản gốc. */
 const EVENTS=[
   {date:"2026-11-12",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng."},
   {date:"2026-11-13",name:"WALK OF FAME",line:"thứ 6 ngày 13. hôm nay xui cỡ nào thì bước vào blk cũng bỏ lại ngoài cửa.",poster:"events/walk-of-fame-13-11.jpg"},
@@ -1440,7 +1444,7 @@ const EVENTS=[
   {date:"2026-12-17",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng."},
   {date:"2026-12-18",name:"DADDY'S HOME #3",line:"daddy's home lần thứ 3. lần trước ai tới thì biết, ai chưa thì tới đi.",dj:"ANTEI"},
   {date:"2026-12-20",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
-  {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA"},
+  {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA",title:{src:"events/cooc-xe-giang-sinh",w:1108,h:402}},
   {date:"2026-12-25",name:"CHRISTMAS",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK"},
   {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk."},
@@ -1557,7 +1561,7 @@ function flyHTML(){
   return `<div class="fly-main">${inXmas(nightInfo().iso)&&inXmas(sel)?`
       <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
       <p class="fly-pre" id="flyPre">${esc(h.pre)}</p>
-      <h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>
+      ${ev&&ev.title?`<h1 class="fly-dj art" id="flyDj"><img src="${esc(ev.title.src)}.webp" srcset="${esc(ev.title.src)}-720.webp 720w, ${esc(ev.title.src)}.webp ${ev.title.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)" width="${ev.title.w}" height="${ev.title.h}" alt="${esc(dj)}"></h1>`:`<h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>`}
       ${inXmas(n.iso)?`<div class="xm-lane" aria-hidden="true"><div class="xm-sky"><span class="xm-sleigh" style="animation-delay:${(1-(performance.now()-(XM_T0??=performance.now()))/1000).toFixed(2)}s">${XM_SLEIGH}</span></div></div>`:""}
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
       ${!isNow||n.state==="tonight"?"":`<p class="fly-state" role="status">${esc(t.text)}</p>`}
