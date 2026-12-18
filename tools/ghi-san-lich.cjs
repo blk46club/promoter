@@ -93,26 +93,38 @@ function layKhaiBao(src, ten) {
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-function dungLich(html, now) {
+// đọc các khai báo cần dùng trong <script type="module"> của index.html rồi chạy trong vm, đồng hồ đặt ở `now`.
+// them: tên khai báo cần thêm (tools/trang-dem.cjs dùng). kem: tên khai báo chung dòng với một tên trong them (vd HOTLINE_SHOW), chỉ lấy ra.
+// trả về các hàm/hằng của trang + ldGraph() = danh sách Event của eventsLD().
+function napLich(html, now, them = [], kem = []) {
   const mo = html.indexOf('<script type="module">');
   if (mo < 0) throw new Error('không thấy <script type="module">');
   const src = html.slice(mo, html.indexOf("</script>", mo));
-  const doan = CAN.map(t => layKhaiBao(src, t)).sort((a, b) => a[0] - b[0]);
+  const ten = [...new Set([...CAN, ...them])];
+  const doan = ten.map(t => layKhaiBao(src, t)).sort((a, b) => a[0] - b[0]);
   const code = doan.map(([a, b]) => src.slice(a, b)).join("\n");
   let the = null;
   const ctx = vm.createContext({
     document: { getElementById: () => null, createElement: () => ({}), head: { appendChild: s => { the = s } } },
   });
   vm.runInContext(`Date.now=()=>${now};`, ctx);
-  const L = vm.runInContext(`${code}\n;({EVENTS,eventOn,closeOf,nightInfo,eventsLD,hoursOf,DAY_FULL,addDaysIso})`, ctx, { timeout: 2000 });
+  const L = vm.runInContext(`${code}\n;({${[...ten, ...kem].join(",")}})`, ctx, { timeout: 2000 });
+  L.ldText = () => { the = null; L.eventsLD(); return the ? the.textContent : "" };
+  L.ldGraph = () => { const t = L.ldText(); return t ? JSON.parse(t)["@graph"] : [] };
+  return L;
+}
+
+function dungLich(html, now) {
+  const L = napLich(html, now);
 
   // 1. dữ liệu Event: đúng hàm của trang
-  L.eventsLD();
-  let ld = "";
-  if (the) {
-    const d = JSON.parse(the.textContent);
-    for (const e of d["@graph"]) if (!e.name || !e.startDate || !e.location) throw new Error("Event thiếu name/startDate/location");
-    ld = `<script type="application/ld+json" id="events-ld">${the.textContent.replace(/</g, "\\u003c")}</script>`;
+  const ldT = L.ldText();
+  let ld = "", soEvent = 0;
+  if (ldT) {
+    const g = JSON.parse(ldT)["@graph"];
+    for (const e of g) if (!e.name || !e.startDate || !e.location) throw new Error("Event thiếu name/startDate/location");
+    ld = `<script type="application/ld+json" id="events-ld">${ldT.replace(/</g, "\\u003c")}</script>`;
+    soEvent = g.length;
   }
 
   // 2. chữ các đêm sắp tới, giống dải lịch tuần: từ tối nay tới đêm có event xa nhất, ít nhất 2 tuần
@@ -136,7 +148,7 @@ function dungLich(html, now) {
   const khoi = `<section id="lich-tinh" aria-label="lịch các đêm sắp tới" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">` +
     `<h2>lịch các đêm sắp tới ở blk46</h2><p>blk46, tầng 1, 46 mã mây, hà nội. đặt bàn ngay trên trang này hoặc gọi 0852 839 239. lịch cập nhật ngày ${d0}.${m0}.${y0}.</p>` +
     `<ul>${dong.join("")}</ul></section>`;
-  return { ld, khoi, soDem: dong.length, soEvent: ld ? JSON.parse(the.textContent)["@graph"].length : 0 };
+  return { ld, khoi, soDem: dong.length, soEvent };
 }
 
 function main() {
@@ -160,4 +172,5 @@ function main() {
     console.log(`::warning::Không ghi sẵn được lịch (${e.message}). Web vẫn đưa lên bình thường, chỉ thiếu phần lịch ghi sẵn cho bot.`);
   }
 }
-main();
+if (require.main === module) main();
+module.exports = { napLich, esc };
