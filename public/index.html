@@ -2078,7 +2078,7 @@ const PTS_PER=100000,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
 /* câu đồng ý khách thấy ngay trên nút tham gia. không sửa câu của bản đã dùng: đổi câu thì thêm bản mới (v2) và sửa luật firebase cho nhận v2 */
 const JOIN_V="v1",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo."};
 /* đổi link thì chạy lại: python3 tools/tao-qr.py */
-const LOYALTY_JOIN_URL="https://blk46club.github.io/promoter/#tham-gia",LOYALTY_QR="brand/tham-gia-qr.svg";
+const LOYALTY_JOIN_URL="https://blk46.com/#tham-gia",LOYALTY_QR="brand/tham-gia-qr.svg";
 /* số điện thoại về một dạng: 10 số bắt đầu bằng 0 (gõ 84… hay thiếu số 0 đầu vẫn nhận). sai dạng trả "" */
 const normPhone=v=>{let d=String(v||"").replace(/\D/g,"");if(/^84\d{9}$/.test(d))d="0"+d.slice(2);else if(/^[1-9]\d{8}$/.test(d))d="0"+d;return /^0\d{9}$/.test(d)?d:""};
 const phoneTail=p=>String(p||"").slice(-3);

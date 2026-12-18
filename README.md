@@ -6,7 +6,7 @@ Web công khai cho khách xem lineup idol, đặt bàn kèm idol, và tablet c�
 - `public/backend.js`: nối giao diện với Firebase (Firestore, Auth, Storage).
 - `public/firebase-config.js`: thông tin project Firebase (không phải mật khẩu).
 - `firestore.rules`, `storage.rules`: luật bảo mật. Đây là thứ thật sự giữ số điện thoại khách, lời nhắn và tip khỏi người ngoài.
-- `.github/workflows/hosting.yml`: merge vào `main` là web trên https://blk46.com/ tự cập nhật (Firebase Hosting, bản đã xoá ghi chú trong `_site`). `pages.yml` vẫn đưa bản giống hệt lên github.io cho tới khi link cũ chuyển hẳn sang blk46.com.
+- `.github/workflows/hosting.yml`: merge vào `main` là web trên https://blk46.com/ tự cập nhật (Firebase Hosting, bản đã xoá ghi chú trong `_site`). `pages.yml` đưa lên github.io một trang chuyển hướng: link cũ blk46club.github.io/promoter/... tự sang blk46.com, giữ phần `#...` và `?...`.
 - `.github/workflows/deploy.yml`: bấm tay để đẩy luật Firestore.
 - `docs/bo-thiet-ke.md`: bộ thiết kế dùng chung (màu, chữ, nút). Sửa giao diện thì lấy token trong `:root`, chạy `node tools/kiem-token.cjs` trước khi gửi PR. Trang mẫu: `tools/bo-thiet-ke.html`.
 
@@ -15,7 +15,7 @@ Web công khai cho khách xem lineup idol, đặt bàn kèm idol, và tablet c�
 | | Chạy thử (thêm `?demo=1`) | Firebase (đang dùng) |
 |---|---|---|
 | Chi phí | 0đ, không cần tài khoản | gói Spark miễn phí, không cần thẻ |
-| Ở đâu | https://blk46.com/?demo=1 | https://blk46.com/ (Firebase Hosting, project `blk46-promoter`, gói Spark). Link cũ blk46club.github.io/promoter/ còn chạy song song |
+| Ở đâu | https://blk46.com/?demo=1 | https://blk46.com/ (Firebase Hosting, project `blk46-promoter`, gói Spark). Link cũ blk46club.github.io/promoter/ tự chuyển sang đây |
 | Dữ liệu | lưu trong trình duyệt đang mở, mỗi máy một bản | dùng chung: khách, tablet, quản lý cùng thấy |
 | Đăng nhập quản lý | email, mật khẩu bất kỳ | tài khoản tạo trong Firebase |
 | Ảnh idol | nén và lưu trong trình duyệt | nén và lưu trong Firestore (không cần Storage, không cần Blaze) |
