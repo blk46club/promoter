@@ -1172,7 +1172,9 @@ function computeBoard(){
 function route(){
   const h=(location.hash||"#lineup").slice(1);
   if(h==="book")return {view:"book",id:""}; // đặt bàn không chọn promoter: quán xếp người (anh Minh 09/11)
-  if(/^dat-\d{4}-\d\d-\d\d$/.test(h)&&addDaysIso(h.slice(4),0)===h.slice(4))return {view:"book",id:"",date:h.slice(4)}; // link "giữ bàn đêm này" từ trang riêng của đêm (/dem/ngày/): form điền sẵn ngày đó
+  // link "giữ bàn đêm này" từ trang riêng của đêm (/dem/ngày/): form điền sẵn ngày đó.
+  // promoter gửi link đêm có ?p=<mã> thì nút thành #dat-ngày-<mã>: form điền sẵn ngày và đúng promoter đó (anh Minh 18/12)
+  {const m=/^dat-(\d{4}-\d\d-\d\d)(?:-([A-Za-z0-9]{1,40}))?$/.exec(h);if(m&&addDaysIso(m[1],0)===m[1])return {view:"book",id:m[2]||"",date:m[1]}}
   if(/^voucher-\d$/.test(h)&&WEEKLY_PROMOS[+h.slice(8)])return {view:"voucher",dow:+h.slice(8)};
   if(h.startsWith("idol-")||h.startsWith("book-"))return {view:"book",id:h.slice(5)};
   if(h.startsWith("table-"))return {view:"table",id:h.slice(6)};
@@ -1234,7 +1236,7 @@ function render(){
   document.documentElement.classList.toggle("xmas",inXmas(nightInfo().iso));
   if(r.view!=="lineup"){const d=document.getElementById("sdlg");if(d&&d.open){d._nav=true;d.close()}} // rời lineup thì đóng khung hồ sơ
   if(r.date)S.wantDate=r.date;
-  if(r.view==="book")return renderBook(r.id);
+  if(r.view==="book"){if(r.date&&r.id&&S.loaded.idols&&!(idolById(r.id)&&isPublic(idolById(r.id))))return renderBook("");return renderBook(r.id)}
   if(r.view==="voucher")return renderVoucher(r.dow);
   if(r.view==="join")return renderJoin();
   if(r.view==="table")return renderTable(r.id);
@@ -2249,7 +2251,7 @@ function doneSum(B,who){
 function renderBook(idolId){
   const B=S.book;idolId=idolId||"";const anyone=!idolId; // anyone = khách không chọn promoter, quán xếp người
   if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(todayStr(),idolId)?isoOfVN(Date.now()+86400e3):todayStr()),time:"",guests:"",note:"",table:"",doneTable:"",doneUntil:0,doneId:"",err:"",busy:false,done:false,fromVoucher:null})}
-  if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=todayStr())B.dateText=isoToDM(S.wantDate)}
+  if(S.wantDate&&B.wantFor!==S.wantDate+"|"+idolId){B.wantFor=S.wantDate+"|"+idolId;if(S.wantDate>=todayStr())B.dateText=isoToDM(S.wantDate)}
   const i=anyone?{id:"",stageName:"BLK46"}:idolById(idolId);
   if(!anyone&&(!i||!isPublic(i))){app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy promoter này.":"đang tải…"}</b></div>`;return}
   if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1>${B.doneId?`<p class="done-ref"><span>mã đặt bàn</span><b>${esc(bookRef(B.doneId))}</b></p>${doneSum(B,anyone?"":i.stageName)}`:""}<p class="lede">quán sẽ gọi ${esc(B.salutation)} ${esc(capName(B.guestName))} để xác nhận thông tin bàn đặt. hẹn gặp quý khách ở quán sớm nhất.</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneUntil?`<p class="hold-note">${esc(holdNote(B.doneUntil))}</p>`:""}${B.doneId?`<p class="done-tip">chụp lại màn hình này. cần đổi giờ hay huỷ, gọi <a href="tel:${HOTLINE}">${HOTLINE_SHOW}</a> và đọc mã đặt bàn.</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;return}
@@ -2284,8 +2286,11 @@ function renderBook(idolId){
   ${anyone?"":`<aside class="prv book-rv" id="promoRv" aria-label="đánh giá của khách cho ${esc(i.stageName)}">${promoReviewsHTML(i)}</aside>`}</div>`;
   {const m=document.getElementById("prvMore");if(m)m.onclick=()=>{const cur=S.prv&&S.prv.id===i.id?S.prv.limit:PRV_STEP;S.prv={id:i.id,limit:Math.min(PRV_MAX,cur+PRV_STEP)};const y=scrollY;sync();render();scrollTo(0,y)}}
   {const sb=document.getElementById("shareIdol");if(sb)sb.onclick=async()=>{
-    const url=location.origin+location.pathname+"#book-"+i.id,msg=document.getElementById("shareMsg");
-    const data={title:`${i.stageName} · BLK46`,text:`đặt bàn cùng ${i.stageName} ở blk46, tầng 1, 46 mã mây.`,url};
+    // ngày trong form có trang riêng (/dem/ngày/, có poster khi gửi qua zalo) thì gửi link đêm đó kèm mã promoter
+    const di=dmToIso(val("b_date")),ev=di&&di>=todayStr()&&closeOf(di)!=null&&EVENTS.find(e=>e.date===di);
+    const url=ev?`${SITE_URL}dem/${di}/?p=${i.id}`:location.origin+location.pathname+"#book-"+i.id,msg=document.getElementById("shareMsg");
+    const data=ev?{title:`${ev.name} · BLK46`,text:`${WD_FLY[dowOfIso(di)].toLowerCase()}, ${di.slice(8)}.${di.slice(5,7)}: ${ev.name} ở blk46. giữ bàn cùng ${i.stageName} ở đây.`,url}
+      :{title:`${i.stageName} · BLK46`,text:`đặt bàn cùng ${i.stageName} ở blk46, tầng 1, 46 mã mây.`,url};
     try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(url);if(msg)msg.textContent="đã copy link."}
     catch(e){if(e&&e.name==="AbortError")return;if(msg)msg.textContent=url}
   }}

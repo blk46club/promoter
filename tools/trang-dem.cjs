@@ -7,6 +7,8 @@ Vì sao:
 - gửi link một đêm qua Zalo, Messenger, Facebook thì khung xem trước hiện đúng poster và tên đêm đó (trang chính chỉ có ảnh chung).
 - Google và bot AI có một trang cho từng đêm: tên đêm, ngày, giờ mở, guest dj, poster, dữ liệu Event. dễ hiện ra khi khách tìm tên đêm.
 - nút "giữ bàn đêm này" mở form đặt bàn trên trang chính với ngày đêm đó điền sẵn (link /#dat-2026-12-24).
+- promoter gửi link có ?p=<mã promoter> (nút "gửi link … cho bạn" ở trang đặt bàn của promoter tự ghép): nút đổi thành
+  /#dat-2026-12-24-<mã> để đơn ghi đúng promoter đó; các link đêm khác giữ ?p. canonical không đổi nên Google coi là một trang.
 
 Lấy gì: chỉ các đêm ghi trong EVENTS của index.html (đúng những gì trang chính đang hiện: tên, câu mô tả, guest dj, poster,
 "đêm này có" trong MOMENTS). không thêm chữ nào khác. đêm quán nghỉ thì không có trang.
@@ -199,7 +201,9 @@ ${khac ? `<ul>${khac}</ul>` : ""}
 </section>
 </main>
 <footer><div class="wrap"><p>BLK46® · tầng 1, 46 mã mây, hà nội · <a href="${esc(L.MAP_URL)}" target="_blank" rel="noopener">xem bản đồ</a> · <a href="tel:${esc(L.HOTLINE)}">${esc(L.HOTLINE_SHOW)}</a></p></div></footer>
-<script>(()=>{const n=Date.now();if(n>${het})document.body.classList.add("qua");document.querySelectorAll("[data-het]").forEach(e=>{if(n>+e.dataset.het)e.remove()})})()</script>
+<script>(()=>{const n=Date.now();if(n>${het})document.body.classList.add("qua");document.querySelectorAll("[data-het]").forEach(e=>{if(n>+e.dataset.het)e.remove()});
+const p=new URLSearchParams(location.search).get("p");if(p&&/^[A-Za-z0-9]{1,40}$/.test(p))document.querySelectorAll("a[href]").forEach(a=>{const h=a.getAttribute("href");
+if(h.startsWith("/#dat-"))a.href=h+"-"+p;else if(h==="/#book")a.href="/#book-"+p;else if(h.startsWith("/dem/"))a.href=h+"?p="+p})})()</script>
 </body>
 </html>
 `;
