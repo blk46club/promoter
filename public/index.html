@@ -1192,8 +1192,9 @@ const SOCIAL={
 // từ 01/12/2026 (anh Minh 29/11): mở thêm t2, t4 (tạm 21h – 3h như t5), chỉ nghỉ t3. đêm trước ngày đó vẫn theo CLOSE_OLD; qua tháng 12 thì xoá CLOSE_OLD
 const HOTLINE="0852839239",HOTLINE_SHOW="0852 839 239";
 const MAP_URL="https://share.google/SntJEvVotOjQeHLYL",MENU_URL="https://blkmenu.vercel.app";
-const OPEN_FROM=21,CLOSE_AT={1:3,3:3,4:3,5:4,6:4,0:3},CLOSE_OLD={4:3,5:4,6:4,0:3},CLOSE_FROM="2026-12-01"; // giờ đóng theo đêm bắt đầu: 0 = chủ nhật
-const closeOf=iso=>(iso<CLOSE_FROM?CLOSE_OLD:CLOSE_AT)[dowOfIso(iso)]; // giờ đóng của đêm ngày iso, quán nghỉ thì undefined
+// CLOSE_DAY: đêm đóng giờ riêng, thắng giờ theo thứ. 31/12/2026 đóng 5h sáng (anh Minh 18/12)
+const OPEN_FROM=21,CLOSE_AT={1:3,3:3,4:3,5:4,6:4,0:3},CLOSE_OLD={4:3,5:4,6:4,0:3},CLOSE_FROM="2026-12-01",CLOSE_DAY={"2026-12-31":5}; // giờ đóng theo đêm bắt đầu: 0 = chủ nhật
+const closeOf=iso=>CLOSE_DAY[iso]??(iso<CLOSE_FROM?CLOSE_OLD:CLOSE_AT)[dowOfIso(iso)]; // giờ đóng của đêm ngày iso, quán nghỉ thì undefined
 const hanoiIso=now=>new Date(now+7*3600e3).toISOString().slice(0,10);
 function tonightInfo(now=Date.now()){
   const h=new Date(now+7*3600e3).getUTCHours(),td=hanoiIso(now),pc=closeOf(addDaysIso(td,-1)),c=closeOf(td);
