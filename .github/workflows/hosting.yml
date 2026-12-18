@@ -29,6 +29,9 @@ jobs:
       # lỗi thì chỉ báo vàng, web vẫn đưa lên như cũ.
       - name: Ghi sẵn lịch các đêm
         run: node tools/ghi-san-lich.cjs _site/index.html
+      # mỗi đêm có event một trang riêng blk46.com/dem/ngày/ + sitemap.xml (tools/trang-dem.cjs). lỗi thì chỉ báo vàng.
+      - name: Ghi trang riêng từng đêm
+        run: node tools/trang-dem.cjs _site
       - run: npm install -g firebase-tools@13.29.1
       - name: Ghi khoá service account
         env:

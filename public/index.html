@@ -1172,6 +1172,7 @@ function computeBoard(){
 function route(){
   const h=(location.hash||"#lineup").slice(1);
   if(h==="book")return {view:"book",id:""}; // đặt bàn không chọn promoter: quán xếp người (anh Minh 09/11)
+  if(/^dat-\d{4}-\d\d-\d\d$/.test(h)&&addDaysIso(h.slice(4),0)===h.slice(4))return {view:"book",id:"",date:h.slice(4)}; // link "giữ bàn đêm này" từ trang riêng của đêm (/dem/ngày/): form điền sẵn ngày đó
   if(/^voucher-\d$/.test(h)&&WEEKLY_PROMOS[+h.slice(8)])return {view:"voucher",dow:+h.slice(8)};
   if(h.startsWith("idol-")||h.startsWith("book-"))return {view:"book",id:h.slice(5)};
   if(h.startsWith("table-"))return {view:"table",id:h.slice(6)};
@@ -1231,6 +1232,7 @@ function render(){
   const r=route();setTabs(r.view);
   document.documentElement.classList.toggle("xmas",inXmas(nightInfo().iso));
   if(r.view!=="lineup"){const d=document.getElementById("sdlg");if(d&&d.open){d._nav=true;d.close()}} // rời lineup thì đóng khung hồ sơ
+  if(r.date)S.wantDate=r.date;
   if(r.view==="book")return renderBook(r.id);
   if(r.view==="voucher")return renderVoucher(r.dow);
   if(r.view==="join")return renderJoin();
@@ -1522,7 +1524,7 @@ function eventsLD(){
       startDate:`${e.date}T${pad2(OPEN_FROM)}:00:00+07:00`,
       endDate:`${nx.getUTCFullYear()}-${pad2(nx.getUTCMonth()+1)}-${pad2(nx.getUTCDate())}T${pad2(closeOf(e.date))}:00:00+07:00`,
       eventStatus:"https://schema.org/EventScheduled",eventAttendanceMode:"https://schema.org/OfflineEventAttendanceMode",
-      location:place,organizer:{"@type":"Organization",name:"BLK46",url:SITE_URL},url:SITE_URL};
+      location:place,organizer:{"@type":"Organization",name:"BLK46",url:SITE_URL},url:`${SITE_URL}dem/${e.date}/`}; // mỗi đêm có trang riêng, ghi lúc đưa web lên (tools/trang-dem.cjs)
     if(e.poster)o.image=[SITE_URL+e.poster];
     if(e.dj)o.performer={"@type":"Person",name:"DJ "+e.dj};
     return o});
