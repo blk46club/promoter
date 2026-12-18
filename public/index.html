@@ -1495,8 +1495,17 @@ const WEEKLY_PROMOS={
   4:{tag:"LADIES SPECIAL",line:"voucher có hạn cho chị em tới trước 22h45: mỗi chị em 2 ly miễn phí, nhóm 4 chị em được tặng 1 chai.",go:"NHẬN VOUCHER",poster:"events/promo-thu-5.jpg",before:"22:45"},
   0:{tag:"FREE BEER",line:"phố hàng nhạc: điền form trước khi tới để nhận 1 bia miễn phí.",go:"NHẬN BIA",poster:"events/promo-chu-nhat.jpg",before:"22:30"},
 };
-function promoHTML(dow){
-  const p=WEEKLY_PROMOS[dow];if(!p)return "";
+/* đêm event đặc biệt và ngày lễ không áp dụng voucher (anh Minh 18/12).
+   event đặc biệt = đêm có trong EVENTS mà tên không phải chương trình thường của thứ đó (PROMO_THUONG).
+   ngày lễ = NGAY_LE (tháng-ngày dương lịch). lễ âm lịch (tết, giỗ tổ) hay ngày lẻ khác: thêm "yyyy-mm-dd" vào KHONG_VOUCHER. */
+const PROMO_THUONG=["LADIES NIGHT","PHỐ HÀNG NHẠC"],NGAY_LE=["12-24","12-25","12-31","01-01","04-30","05-01","09-02"],KHONG_VOUCHER=[];
+function promoOn(iso){
+  const p=WEEKLY_PROMOS[dowOfIso(iso)];if(!p||NGAY_LE.includes(iso.slice(5))||KHONG_VOUCHER.includes(iso))return null;
+  const e=EVENTS.find(x=>x.date===iso);return e&&!PROMO_THUONG.includes(e.name)?null:p;
+}
+const nextPromoIso=dow=>{let d=nextDowIso(dow);for(let k=0;k<60&&!promoOn(d);k++)d=addDaysIso(d,7);return d}; // thứ đó gần nhất còn áp dụng voucher
+function promoHTML(iso){
+  const p=promoOn(iso),dow=dowOfIso(iso);if(!p)return "";
   return `<div class="promo"><div class="promo-m"><p class="promo-t">${esc(p.tag)} · MỖI ${esc(DAY_FULL[dow])}</p><p class="promo-l">${esc(p.line)}</p></div>
     <div class="promo-r"><a class="promo-go" href="#voucher-${dow}">${esc(p.go)}</a>${p.poster?`<button type="button" class="promo-pst" data-pst="promo-${dow}">xem poster</button>`:""}</div></div>`;
 }
@@ -1602,7 +1611,7 @@ function flyHTML(){
       ${!isNow||n.state==="tonight"?"":`<p class="fly-state" role="status">${esc(t.text)}</p>`}
       ${evLine}${MOMENTS[sel]?`<p class="fly-mo"><b>${isNow&&n.state!=="closed"?"TỐI NAY CÓ":"ĐÊM NÀY CÓ"}</b>${esc(MOMENTS[sel])}</p>`:""}
       <div class="fly-btns"><button type="button" class="btn-ink" data-go="book" data-ev="${sel}">${isNow&&n.state==="tonight"?"ĐẶT BÀN TỐI NAY":isNow?"ĐẶT BÀN":"GIỮ BÀN ĐÊM NÀY"}${ICO_ARW}</button><button type="button" class="btn-line" data-go="roster"${isNow?"":` data-ev="${sel}"`}>CHỌN PROMOTER</button><span class="fly-links"><a class="fly-call" href="${MENU_URL}" target="_blank" rel="noopener">xem menu</a><a class="fly-call tel" href="tel:${HOTLINE}">${ICO_TEL}<span>gọi ${HOTLINE_SHOW}</span></a></span></div>
-      ${promoHTML(dw)}
+      ${promoHTML(sel)}
     </div>${art}`;
 }
 /* dải các đêm trong tuần (anh Minh 17/12): mọi đêm quán mở, kể cả đêm chưa có event (hiện HOUSE PARTY), quán nghỉ thì không có thẻ.
@@ -1628,7 +1637,7 @@ function nightsHTML(){
   let k=ws.findIndex(w=>w.k===S.flyWeek);if(k<0)k=ws.findIndex(w=>w.k===isoWeek(sel));if(k<0)k=0;S.flyWeek=ws[k].k;
   const list=ws[k].list,mp=MONTH_POSTERS[list[0].date.slice(0,7)];
   /* đêm không có event: tên DJ nếu đã đọc sẵn (không đọc thêm firestore cho từng thẻ), không thì HOUSE PARTY */
-  const tab=({date:d,ev:e})=>{const dw=dowOfIso(d),p=WEEKLY_PROMOS[dw],x=[hoursOf(d)];if(p)x.push(p.tag.toLowerCase());if(e&&e.poster)x.push("có poster");
+  const tab=({date:d,ev:e})=>{const dw=dowOfIso(d),p=promoOn(d),x=[hoursOf(d)];if(p)x.push(p.tag.toLowerCase());if(e&&e.poster)x.push("có poster");
     return `<button type="button" class="wk-n" data-night="${d}" aria-pressed="${d===sel}"><span class="wk-d"><b>${ddmm(d)}</b><span>${DAY_FULL[dw]}${d===n.iso&&n.state!=="closed"?" · TỐI NAY":""}</span></span><span class="wk-t">${esc(e?e.name:S.djs[d]||DJ_FALLBACK)}</span><span class="wk-x">${esc(x.join(" · "))}</span></button>`};
   return `<section class="wk" id="events" aria-label="các đêm sắp tới">
     <div class="wk-row${list.length>4?" c":""}" role="group" aria-label="chọn đêm" style="--n:${Math.max(4,list.length)}">${list.map(tab).join("")}</div>
@@ -2162,7 +2171,7 @@ function renderJoin(){
 
 function renderVoucher(dow){
   const p=WEEKLY_PROMOS[dow];
-  if(!S.vc||S.vc.dow!==dow)S.vc={dow,name:"",phone:"",dateText:isoToDM(nextDowIso(dow)),time:"",mode:"",size:"",err:"",busy:false,done:false};
+  if(!S.vc||S.vc.dow!==dow)S.vc={dow,name:"",phone:"",dateText:isoToDM(nextPromoIso(dow)),time:"",mode:"",size:"",err:"",busy:false,done:false};
   const V=S.vc,lady=dow===4,before=p.before.replace(":","H");
   if(V.done){const iso=dmToIso(V.dateText);
     app.innerHTML=`<section class="done"><div class="eyebrow">đã ghi voucher ${esc(p.tag.toLowerCase())}</div><h1 class="display done-hold">${esc(p.tag)}<span class="y">.</span></h1>
@@ -2179,7 +2188,7 @@ function renderVoucher(dow){
       <div class="fields vf">
         <label class="f">tên bạn *<input id="v_name" required maxlength="40" autocomplete="name" placeholder="vd Linh" value="${esc(V.name)}"></label>
         <label class="f">số điện thoại *<input id="v_phone" required inputmode="tel" maxlength="12" autocomplete="tel" placeholder="vd 09xx xxx xxx" value="${esc(V.phone)}"></label>
-        <label class="f">ngày tới (${esc(DAY_FULL[dow].toLowerCase())}) *<input id="v_date" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="vd ${esc(isoToDM(nextDowIso(dow)))}" data-date required value="${esc(V.dateText)}"><small class="dhint">${esc(dateHint(V.dateText))}</small></label>
+        <label class="f">ngày tới (${esc(DAY_FULL[dow].toLowerCase())}) *<input id="v_date" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="vd ${esc(isoToDM(nextPromoIso(dow)))}" data-date required value="${esc(V.dateText)}"><small class="dhint">${esc(dateHint(V.dateText))}</small></label>
         <label class="f">giờ dự kiến tới<input id="v_time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="vd 22:00" data-time value="${esc(V.time)}"></label>
         ${lady?`<div class="f wide"><span>bạn đi *</span>${chips("vmode",[["solo","một mình"],["group","theo nhóm"]],V.mode,"đi một mình hay theo nhóm")}</div>
         ${V.mode==="group"?`<div class="f wide"><span>nhóm mấy chị em</span>${chips("vsize",sizes.map(x=>[x,x]),V.size,"số chị em trong nhóm")}</div>`:""}`
@@ -2202,9 +2211,10 @@ function renderVoucher(dow){
     const phone=V.phone.replace(/\D/g,""),date=dmToIso(V.dateText),fail=m=>{V.err=m;render()};
     if(!V.name)return fail("điền tên bạn.");
     if(phone.length<9||phone.length>11)return fail("số điện thoại chưa đúng.");
-    if(!date)return fail("ngày chưa đúng, gõ kiểu "+isoToDM(nextDowIso(dow))+".");
+    if(!date)return fail("ngày chưa đúng, gõ kiểu "+isoToDM(nextPromoIso(dow))+".");
     if(date<nightInfo().iso)return fail("ngày này đã qua rồi.");
-    if(dowOfIso(date)!==dow)return fail(`voucher ${p.tag.toLowerCase()} chỉ dùng tối ${DAY_FULL[dow].toLowerCase()}. ${DAY_FULL[dow].toLowerCase()} gần nhất là ${isoToDM(nextDowIso(dow))}.`);
+    if(dowOfIso(date)!==dow)return fail(`voucher ${p.tag.toLowerCase()} chỉ dùng tối ${DAY_FULL[dow].toLowerCase()}. ${DAY_FULL[dow].toLowerCase()} gần nhất là ${isoToDM(nextPromoIso(dow))}.`);
+    if(!promoOn(date))return fail(`tối ${isoToDM(date)} có event đặc biệt hoặc là ngày lễ, không áp dụng voucher. ${DAY_FULL[dow].toLowerCase()} gần nhất có voucher là ${isoToDM(nextPromoIso(dow))}.`);
     if(V.time&&!okTime(V.time))return fail("giờ chưa đúng, gõ kiểu 22:00, hoặc để trống.");
     if(lady&&!V.mode)return fail("chọn đi một mình hay theo nhóm.");
     if(!lady&&!V.size)return fail("chọn số người.");
