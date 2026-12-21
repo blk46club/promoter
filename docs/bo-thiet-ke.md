@@ -1,6 +1,6 @@
 # Bộ thiết kế web BLK46
 
-Bộ này gom màu, chữ và nút đang chạy trên https://blk46club.github.io/promoter/ về một chỗ. Mục đích là để lần sau sửa giao diện không phải tự canh mã màu hay cỡ chữ cho khớp.
+Bộ này gom màu, chữ và nút đang chạy trên https://blk46.com/ về một chỗ. Mục đích là để lần sau sửa giao diện không phải tự canh mã màu hay cỡ chữ cho khớp.
 
 Bộ này chỉ dành cho web. Poster, in ấn và Canva vẫn theo `BRAND GUIDELINE V1.0`.
 
