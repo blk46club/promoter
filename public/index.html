@@ -2433,14 +2433,14 @@ const TABLE_SPOTS=[["V1",740,292,180,152],["V2",956,292,180,152],["V3",1155,292,
 /* nhóm bàn để nới vùng bấm (CSS .tspot.k-*): V hàng trên, C tròn, D cạnh DJ, SV ngang (1, 3) và dọc (2, 4) */
 const spotKind=t=>/^V/.test(t)?"v":/^C/.test(t)?"c":/^D/.test(t)?"d":/^SV[13]$/.test(t)?"sh":"sv";
 const holdKey=(date,table)=>date+"_"+String(table).toUpperCase();
-/* giữ bàn bằng cọc các đêm lễ (anh Minh gửi 21/12/2026, áp dụng 24, 25, 31/12):
+/* giữ bàn bằng cọc các đêm lễ (anh Minh gửi 21/12/2026, áp dụng 24, 25, 31/12; 22h05 cùng ngày anh thêm 26/12):
    - order tối thiểu theo bàn, số khách theo bàn. web ghi "1 combo" thay "01 combo rượu" (web không quảng cáo rượu từ 15 độ);
    - cọc bàn ngồi (V, SV) 5 triệu, bàn đứng 2 triệu. D1, D2 tính là bàn đứng;
    - quán giữ bàn tối đa tới 22h30, không giữ bàn khi chưa cọc. quá số khách: thêm 500 nghìn/người, tối đa 2 người/bàn.
    khách chọn bàn trên web: bàn giữ tạm DEP_HOLD_MIN phút (luật Firestore cho tối đa 36 phút) để chuyển cọc qua mã QR.
    quản lý bấm "đã nhận cọc": bàn khoá tới sáng hôm sau trên web (khách không tới thì quản lý mở bàn bằng nút huỷ / sửa).
    tài khoản nhận cọc theo ảnh anh Minh gửi 21/12; mã ngân hàng 970432 đọc từ chính mã QR VPBank của tài khoản này. */
-const DEP_NIGHTS=["2026-12-24","2026-12-25","2026-12-31"],DEP_HOLD_MIN=30;
+const DEP_NIGHTS=["2026-12-24","2026-12-25","2026-12-26","2026-12-31"],DEP_HOLD_MIN=30;
 const DEP_BANK={name:"VPBank",bin:"970432",acct:"238599598",holder:"VUONG TOAN KIEN"};
 const DEP_MIN=[["V1, V2",/^V[12]$/,10e6,7],["V3, V4, V5, SV1",/^(V[345]|SV1)$/,12e6,7],["SV2, SV3, SV4, V6",/^(SV[234]|V6)$/,15e6,7],
   ["C2, C3, C4, C7, C8",/^C[23478]$/,8e6,5],["C1, C5, C6, C9 tới C14",/^C/,0,5],["D1, D2",/^D/,0,4]];
