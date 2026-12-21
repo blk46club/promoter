@@ -1499,8 +1499,9 @@ const WEEKLY_PROMOS={
 };
 /* đêm event đặc biệt và ngày lễ không áp dụng voucher (anh Minh 18/12).
    event đặc biệt = đêm có trong EVENTS mà tên không phải chương trình thường của thứ đó (PROMO_THUONG).
+   COOC-XÊ là chương trình thường, vẫn phát voucher; 24/12 không có voucher vì là ngày lễ (anh Minh 21/12).
    ngày lễ = NGAY_LE (tháng-ngày dương lịch). lễ âm lịch (tết, giỗ tổ) hay ngày lẻ khác: thêm "yyyy-mm-dd" vào KHONG_VOUCHER. */
-const PROMO_THUONG=["LADIES NIGHT","PHỐ HÀNG NHẠC"],NGAY_LE=["12-24","12-25","12-31","01-01","04-30","05-01","09-02"],KHONG_VOUCHER=[];
+const PROMO_THUONG=["LADIES NIGHT","PHỐ HÀNG NHẠC","COOC-XÊ"],NGAY_LE=["12-24","12-25","12-31","01-01","04-30","05-01","09-02"],KHONG_VOUCHER=[];
 function promoOn(iso){
   const p=WEEKLY_PROMOS[dowOfIso(iso)];if(!p||NGAY_LE.includes(iso.slice(5))||KHONG_VOUCHER.includes(iso))return null;
   const e=EVENTS.find(x=>x.date===iso);return e&&!PROMO_THUONG.includes(e.name)?null:p;
