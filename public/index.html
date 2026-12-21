@@ -2802,11 +2802,12 @@ function pointsOut(){
    - phiếu khu BOD không tích điểm. tin zalo (giai đoạn 2) gửi 10h sáng hôm sau; chốt sau 10h thì gửi lúc chốt.
    - file chỉ đọc trên máy này, không tải lên đâu: chỉ lưu số phiếu, giờ đóng phiếu, tiền tính điểm. */
 const NIGHT_SEND_H=10,PTS_HAND_MAX=1e7,NIGHT_SLACK=30*60e3;
-/* chữ đầu số bàn → tên khu trên máy bán hàng. V = "Khu VIP" em đoán theo tên, chờ anh xác nhận */
+/* chữ đầu số bàn → tên khu trên máy bán hàng (đúng với file máy bán hàng 11/12/2026: V1–V6 nằm ở "Khu VIP") */
 const POS_AREA={SV:"khu sv",V:"khu vip",C:"khu c",D:"khu d"};
 const lc=s=>String(s??"").normalize("NFC").toLowerCase().replace(/\s+/g," ").trim();
 const areaOfTable=t=>{const m=String(t||"").toUpperCase().match(/^(SV|V|C|D)\d/);return m?POS_AREA[m[1]]:""};
-const tableKey=t=>String(t||"").normalize("NFC").toUpperCase().replace(/^BÀN\s*/,"").replace(/\s+/g,"");
+// máy bán hàng ghi C01, D01, có khi thừa dấu (C11.): bỏ dấu và số 0 đứng đầu để khớp C1, D1, C11 trên web
+const tableKey=t=>String(t||"").normalize("NFC").toUpperCase().replace(/^BÀN\s*/,"").replace(/[^A-Z0-9]/g,"").replace(/^([A-Z]+)0+(?=\d)/,"$1");
 let xlsLoad=null;
 /* phần đọc file .xls nằm riêng (xls.js), chỉ tải khi quản lý chọn file */
 function loadXls(){
