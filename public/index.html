@@ -1561,6 +1561,13 @@ const SUN_POSTERS=["events/pho-hang-nhac-chu-nhat-2.webp","events/pho-hang-nhac-
 const sunPoster=iso=>{const n=SUN_POSTERS.length,k=Math.round((Date.parse(iso)-Date.parse(SUN_REF))/6048e5);return SUN_POSTERS[((k%n)+n)%n]};
 const nightDefault=iso=>{const d=dowOfIso(iso);return d===6?{date:iso,...SAT_DEFAULT,...(SAT_POSTERS[iso.slice(0,7)]||{})}:d===0?{date:iso,...SUN_DEFAULT,poster:sunPoster(iso)}:undefined};
 const eventOn=iso=>EVENTS.find(e=>e.date===iso)||(iso?nightDefault(iso):undefined);
+/* ảnh cho đêm không có event (anh Minh 21/12): chỉ thêm poster, tên đêm vẫn là dj tối đó hoặc HOUSE PARTY.
+   wide:true = ảnh ngang (máy tính hiện khung dọc, bấm ra ảnh ngang đầy đủ), pos = tâm khung dọc. */
+const NIGHT_PICS={"2026-12-21":{poster:"events/house-party-21-12.webp"},
+  "2026-12-23":{poster:"events/house-party-23-12.webp",wide:true,pos:"24%"},
+  "2026-12-28":{poster:"events/house-party-28-12.webp",wide:true,pos:"50%"},
+  "2026-12-30":{poster:"events/house-party-30-12.webp",wide:true,pos:"50%"}};
+const posterOn=iso=>{const e=eventOn(iso);if(e)return e.poster?e:null;const p=NIGHT_PICS[iso];return p?{date:iso,name:djOf(iso)||DJ_FALLBACK,...p}:null};
 /* event từ đêm đang nói tới trên tờ rơi trở đi (đêm đã qua thì ẩn) */
 const upcomingEvents=()=>{const from=nightInfo().iso;return EVENTS.filter(e=>e.date>=from).sort((a,b)=>a.date<b.date?-1:1)};
 const pad2=n=>String(n).padStart(2,"0");
@@ -1637,8 +1644,8 @@ const DONE_PIC=matchMedia("(min-width:768px) and (min-height:500px)"); // ảnh 
 const ddmm=iso=>iso.slice(8)+"."+iso.slice(5,7);
 function flyHTML(){
   const n=nightInfo(),sel=flySel(n),isNow=sel===n.iso,t=tonightInfo(),h=flyHead(n,sel),dj=h.head,ev=h.ev,dw=dowOfIso(sel),ta=titleOf(ev);
-  const pe=WIDE.matches&&ev&&ev.poster?ev:null,djCap=h.dj&&pe?`<p class="fly-cap">DJ ${esc(h.dj)}</p>`:"";
-  const evLine=ev?`<p class="fly-ev">${esc(ev.line)}${ev.dj?`<span class="x">guest dj: ${esc(ev.dj.toLowerCase())}</span>`:""}${h.dj&&!pe?`<span class="x">dj: ${esc(h.dj.toLowerCase())}</span>`:""}${ev.dress?`<span class="x">dress code: ${esc(ev.dress)}</span>`:""}${ev.poster&&!WIDE.matches?` <button type="button" class="fly-more" data-pst="${ev.date}">xem poster</button>`:""}</p>`:"";
+  const po=posterOn(sel),pe=WIDE.matches?po:null,djCap=h.dj&&pe?`<p class="fly-cap">DJ ${esc(h.dj)}</p>`:"";
+  const evLine=ev?`<p class="fly-ev">${esc(ev.line)}${ev.dj?`<span class="x">guest dj: ${esc(ev.dj.toLowerCase())}</span>`:""}${h.dj&&!pe?`<span class="x">dj: ${esc(h.dj.toLowerCase())}</span>`:""}${ev.dress?`<span class="x">dress code: ${esc(ev.dress)}</span>`:""}${ev.poster&&!WIDE.matches?` <button type="button" class="fly-more" data-pst="${ev.date}">xem poster</button>`:""}</p>`:po&&!WIDE.matches?`<p class="fly-ev"><button type="button" class="fly-more" data-pst="${po.date}">xem poster</button></p>`:"";
   let art="";
   if(WIDE.matches){
     /* chỉ poster của chính đêm đó. đêm chưa có poster thì để trống, không lấy poster đêm khác (anh Minh 13/11) */
@@ -1680,7 +1687,7 @@ function nightsHTML(){
   let k=ws.findIndex(w=>w.k===S.flyWeek);if(k<0)k=ws.findIndex(w=>w.k===isoWeek(sel));if(k<0)k=0;S.flyWeek=ws[k].k;
   const list=ws[k].list,mp=MONTH_POSTERS[list[0].date.slice(0,7)];
   /* đêm không có event: tên DJ nếu đã đọc sẵn (không đọc thêm firestore cho từng thẻ), không thì HOUSE PARTY */
-  const tab=({date:d,ev:e})=>{const dw=dowOfIso(d),p=promoOn(d),x=[hoursOf(d)];if(p)x.push(p.tag.toLowerCase());if(e&&e.poster)x.push("có poster");
+  const tab=({date:d,ev:e})=>{const dw=dowOfIso(d),p=promoOn(d),x=[hoursOf(d)];if(p)x.push(p.tag.toLowerCase());if(posterOn(d))x.push("có poster");
     return `<button type="button" class="wk-n" data-night="${d}" aria-pressed="${d===sel}"><span class="wk-d"><b>${ddmm(d)}</b><span>${DAY_FULL[dw]}${d===n.iso&&n.state!=="closed"?" · TỐI NAY":""}</span></span><span class="wk-t">${esc(e?e.name:S.djs[d]||DJ_FALLBACK)}</span><span class="wk-x">${esc(x.join(" · "))}</span></button>`};
   return `<section class="wk" id="events" aria-label="các đêm sắp tới">
     <div class="wk-row${list.length>4?" c":""}" role="group" aria-label="chọn đêm" style="--n:${Math.max(4,list.length)}">${list.map(tab).join("")}</div>
@@ -1783,7 +1790,7 @@ const evDayText=e=>`${WD_FLY[dowOfIso(e.date)]} ${e.date.slice(8)}.${e.date.slic
 /* xem poster to: data-pst = ngày của đêm, hoặc "month" cho poster lịch tháng */
 function openPoster(key){
   if(/^promo-\d$/.test(key))return openPromoPoster(+key.slice(6));
-  const up=upcomingEvents(),e=key==="month"?null:[eventOn(key)].find(x=>x&&x.poster);
+  const up=upcomingEvents(),e=key==="month"?null:posterOn(key);
   if(key!=="month"&&!e)return;
   const src=e?e.poster:up.length&&MONTH_POSTERS[up[0].date.slice(0,7)];if(!src)return;
   let d=document.getElementById("pdlg");
