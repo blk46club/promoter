@@ -21,7 +21,7 @@ const fs = require("fs");
 const vm = require("vm");
 
 const CAN = ["OPEN_FROM", "closeOf", "hanoiIso", "SITE_URL", "ART_NOEL", "PST_LDN", "EVENTS", "WD_FLY", "SAT_DEFAULT",
-  "SAT_POSTERS", "SUN_DEFAULT", "nightDefault", "eventOn", "upcomingEvents", "pad2", "dowOfIso", "hoursOf", "eventsLD",
+  "SAT_POSTERS", "SUN_DEFAULT", "SUN_POSTERS", "sunPoster", "nightDefault", "eventOn", "upcomingEvents", "pad2", "dowOfIso", "hoursOf", "eventsLD",
   "nightInfo", "DAY_FULL", "addDaysIso"];
 
 const DAU_TRUOC_REGEX = new Set("(,=:[!&|?{};+-*%<>~^");

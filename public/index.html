@@ -1492,11 +1492,11 @@ const EVENTS=[
   {date:"2026-12-20",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA",poster:"events/cooc-xe-24-12.webp"},
   {date:"2026-12-25",name:"NO-END NOEL",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK",poster:"events/no-end-noel-25-12.webp",title:ART_NOEL},
-  {date:"2026-12-26",name:"NO-END NOEL",line:"giáng sinh chưa hết đâu. đêm thứ 3 liền ở blk.",poster:"events/no-end-noel-26-12.webp",title:ART_NOEL},
-  {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
-  {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk."},
-  {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi."},
-  {date:"2027-01-02",name:"NEW YEAR SERIES",line:"thứ 7 đầu tiên của 2027. có giveaway: iphone 18 pro."},
+  {date:"2026-12-26",name:"NO-END NOEL",line:"giáng sinh chưa hết đâu. đêm thứ 3 liền ở blk.",poster:"events/no-end-noel-26-12b.webp",title:ART_NOEL},
+  {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat-2.webp"}, // poster chủ nhật thay phiên theo tuần, xem SUN_POSTERS
+  {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk.",poster:"events/countdown-31-12.webp"},
+  {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi.",poster:"events/new-year-01-01.webp"},
+  {date:"2027-01-02",name:"NEW YEAR SERIES",line:"thứ 7 đầu tiên của 2027. có giveaway: iphone 18 pro.",poster:"events/new-year-02-01.webp"},
   {date:"2027-01-03",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
 ];
 /* đêm này có gì (anh Minh 17/12, để khách có thêm lý do đặt bàn): "ngày":"một câu ngắn". đêm có event hay không đều hiện được.
@@ -1554,8 +1554,12 @@ const WD_FLY=["CN","THỨ 2","THỨ 3","THỨ 4","THỨ 5","THỨ 6","THỨ 7"];
 const SAT_DEFAULT={name:"SPECIAL GIMMICK",line:"mỗi thứ 7 một trò riêng, không tuần nào giống tuần nào."};
 const SAT_POSTERS={"2026-12":{poster:"events/special-gimmick-t12.webp",wide:true,pos:"55%"}};
 /* chủ nhật chưa có event (anh Minh 17/12): PHỐ HÀNG NHẠC, poster chủ nhật chung. */
-const SUN_DEFAULT={name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"};
-const nightDefault=iso=>{const d=dowOfIso(iso);return d===6?{date:iso,...SAT_DEFAULT,...(SAT_POSTERS[iso.slice(0,7)]||{})}:d===0?{date:iso,...SUN_DEFAULT}:undefined};
+const SUN_DEFAULT={name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội."}; // poster: sunPoster()
+/* poster chủ nhật thay phiên theo tuần (anh Minh 21/12): chủ nhật SUN_REF dùng poster đầu, tuần sau poster kế, hết danh sách thì quay lại.
+   thêm poster thứ 3 thì thêm vào cuối mảng. chủ nhật ghi riêng trong EVENTS phải ghi đúng poster theo vòng này. */
+const SUN_POSTERS=["events/pho-hang-nhac-chu-nhat-2.webp","events/pho-hang-nhac-chu-nhat.webp"],SUN_REF="2026-12-27";
+const sunPoster=iso=>{const n=SUN_POSTERS.length,k=Math.round((Date.parse(iso)-Date.parse(SUN_REF))/6048e5);return SUN_POSTERS[((k%n)+n)%n]};
+const nightDefault=iso=>{const d=dowOfIso(iso);return d===6?{date:iso,...SAT_DEFAULT,...(SAT_POSTERS[iso.slice(0,7)]||{})}:d===0?{date:iso,...SUN_DEFAULT,poster:sunPoster(iso)}:undefined};
 const eventOn=iso=>EVENTS.find(e=>e.date===iso)||(iso?nightDefault(iso):undefined);
 /* event từ đêm đang nói tới trên tờ rơi trở đi (đêm đã qua thì ẩn) */
 const upcomingEvents=()=>{const from=nightInfo().iso;return EVENTS.filter(e=>e.date>=from).sort((a,b)=>a.date<b.date?-1:1)};
