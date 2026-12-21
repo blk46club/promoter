@@ -25,6 +25,8 @@
  * Script chỉ THÊM quyền xem cho đúng email đó, không đổi quyền nào khác, không bật chia sẻ bằng link.
  *
  * Nhắn Zalo xác nhận đặt bàn (thêm 27/11/2026): xem phần "Zalo" bên dưới. Mặc định tắt.
+ *
+ * Khoá bàn đã cọc từ sheet cọc (thêm 21/12/2026): xem phần "Sheet cọc" bên dưới. Mặc định tắt.
  */
 
 const CFG = {
@@ -458,6 +460,213 @@ function donDauCu_(p, now) {
   Object.keys(all).filter((k) => k.indexOf("ZNS_") === 0 && k !== "ZNS_TEMPLATE_ID" && k !== "ZNS_CHI_GUI" && k !== "ZNS_BAT").forEach((k) => {
     try { if (now - (JSON.parse(all[k]).at || 0) > ZNS.keepDays * 864e5) p.deleteProperty(k); } catch (e) { /* bỏ qua dòng lạ */ }
   });
+}
+
+/* ---------- Sheet cọc → khoá bàn trên web (thêm 21/12/2026) ----------
+ * Quản lý ghi bàn đã nhận cọc vào sheet cọc: mỗi đêm một tab, tên tab là ngày (24/12, 25/12, 31/12).
+ * Tab phải có dòng tiêu đề với cột "Bàn" và cột "Cọc". Các cột "Tên khách", "Số lượng người", "Tgian lên",
+ * "SĐT", "SALE" có thì lấy thêm, không có cũng được. Tab có tên không phải ngày thì bỏ qua.
+ * Dòng nào có số bàn đúng sơ đồ (V1–V6, C1–C14, D1–D2, SV1–SV4) và có số tiền ở cột Cọc thì script:
+ *   - tạo đặt bàn trên web: đã xác nhận, đã cọc, nguồn "sheet cọc", hiện trong trang quản lý như mọi đặt bàn;
+ *   - khoá bàn đó trên sơ đồ khách tới 8h sáng hôm sau.
+ * Xoá số cọc (hoặc xoá dòng) trong sheet: đặt bàn do script tạo chuyển "đã huỷ", bàn mở lại.
+ * Đặt bàn khách đã đến (quản lý bấm "khách đã đến") thì script không đụng nữa.
+ * Bàn đang có khách khác giữ trên web thì script không ghi đè, chỉ ghi vào nhật ký để quản lý xử lý.
+ * Chỉ đọc Firestore khi sheet có thay đổi (so dấu vân tay từng tab), để không tốn lượt đọc miễn phí.
+ *
+ * Cài đặt (1 lần):
+ *   Script Properties → thêm COC_SHEET_ID = mã file sheet cọc (đoạn giữa /d/ và /edit trong link).
+ *   File sheet cọc phải mở được bằng tài khoản chạy script (blkhnoi46). Link không cần để công khai.
+ *   Chạy thuKhoaBan() để xem script đọc được gì (chỉ đọc, không ghi lên web), rồi chạy caiDatKhoaBan():
+ *   khoá ngay khi sửa sheet + lịch 10 phút/lần dự phòng. Tắt: tatKhoaBan().
+ */
+const COC = {
+  tables: ["V1", "V2", "V3", "V4", "V5", "V6", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14",
+    "D1", "D2", "SV1", "SV2", "SV3", "SV4"],
+  source: "sheet cọc",
+  every: 10,              // phút, lịch dự phòng
+};
+
+/** Lịch + mỗi lần sửa sheet cọc: đồng bộ bàn đã cọc lên web. */
+function khoaBanDaCoc() { dongBoCoc_(false); }
+
+/** Chạy tay: in ra script đọc được những bàn nào trong sheet cọc, không ghi gì lên web. */
+function thuKhoaBan() { dongBoCoc_(true); }
+
+/** Chạy tay sau khi sửa tay trên web mà muốn đồng bộ lại từ đầu (bỏ dấu vân tay đã nhớ). */
+function khoaBanLaiTuDau() {
+  const p = PropertiesService.getScriptProperties();
+  Object.keys(p.getProperties()).filter((k) => k.indexOf("COC_HASH_") === 0).forEach((k) => p.deleteProperty(k));
+  dongBoCoc_(false);
+}
+
+/** Chạy 1 lần: khoá bàn ngay khi sửa sheet cọc, thêm lịch 10 phút/lần dự phòng. Chạy lại không tạo trùng. */
+function caiDatKhoaBan() {
+  tatKhoaBan();
+  const id = idSheetCoc_();
+  ScriptApp.newTrigger("khoaBanDaCoc").forSpreadsheet(id).onEdit().create();
+  ScriptApp.newTrigger("khoaBanDaCoc").timeBased().everyMinutes(COC.every).create();
+  console.log("đã bật: khoá bàn khi sửa sheet cọc + lịch " + COC.every + " phút/lần");
+  khoaBanDaCoc();
+}
+
+/** Tắt khoá bàn từ sheet cọc (xoá lịch). Bàn đã khoá giữ nguyên. */
+function tatKhoaBan() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "khoaBanDaCoc").forEach((t) => ScriptApp.deleteTrigger(t));
+}
+
+function idSheetCoc_() {
+  const id = String(PropertiesService.getScriptProperties().getProperty("COC_SHEET_ID") || "").trim();
+  if (!id) throw new Error("chưa điền COC_SHEET_ID trong Script Properties");
+  return id;
+}
+
+function dongBoCoc_(chiXem) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;                        // lượt khác đang chạy
+  try {
+    const p = PropertiesService.getScriptProperties();
+    const night = Utilities.formatDate(new Date(Date.now() - 8 * 3600e3), CFG.tz, "yyyy-MM-dd");   // trước 8h sáng vẫn là đêm hôm trước
+    const ss = SpreadsheetApp.openById(idSheetCoc_());
+    const tabs = [];
+    ss.getSheets().forEach((sh) => {
+      const iso = ngayTab_(sh.getName(), night);
+      if (!iso) { if (chiXem) console.log("tab \"" + sh.getName() + "\": tên không phải ngày, bỏ qua"); return; }
+      if (iso < night) return;                             // đêm đã qua
+      const r = docTabCoc_(sh);
+      if (chiXem) {
+        console.log("tab \"" + sh.getName() + "\" → đêm " + iso + (r.err ? ": " + r.err : ": " + (r.rows.length ?
+          r.rows.map((x) => x.table + " cọc " + x.amt.toLocaleString("vi-VN")).join(", ") : "chưa có bàn nào ghi cọc")));
+        return;
+      }
+      if (r.err) { console.log("tab \"" + sh.getName() + "\": " + r.err); return; }
+      const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(r.rows), Utilities.Charset.UTF_8));
+      if (p.getProperty("COC_HASH_" + iso) === hash) return;   // sheet không đổi từ lượt trước: không đọc Firestore
+      tabs.push({ iso, rows: r.rows, hash });
+    });
+    if (chiXem || !tabs.length) return;
+    const token = dangNhapNhanh_();
+    tabs.forEach((t) => { dongBoDem_(token, t.iso, t.rows); p.setProperty("COC_HASH_" + t.iso, t.hash); });
+  } finally { lock.releaseLock(); }
+}
+
+/* "24/12", "24-12", "24.12", "24/12/2026", "Noel 25/12" → yyyy-mm-dd. thiếu năm: lấy năm gần đêm nay nhất */
+function ngayTab_(name, night) {
+  const m = /(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*(\d{2,4}))?/.exec(String(name || ""));
+  if (!m) return "";
+  const d = Number(m[1]), mo = Number(m[2]);
+  if (d < 1 || d > 31 || mo < 1 || mo > 12) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  let y = m[3] ? Number(m[3].length === 2 ? "20" + m[3] : m[3]) : Number(night.slice(0, 4));
+  let iso = y + "-" + pad(mo) + "-" + pad(d);
+  if (!m[3] && isoAdd_(iso, 0) !== iso) return "";        // ngày không có thật (31/11)
+  if (!m[3] && iso < isoAdd_(night, -180)) iso = (y + 1) + "-" + pad(mo) + "-" + pad(d);   // tháng 1 xem từ tháng 12
+  return isoAdd_(iso, 0) === iso ? iso : "";
+}
+
+/* đọc 1 tab: tìm dòng tiêu đề trong 10 dòng đầu, lấy các dòng có bàn hợp lệ và có số tiền ở cột Cọc */
+function docTabCoc_(sh) {
+  const v = sh.getDataRange().getDisplayValues();
+  const norm = (x) => String(x || "").normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+  let h = -1, col = {};
+  for (let i = 0; i < Math.min(10, v.length) && h < 0; i++) {
+    const r = v[i].map(norm);
+    const ban = r.indexOf("bàn"), coc = r.indexOf("cọc");
+    if (ban < 0 || coc < 0) continue;
+    h = i;
+    const find = (re) => r.findIndex((c) => re.test(c));
+    col = { ban, coc, ten: find(/^tên/), sdt: find(/^(sđt|sdt|số điện thoại)/), khach: find(/^(số lượng|số người|sl)/), gio: find(/^(tgian|thời gian|giờ)/), sale: find(/^sale/) };
+  }
+  if (h < 0) return { err: "không thấy dòng tiêu đề có cột \"Bàn\" và cột \"Cọc\"", rows: [] };
+  const cell = (r, i) => (i >= 0 ? String(r[i] || "").trim() : "");
+  const rows = [], seen = {};
+  v.slice(h + 1).forEach((r) => {
+    const table = String(cell(r, col.ban)).normalize("NFC").toUpperCase().replace(/^BÀN\s*/, "").replace(/[^A-Z0-9]/g, "").replace(/^([A-Z]+)0+(?=\d)/, "$1");
+    if (COC.tables.indexOf(table) < 0 || seen[table]) return;
+    const raw = cell(r, col.coc);
+    let amt = /tr/i.test(raw) ? Math.round(parseFloat(raw.replace(",", ".").replace(/[^\d.]/g, "")) * 1e6) : Number(raw.replace(/\D/g, ""));
+    if (!amt) return;
+    if (amt < 1000) amt *= 1e6;                            // "2tr", "2,5tr", "2" → triệu đồng
+    seen[table] = 1;
+    const gio = /^([01]?\d|2[0-3])[:hH.]([0-5]\d)?/.exec(cell(r, col.gio));
+    rows.push({ table, amt, ten: cell(r, col.ten).slice(0, 40), sdt: cell(r, col.sdt).replace(/\D/g, "").slice(0, 11),
+      khach: cell(r, col.khach).replace(/\D/g, "").slice(0, 3), gio: gio ? String(gio[1]).padStart(2, "0") + ":" + (gio[2] || "00") : "",
+      sale: cell(r, col.sale).slice(0, 40) });
+  });
+  return { rows };
+}
+
+/* đồng bộ 1 đêm: tạo / cập nhật / huỷ đặt bàn do script tạo, và giữ bàn trên sơ đồ */
+function dongBoDem_(token, iso, rows) {
+  const now = Date.now(), p = iso.split("-").map(Number), until = Date.UTC(p[0], p[1] - 1, p[2] + 1, 1, 0);   // 8h sáng hôm sau
+  const idOf = (t) => "coc" + iso.replace(/-/g, "") + t.toLowerCase();
+  const all = layDatBan_(token, iso);
+  const holds = {};
+  fs_(token, ":runQuery", { structuredQuery: { from: [{ collectionId: "tableHolds" }],
+    where: { fieldFilter: { field: { fieldPath: "date" }, op: "EQUAL", value: { stringValue: iso } } } } })
+    .filter((x) => x.document).map((x) => doc_(x.document)).forEach((h) => { holds[h.id] = h; });
+  const byId = {};
+  all.forEach((b) => { byId[b.id] = b; });
+  const want = {};
+  let tao = 0, sua = 0, huy = 0, trung = 0, daCoc = 0;
+  rows.forEach((r) => {
+    const id = idOf(r.table), cur = byId[id], hk = iso + "_" + r.table;
+    want[id] = 1;
+    if (cur && cur.status === "seated") return;                       // khách đã đến: không đụng
+    const other = all.find((b) => b.id !== id && String(b.table || "").toUpperCase() === r.table && b.status !== "cancelled" &&
+      (b.status === "seated" || !b.holdUntil || Number(b.holdUntil) > now));
+    const h = holds[hk];
+    const hOther = h && h.bookingId !== id && (h.seated || !h.until || Number(h.until) > now);
+    if (other || hOther) {
+      if (other && other.deposit) { daCoc++; return; }                 // khách web đã cọc bàn này (quản lý đã bấm "đã nhận cọc"): đúng rồi, không báo
+      if (!cur || cur.status === "cancelled") { trung++; console.log("đêm " + iso + " bàn " + r.table + ": đang có khách khác giữ trên web (" + (other ? "mã " + String(other.id).slice(-6).toUpperCase() : "giữ bàn") + "), chưa khoá theo sheet. quản lý xem lại."); }
+      return;
+    }
+    const note = ("cọc ghi ở sheet" + (r.sale ? " · sale " + r.sale : "")).slice(0, 160);
+    const body = { salutation: "", guestName: r.ten || "khách cọc " + r.table, phone: r.sdt, date: iso, time: r.gio, guests: r.khach,
+      table: r.table, idolIds: [], note, status: "confirmed", source: COC.source, code: "", deposit: r.amt,
+      depositAt: cur && cur.depositAt ? Number(cur.depositAt) : now, holdUntil: until, createdAt: cur && cur.createdAt ? Number(cur.createdAt) : now, updatedAt: now };
+    const same = cur && cur.status !== "cancelled" && ["guestName", "phone", "time", "guests", "note", "deposit"].every((k) => String(cur[k] == null ? "" : cur[k]) === String(body[k]));
+    if (!same) {
+      fsGhi_(token, "bookings/" + id, body);
+      cur && cur.status !== "cancelled" ? sua++ : tao++;
+    }
+    if (!h || h.bookingId !== id || Number(h.until) !== until)
+      fsGhi_(token, "tableHolds/" + hk, { date: iso, table: r.table, bookingId: id, createdAt: now, until, seated: false });
+  });
+  all.filter((b) => b.source === COC.source && !want[b.id] && b.status === "confirmed").forEach((b) => {
+    fsGhi_(token, "bookings/" + b.id, { status: "cancelled", updatedAt: now }, ["status", "updatedAt"]);
+    const hk = iso + "_" + String(b.table || "").toUpperCase();
+    if (holds[hk] && holds[hk].bookingId === b.id) fsXoa_(token, "tableHolds/" + hk);
+    huy++;
+  });
+  console.log("sheet cọc đêm " + iso + ": " + rows.length + " bàn đã cọc · tạo " + tao + " · sửa " + sua + " · huỷ " + huy + (daCoc ? " · " + daCoc + " bàn đã cọc qua web" : "") + (trung ? " · " + trung + " bàn trùng khách web" : ""));
+}
+
+/* ghi 1 document (PATCH). fields = chỉ ghi các trường này; không có thì ghi đè cả document */
+function fsGhi_(token, path, obj, fields) {
+  const base = "https://firestore.googleapis.com/v1/projects/" + CFG.projectId + "/databases/(default)/documents/";
+  const mask = fields ? "?" + fields.map((f) => "updateMask.fieldPaths=" + encodeURIComponent(f)).join("&") : "";
+  const r = UrlFetchApp.fetch(base + path + mask, { method: "patch", contentType: "application/json", muteHttpExceptions: true,
+    headers: { Authorization: "Bearer " + token, Referer: CFG.referer }, payload: JSON.stringify({ fields: fsFields_(obj) }) });
+  if (r.getResponseCode() !== 200) throw new Error("Firestore " + r.getResponseCode() + " khi ghi " + path + ": " + r.getContentText().slice(0, 200));
+}
+
+function fsXoa_(token, path) {
+  const base = "https://firestore.googleapis.com/v1/projects/" + CFG.projectId + "/databases/(default)/documents/";
+  const r = UrlFetchApp.fetch(base + path, { method: "delete", muteHttpExceptions: true, headers: { Authorization: "Bearer " + token, Referer: CFG.referer } });
+  if (r.getResponseCode() !== 200) throw new Error("Firestore " + r.getResponseCode() + " khi xoá " + path);
+}
+
+function fsFields_(obj) {
+  const enc = (v) => v === null || v === undefined ? { nullValue: null }
+    : typeof v === "boolean" ? { booleanValue: v }
+    : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+    : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } }
+    : { stringValue: String(v) };
+  const out = {};
+  Object.keys(obj).forEach((k) => { out[k] = enc(obj[k]); });
+  return out;
 }
 
 /* ---------- phần bên dưới không cần sửa ---------- */
