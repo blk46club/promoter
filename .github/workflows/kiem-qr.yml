@@ -1,0 +1,14 @@
+name: Kiểm mã QR chuyển cọc
+# Chạy tools/kiem-qr.cjs: chuỗi VietQR, chế độ byte so với tools/tao-qr.py, đọc ngược mã chế độ chữ-số.
+on:
+  pull_request:
+    paths: ["public/qr.js", "tools/kiem-qr.cjs", "tools/tao-qr.py"]
+permissions:
+  contents: read
+jobs:
+  kiem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/kiem-qr.cjs
