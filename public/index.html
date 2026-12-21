@@ -1654,6 +1654,26 @@ function nightsHTML(){
       <p class="wk-hint"><span>bấm vào một đêm để xem và giữ bàn đêm đó. </span>${mp?`<button type="button" class="wk-mp" data-pst="month">xem poster lịch tháng ${+list[0].date.slice(5,7)}</button>`:""}</p></div>
   </section>`;
 }
+/* dải tuần: bấm một đêm thì tờ rơi đổi sang đêm đó (tên đêm khuất thì cuộn lên cho khách thấy), bấm tuần thì đổi các đêm đang hiện.
+   chỉ vẽ lại tờ rơi và dải tuần, không vẽ lại cả trang, và giữ nút vừa bấm đứng yên trên màn hình
+   (anh Minh 21/12: chọn tuần thì màn hình không được nhảy xuống phần chọn promoter) */
+function bindNights(){
+  app.querySelectorAll("[data-night]").forEach(b=>b.onclick=()=>{
+    const d=b.dataset.night;S.flyDate=d;S.flyWeek="";repaintNights(`[data-night="${d}"]`,true,false);
+    const h=document.getElementById("flyDj");if(h&&h.getBoundingClientRect().top<64)goTo("fly");
+  });
+  app.querySelectorAll("[data-week]").forEach(b=>b.onclick=()=>{const w=b.dataset.week;S.flyWeek=w;repaintNights(`[data-week="${w}"]`,false,true)});
+}
+function repaintNights(key,fly,pin){ // pin: giữ nút vừa bấm đúng chỗ cũ (bấm tuần). bấm đêm thì tờ rơi đổi cỡ, để như cũ rồi cuộn lên tờ rơi nếu cần
+  const was=pin&&app.querySelector(key),y0=was?was.getBoundingClientRect().top:null;
+  if(fly)paintFly();
+  const wk=document.getElementById("events");if(!wk){render();return}
+  wk.outerHTML=nightsHTML();bindNights();
+  const nb=app.querySelector(key);if(!nb)return;
+  const hold=()=>{if(y0==null)return;const dy=Math.round(nb.getBoundingClientRect().top-y0);if(dy)window.scrollBy(0,dy)};
+  hold();requestAnimationFrame(hold); // chữ, ảnh tờ rơi đổi cỡ ở khung hình kế tiếp thì kéo lại một lần nữa
+  nb.focus({preventScroll:true});
+}
 /* thẻ promoter: tấm ảnh dán băng keo, số hạng, tên, sao. bấm thì mở khung hồ sơ. đủ khách tối nay thì đóng dấu, không bấm được */
 function cardHTML(r,td,later){ // later: thẻ chờ "xem thêm" (máy tính, tablet ẩn; điện thoại vẫn hiện)
   const i=r.idol,cid=coverId(i),ld=loadOf(td,i.id),fl=ld>=LOAD_MAX;
@@ -1786,16 +1806,7 @@ function renderLineup(){
       ${rows.length>shown?`<div class="ros-more"><button type="button" class="sq" id="rosMore">${moreTxt(rows.length-shown)}</button></div>`:""}`
       :loading?`<div class="cards" aria-hidden="true">${Array.from({length:6},()=>`<div class="pc ghost"><span class="pc-ph">${SIL}</span><span class="pc-txt"><span class="pc-name">&nbsp;</span></span></div>`).join("")}</div>`:""}
   </section>`;
-  /* dải tuần: bấm một đêm thì tờ rơi đổi sang đêm đó (tên đêm khuất thì cuộn lên cho khách thấy), bấm tuần thì đổi 4 đêm đang hiện */
-  app.querySelectorAll("[data-night]").forEach(b=>b.onclick=()=>{
-    const d=b.dataset.night;S.flyDate=d;S.flyWeek="";render();
-    const nb=app.querySelector(`[data-night="${d}"]`);if(nb)nb.focus({preventScroll:true});
-    const h=document.getElementById("flyDj");if(h&&h.getBoundingClientRect().top<64)goTo("fly");
-  });
-  app.querySelectorAll("[data-week]").forEach(b=>b.onclick=()=>{
-    const w=b.dataset.week;S.flyWeek=w;render();
-    const nb=app.querySelector(`[data-week="${w}"]`);if(nb)nb.focus({preventScroll:true});
-  });
+  bindNights();
   document.getElementById("pMonth").onclick=()=>{S.period="month";render()};
   document.getElementById("pAll").onclick=()=>{S.period="all";render()};
   /* ảnh nhỏ trên thẻ: thẻ nào sắp hiện mới tải. điện thoại: thẻ trong khung + khoảng 3 thẻ kế bên phải (vuốt tới là có);
