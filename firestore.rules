@@ -70,7 +70,7 @@ service cloud.firestore {
       let b = getAfter(/databases/$(database)/documents/bookings/$(h.bookingId)).data;
       return h.keys().hasOnly(['date','table','bookingId','createdAt','until']) &&
         h.date is string && h.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
-        h.table is string && h.table in ['V1','V2','V3','V4','V5','V6','C1','C2','C3','C4','C5','C6','C7','C8','C9','C10','D1','D2','SV1','SV2','SV3','SV4'] &&
+        h.table is string && h.table in ['V1','V2','V3','V4','V5','V6','C1','C2','C3','C4','C5','C6','C7','C8','C9','C10','C11','C12','C13','C14','D1','D2','SV1','SV2','SV3','SV4'] &&
         h.bookingId is string && h.bookingId.matches('^[a-z0-9]{8,40}$') &&
         h.createdAt is number &&
         h.until is number &&

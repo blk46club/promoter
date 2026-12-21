@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png?v=3">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=3">
 <link rel="canonical" href="https://blk46.com/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"NightClub","name":"BLK46","url":"https://blk46.com/","image":"https://blk46.com/brand/share.jpg","telephone":"+84852839239","address":{"@type":"PostalAddress","streetAddress":"Tầng 1, 46 Mã Mây","addressLocality":"Hà Nội","addressCountry":"VN"},"hasMap":"https://share.google/SntJEvVotOjQeHLYL","hasMenu":"https://blkmenu.vercel.app","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Thursday","Sunday"],"opens":"21:00","closes":"03:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Friday","Saturday"],"opens":"21:00","closes":"04:00"}],"sameAs":["https://www.instagram.com/blk.hanoi/","https://www.threads.com/@blk.hanoi","https://www.tiktok.com/@blk.hanoi","https://www.facebook.com/share/1FHCWCqqY9/"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NightClub","name":"BLK46","alternateName":"BLK Hanoi","url":"https://blk46.com/","image":"https://blk46.com/brand/share.jpg","telephone":"+84852839239","address":{"@type":"PostalAddress","streetAddress":"Tầng 1, 46 Mã Mây","addressLocality":"Hà Nội","addressCountry":"VN"},"geo":{"@type":"GeoCoordinates","latitude":21.035333,"longitude":105.853355},"priceRange":"1.000.000 – 2.000.000 ₫","hasMap":"https://share.google/SntJEvVotOjQeHLYL","hasMenu":"https://blkmenu.vercel.app","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Thursday","Sunday"],"opens":"21:00","closes":"03:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Friday","Saturday"],"opens":"21:00","closes":"04:00"}],"sameAs":["https://www.instagram.com/blk.hanoi/","https://www.threads.com/@blk.hanoi","https://www.tiktok.com/@blk.hanoi","https://www.facebook.com/share/1FHCWCqqY9/","https://www.youtube.com/@BLKHanoi"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;700&family=Yellowtail&display=swap">
@@ -37,6 +37,7 @@
   --paper:#F0ECE1;      /* Distressed Paper: chữ trên nền tối, nền giấy */
   --acid:#EDD029;       /* Acid Street Yellow: hành động chính, điểm nhấn */
   --bad:#E20810;        /* Vibrant Red: viền lỗi */
+  --red:#E20810;        /* Vibrant Red làm điểm nhấn dịp đặc biệt (theme giáng sinh): dấu, băng keo. không dùng làm màu thường ngày */
   --concrete:#8a8880;   /* Concrete Gray: chữ phụ trên nền tối (guideline #888888, web giữ #8a8880) */
   --idol-pink:#FF5FA2;  /* riêng chữ "promoter" cạnh logo */
   --white:#fff;         /* chỉ 3 chỗ: tiêu đề quản lý, nút đổi người, nút ưu đãi khi rê chuột */
@@ -470,7 +471,8 @@ details.hand .ptsrow{border-top:0;margin-top:8px}
 }
 .done .hold-note{font-size:var(--fs-lead);margin:12px 0 20px;max-width:46ch}
 .tmap-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line)}
-.tmap{position:relative;min-width:600px;line-height:0}
+.tmap{position:relative;min-width:720px;line-height:0} /* điện thoại: sơ đồ 3D rộng 720px, vuốt ngang để xem */
+@media (min-width:700px){.tmap{min-width:0}} /* máy tính: vừa khung form, không phải cuộn ngang */
 .tmap img{width:100%;height:auto;display:block}
 .tspot{position:absolute;padding:0;border:0;background:transparent;cursor:pointer;border-radius:8px;transition:background .15s,box-shadow .15s}
 .tspot.round{border-radius:50%}
@@ -540,6 +542,9 @@ body.v-lineup .hbook{display:inline-flex}
    từ 900px còn chặn theo bề rộng và chiều cao màn để nút đặt bàn không tụt khỏi màn đầu. tên có dấu thì dãn dòng ra */
 .fly-dj{margin:0;font-family:var(--display);font-weight:400;font-size:min(132px,calc((100vw - 32px) / var(--f,4)));line-height:1;text-transform:uppercase;overflow-wrap:anywhere;text-wrap:balance}
 .fly-dj.vn{line-height:1.22}
+.fly-dj.art{line-height:0;font-size:var(--fs-body)} /* tiêu đề dạng ảnh (EVENTS title) */
+.fly-dj.art img{display:block;width:100%;max-width:min(540px,calc(var(--ar,9)*240px));height:auto} /* --ar = rộng/cao: ảnh chữ gần vuông thì giới hạn theo chiều cao */
+@media (min-width:900px){.fly-dj.art img{max-width:min(540px,calc(var(--ar,9)*300px))}}
 @media (min-width:1024px){.fly-dj{font-size:min(168px,14vw,var(--cap,19vh),calc((min(100vw,1180px) - 32px - var(--art) - var(--gap)) / var(--f,4)))}.fly-dj.vn{--cap:16vh}}
 /* cuống vé: giờ, ngày, địa chỉ trên dải đen, ngăn bằng nét đứt */
 .fly-row{display:flex;flex-wrap:wrap;background:var(--ink);color:var(--paper);font-family:var(--display);font-size:var(--fs-lead);letter-spacing:.02em}
@@ -587,6 +592,39 @@ button.btn-line{background:none;font-family:var(--display);font-size:var(--fs-md
 .fly-art .tape{position:absolute;height:28px;background:rgba(0,0,0,.88)}
 .fly-art .tape.l{left:-12px;top:10px;width:120px;transform:rotate(-15deg)}
 .fly-art .tape.r{right:-8px;top:38px;width:100px;transform:rotate(18deg)}
+/* THEME GIÁNG SINH (anh Minh 17/12): tự bật theo ngày (XMAS_FROM..XMAS_TO), html có class xmas.
+   chỉ vẽ bằng css, không ảnh, không thêm lượt đọc. đen + vàng giữ nguyên, đỏ làm điểm nhấn, không xanh lá.
+   tuyết: 2 lớp chấm tròn trượt xuống bằng transform (máy chạy nhẹ), nằm sau chữ. giảm chuyển động thì tuyết đứng yên */
+html.xmas .fly>*{position:relative;z-index:1}
+html.xmas{overflow-x:clip} /* lớp tuyết rộng bằng màn hình: không để trang bị kéo ngang */
+html.xmas .fly::before,html.xmas .fly::after{content:"";position:absolute;left:calc(50% - 50vw);right:calc(50% - 50vw);top:-300px;bottom:0;pointer-events:none;z-index:0;background-repeat:repeat;animation:xsnow 16s linear infinite}
+html.xmas .fly::before{background-size:260px 300px;opacity:.9;background-image:radial-gradient(circle at 20px 40px,var(--white) 0 2px,transparent 3px),radial-gradient(circle at 150px 110px,var(--white) 0 1.5px,transparent 2.5px),radial-gradient(circle at 90px 210px,var(--white) 0 2px,transparent 3px),radial-gradient(circle at 220px 260px,var(--white) 0 1.5px,transparent 2.5px)}
+html.xmas .fly::after{background-size:380px 300px;opacity:.75;animation-duration:26s;background-image:radial-gradient(circle at 60px 80px,var(--white) 0 3.5px,transparent 4.5px),radial-gradient(circle at 300px 170px,var(--white) 0 3px,transparent 4px),radial-gradient(circle at 190px 280px,var(--white) 0 3.5px,transparent 4.5px)}
+@keyframes xsnow{to{transform:translateY(300px)}}
+@media (prefers-reduced-motion:reduce){html.xmas .fly::before,html.xmas .fly::after{animation:none}}
+/* dấu đỏ "CHRISTMAS WEEK" đóng trên tờ rơi, khi đang xem một đêm trong tuần giáng sinh */
+.xm-stamp{justify-self:start;margin:0 0 -4px;border:3px solid var(--red);color:var(--red);font-family:var(--display);font-size:var(--fs-md);letter-spacing:.14em;line-height:1;padding:7px 12px 6px;transform:rotate(-3deg);white-space:nowrap}
+@media (min-width:900px){.xm-stamp{font-size:var(--fs-lead);padding:8px 14px 7px}}
+html.xmas .fly-art .tape{background:var(--red)}
+/* mũ noel đội lên chữ đầu của tiêu đề: 2 lớp cắt hình (thân đỏ, viền + quả bông màu giấy), to nhỏ theo cỡ chữ tiêu đề */
+html.xmas .fly-dj{position:relative}
+html.xmas .fly-dj:not(.vn):not(.art){padding-top:.11em} /* chừa chỗ cho mũ, để mũ không chạm dòng BLK46 PRESENTS (tiêu đề có dấu đã sẵn khoảng này) */
+html.xmas .fly-dj::before,html.xmas .fly-dj::after{content:"";position:absolute;left:-.08em;top:-.09em;width:.46em;height:.37em;transform:rotate(-14deg);transform-origin:20% 90%;pointer-events:none;-webkit-mask:var(--hat) center/contain no-repeat;mask:var(--hat) center/contain no-repeat}
+html.xmas .fly-dj.art::before,html.xmas .fly-dj.art::after{content:none} /* tiêu đề dạng ảnh đã có tuyết riêng: không đội mũ */
+html.xmas .fly-dj::before{--hat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 60C16 34 30 14 50 12C66 10 82 18 90 38C80 32 72 34 70 44L76 60Z'/%3E%3C/svg%3E");background:var(--red)}
+html.xmas .fly-dj::after{--hat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Crect x='4' y='55' width='80' height='19' rx='9.5'/%3E%3Ccircle cx='90' cy='42' r='9'/%3E%3C/svg%3E");background:var(--paper)}
+/* xe trượt ông già noel + 2 tuần lộc: bóng đen trong một làn riêng ngay dưới tiêu đề, không đè lên chữ nào.
+   mở trang thì xe bay từ mép phải vào rồi đỗ lại thẳng mép trái nội dung, đứng yên từ đó (chỉ bay một lần mỗi lần mở trang).
+   làn rộng bằng màn hình (đo bằng cqw của khung .fly), phần xe ngoài làn bị cắt nên trang không bị kéo ngang.
+   js giữ mốc giờ lần vẽ đầu (XM_T0) nên bấm đổi đêm xe vẫn đỗ yên, không bay lại. giảm chuyển động: xe đỗ sẵn, không bay */
+html.xmas .fly{container-type:inline-size}
+.xm-lane{position:relative;z-index:-1;height:44px;margin:-8px 0 -4px;pointer-events:none}
+.xm-sky{position:absolute;top:0;bottom:0;left:calc(50cqw - 50vw);width:100vw;overflow:hidden}
+.xm-sleigh{position:absolute;left:0;top:0;width:144px;color:var(--ink);transform:translateX(calc(50vw - 50cqw)) scaleX(-1);animation:xsleigh 5s cubic-bezier(.2,.65,.3,1) both}
+.xm-sleigh svg{display:block;width:100%;height:auto}
+@media (min-width:900px){.xm-lane{height:62px;margin:-12px 0 -6px}.xm-sleigh{width:196px}}
+@keyframes xsleigh{from{transform:translateX(100vw) scaleX(-1)}}
+@media (prefers-reduced-motion:reduce){.xm-sleigh{animation:none}}
 /* poster event: giữ đúng tỉ lệ poster, bấm vào xem to */
 .fly-art.pst .pic{display:block;width:100%;padding:0;border:0;aspect-ratio:auto;background:var(--ink);cursor:zoom-in;color:inherit}
 .fly-art.pst .pic>img{height:auto}
@@ -643,6 +681,7 @@ button.btn-line{background:none;font-family:var(--display);font-size:var(--fs-md
 .pc:nth-child(4n+3){transform:rotate(-.6deg)}
 .pc:nth-child(4n){transform:rotate(1deg)}
 .pc-tape{position:absolute;left:50%;top:-9px;width:56px;height:18px;margin-left:-28px;background:rgba(237,208,41,.92);border:1px solid rgba(0,0,0,.25);transform:rotate(-4deg)}
+html.xmas .pc-tape{background:var(--red)} /* theme giáng sinh: băng keo đỏ */
 .pc-ph{display:block;position:relative;aspect-ratio:3/4;background:var(--sheet-ph);color:var(--sheet-ph-mark);overflow:hidden}
 .pc-ph svg{position:absolute;left:12%;bottom:0;width:76%;display:block}
 .pc-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -783,6 +822,9 @@ html.sdlg-on{overflow:hidden;scrollbar-gutter:stable}
 .fly-ev{margin:0;font-size:var(--fs-body);font-weight:500;max-width:60ch}
 @media (min-width:900px){.fly-ev{font-size:var(--fs-md)}}
 .fly-ev .x{display:block;margin-top:4px;font-size:var(--fs-body);font-weight:400;color:var(--muted-p)}
+.fly-mo{margin:12px 0 0;max-width:60ch;font-size:var(--fs-body);font-weight:500;text-wrap:pretty} /* đêm này có gì (MOMENTS) */
+.fly-mo b{display:block;font-family:var(--display);font-weight:400;font-size:var(--fs-ui);letter-spacing:.08em}
+@media (min-width:900px){.fly-mo{font-size:var(--fs-md)}}
 .fly-more{font:inherit;font-weight:700;background:none;border:0;color:var(--ink);padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
 /* dải các đêm trong tuần, ngay dưới tờ rơi (thay mục lịch cuối trang): bấm một đêm thì tờ rơi đổi sang đêm đó.
    đêm đang chọn có nền vàng, nối liền với tờ rơi ở trên */
@@ -799,7 +841,8 @@ html.sdlg-on{overflow:hidden;scrollbar-gutter:stable}
 .wk-t{font-family:var(--display);font-size:var(--fs-md);line-height:1.3;overflow-wrap:anywhere}
 .wk-x{font-size:var(--fs-sm);color:var(--paper-3);font-variant-numeric:tabular-nums}
 .wk-n[aria-pressed="true"] .wk-x{color:var(--ink)}
-@media (min-width:900px){.wk-n{padding:16px 20px 18px}.wk-d b{font-size:var(--fs-d-l)}.wk-d span{font-size:var(--fs-md)}.wk-t{font-size:var(--fs-d-xs)}}
+@media (min-width:900px){.wk-n{padding:16px 20px 18px}.wk-d b{font-size:var(--fs-d-l)}.wk-d span{font-size:var(--fs-md)}.wk-t{font-size:var(--fs-d-xs)}
+  .wk-row.c .wk-n{padding-inline:16px}.wk-row.c .wk-d{flex-direction:column;gap:0}} /* tuần 5–7 đêm: thứ xuống dòng dưới ngày cho mọi thẻ đều nhau */
 .wk-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;margin-top:16px}
 .wk-weeks{display:flex;flex:1 1 100%}
 .wk-weeks .sq{flex:1 1 auto;font-family:var(--display);font-size:var(--fs-lead);font-weight:400;letter-spacing:.04em;padding:0 8px}
@@ -935,13 +978,14 @@ img{max-width:100%}
 /* vùng bấm: nới bằng lớp vô hình, hình giữ nguyên. tối thiểu 44px nơi còn chỗ */
 .mark,nav.tabs a,.book-help a,.book-help button,footer.foot .finfo a,.promo-pst,.fly-call,.hbook{position:relative}
 .mark::after,nav.tabs a::after,.book-help a::after,.book-help button::after,footer.foot .finfo a::after,.promo-pst::after,.fly-call::after,.hbook::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
-/* bàn trên sơ đồ: nới theo khoảng trống giữa các bàn (tính trên toạ độ ảnh 2000×870) */
+/* bàn trên sơ đồ: nới theo khoảng trống giữa các bàn (tính trên toạ độ ảnh 2000×1095). bàn V nằm trên để bàn C3 không lấn vào */
 .tspot::after{content:"";position:absolute;inset:var(--hit,0)}
-.tspot.k-v{--hit:-44% -11%}
-.tspot.k-c{--hit:-12% -12%}
-.tspot.k-d{--hit:-11% -12%}
-.tspot.k-sh{--hit:-25% -8%}
-.tspot.k-sv{--hit:-4% -19%}
+.tspot.round::after{border-radius:50%}
+.tspot.k-v{z-index:1}
+.tspot.k-c{--hit:-45% -30%}
+.tspot.k-d{--hit:-35% -50%}
+.tspot.k-sh{--hit:-4% -6%}
+.tspot.k-sv{--hit:-4% -15%}
 /* trang đang xem trên đầu trang: gạch dưới, không đóng khung (khung trông như nút) */
 nav.tabs a[aria-current="page"]{border-color:transparent;border-bottom-color:var(--acid)}
 /* một kiểu nút vàng cho trang khách: .cta trên nền giấy giống .btn-acid */
@@ -977,7 +1021,7 @@ body.paper .cta.cta-line:hover{background:transparent;color:inherit;opacity:.8}
   <div class="wrap">
     <img class="fmark" src="brand/blk46.svg" alt="BLK46®" width="156" height="22">
     <p class="fline">mỗi tối một bữa tiệc. mang năng lượng tới, phần còn lại để blk.</p>
-    <p class="finfo">tầng 1, 46 mã mây, hà nội · <a href="https://share.google/SntJEvVotOjQeHLYL" target="_blank" rel="noopener">xem bản đồ</a><span class="grate"><span class="gsep" aria-hidden="true"> · </span><b>★ 4,9</b> trên google · 176 đánh giá</span><!-- điểm google maps anh Minh AN đọc ngày 11/11/2026, gõ tay: số đổi thì sửa ở đây --><br>thứ 2, 4, 5, chủ nhật: <span class="nw">21h – 3h sáng</span><br>thứ 6, thứ 7: <span class="nw">21h – 4h sáng</span> · nghỉ thứ 3<br>hotline <a href="tel:0852839239">0852 839 239</a> · <a href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a></p>
+    <p class="finfo">tầng 1, 46 mã mây, hà nội · <a href="https://share.google/SntJEvVotOjQeHLYL" target="_blank" rel="noopener">xem bản đồ</a><span class="grate"><span class="gsep" aria-hidden="true"> · </span><b>★ 4,9</b> trên google · 271 đánh giá</span><!-- điểm google maps đọc ngày 18/12/2026 (ảnh anh Minh gửi), gõ tay: số đổi thì sửa ở đây --><br>thứ 2, 4, 5, chủ nhật: <span class="nw">21h – 3h sáng</span><br>thứ 6, thứ 7: <span class="nw">21h – 4h sáng</span> · nghỉ thứ 3<br>hotline <a href="tel:0852839239">0852 839 239</a> · <a href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a></p>
     <nav class="soc" id="socLinks" aria-label="mạng xã hội của quán"></nav>
   </div>
 </footer>
@@ -1128,6 +1172,7 @@ function computeBoard(){
 function route(){
   const h=(location.hash||"#lineup").slice(1);
   if(h==="book")return {view:"book",id:""}; // đặt bàn không chọn promoter: quán xếp người (anh Minh 09/11)
+  if(/^dat-\d{4}-\d\d-\d\d$/.test(h)&&addDaysIso(h.slice(4),0)===h.slice(4))return {view:"book",id:"",date:h.slice(4)}; // link "giữ bàn đêm này" từ trang riêng của đêm (/dem/ngày/): form điền sẵn ngày đó
   if(/^voucher-\d$/.test(h)&&WEEKLY_PROMOS[+h.slice(8)])return {view:"voucher",dow:+h.slice(8)};
   if(h.startsWith("idol-")||h.startsWith("book-"))return {view:"book",id:h.slice(5)};
   if(h.startsWith("table-"))return {view:"table",id:h.slice(6)};
@@ -1142,13 +1187,15 @@ const SOCIAL={
   facebook:"https://www.facebook.com/share/1FHCWCqqY9/",
   threads:"https://www.threads.com/@blk.hanoi",
   tiktok:"https://www.tiktok.com/@blk.hanoi",
+  youtube:"https://www.youtube.com/@BLKHanoi", // anh Minh gửi 18/12/2026
 };
 // hotline + giờ mở cửa (anh Minh 08/11): mở 21h; t5 + cn đóng 3h sáng, t6 + t7 đóng 4h sáng.
 // từ 01/12/2026 (anh Minh 29/11): mở thêm t2, t4 (tạm 21h – 3h như t5), chỉ nghỉ t3. đêm trước ngày đó vẫn theo CLOSE_OLD; qua tháng 12 thì xoá CLOSE_OLD
 const HOTLINE="0852839239",HOTLINE_SHOW="0852 839 239";
 const MAP_URL="https://share.google/SntJEvVotOjQeHLYL",MENU_URL="https://blkmenu.vercel.app";
-const OPEN_FROM=21,CLOSE_AT={1:3,3:3,4:3,5:4,6:4,0:3},CLOSE_OLD={4:3,5:4,6:4,0:3},CLOSE_FROM="2026-12-01"; // giờ đóng theo đêm bắt đầu: 0 = chủ nhật
-const closeOf=iso=>(iso<CLOSE_FROM?CLOSE_OLD:CLOSE_AT)[dowOfIso(iso)]; // giờ đóng của đêm ngày iso, quán nghỉ thì undefined
+// CLOSE_DAY: đêm đóng giờ riêng, thắng giờ theo thứ. 31/12/2026 đóng 5h sáng (anh Minh 18/12)
+const OPEN_FROM=21,CLOSE_AT={1:3,3:3,4:3,5:4,6:4,0:3},CLOSE_OLD={4:3,5:4,6:4,0:3},CLOSE_FROM="2026-12-01",CLOSE_DAY={"2026-12-31":5}; // giờ đóng theo đêm bắt đầu: 0 = chủ nhật
+const closeOf=iso=>CLOSE_DAY[iso]??(iso<CLOSE_FROM?CLOSE_OLD:CLOSE_AT)[dowOfIso(iso)]; // giờ đóng của đêm ngày iso, quán nghỉ thì undefined
 const hanoiIso=now=>new Date(now+7*3600e3).toISOString().slice(0,10);
 function tonightInfo(now=Date.now()){
   const h=new Date(now+7*3600e3).getUTCHours(),td=hanoiIso(now),pc=closeOf(addDaysIso(td,-1)),c=closeOf(td);
@@ -1162,6 +1209,7 @@ const SOCIAL_ICON={
   facebook:["Facebook",'<path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21z"/>'],
   threads:["Threads",'<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M17.6 8.2C16.7 5.4 14.6 4 12 4 7.9 4 5.5 7 5.5 12s2.4 8 6.5 8c3.2 0 5.6-1.8 5.6-4.5 0-2.4-2-3.9-5.1-3.9-2.2 0-3.6 1-3.6 2.4 0 1.3 1.1 2.1 2.6 2.1 2.6 0 3.8-2 3.8-5.6"/>'],
   tiktok:["TikTok",'<path fill="currentColor" d="M16.6 3h-3.1v12.3a2.7 2.7 0 1 1-2.7-2.7c.3 0 .6 0 .8.1V9.5a5.9 5.9 0 1 0 5 5.8V9.1a7.4 7.4 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-4.3-4.4z"/>'],
+  youtube:["YouTube",'<path fill="currentColor" fill-rule="evenodd" d="M6 5.5h12a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM10 9v6l5.2-3z"/>'],
 };
 function renderFoot(v){
   const f=document.getElementById("siteFoot");if(!f)return;
@@ -1185,7 +1233,9 @@ function setTabs(v){
 }
 function render(){
   const r=route();setTabs(r.view);
+  document.documentElement.classList.toggle("xmas",inXmas(nightInfo().iso));
   if(r.view!=="lineup"){const d=document.getElementById("sdlg");if(d&&d.open){d._nav=true;d.close()}} // rời lineup thì đóng khung hồ sơ
+  if(r.date)S.wantDate=r.date;
   if(r.view==="book")return renderBook(r.id);
   if(r.view==="voucher")return renderVoucher(r.dow);
   if(r.view==="join")return renderJoin();
@@ -1376,10 +1426,10 @@ function promoReviewsHTML(i){
 }
 /* ---------- hướng 2: tờ rơi đầu trang (anh Minh 09/11) ---------- */
 // Khung bên phải tờ rơi (chỉ máy tính): poster của chính đêm đang hiện. đêm chưa có poster thì để trống.
-// Link mã QR ở màn cảm ơn trên tablet. Tạm dùng link hồ sơ Google của quán (giống nút "xem bản đồ"): khách quét, bấm "đánh giá".
-// Có link "xin đánh giá" từ Google Business (dạng https://g.page/r/…/review, mở thẳng ô viết) thì thay vào đây rồi chạy: python3 tools/tao-qr.py
+// Link mã QR ở màn cảm ơn trên tablet: link "xin đánh giá" của hồ sơ Google (anh Minh gửi 18/12/2026), mở thẳng ô viết đánh giá.
+// Đổi link thì chạy lại: python3 tools/tao-qr.py
 // Để trống = không hiện khối QR. Google không cho chỉ mời khách hài lòng: khối này hiện cho mọi bàn, không lọc theo sao.
-const GOOGLE_REVIEW_URL="https://share.google/SntJEvVotOjQeHLYL",GOOGLE_REVIEW_QR="brand/google-review-qr.svg";
+const GOOGLE_REVIEW_URL="https://g.page/r/CSpNn6JNSnO4EAE/review",GOOGLE_REVIEW_QR="brand/google-review-qr.svg";
 /* lịch event (anh Minh 09/11): tên đêm theo poster lịch tháng 11 (events/lich-thang-11.jpg),
    phần còn lại theo file Canva "EVENT- BLK46 - Q4". poster không ghi các tối ladies night thường và phố hàng nhạc.
    chỉ ghi phần khách cần biết. KHÔNG ghi kịch bản: moment, giờ diễn, trò chơi, quà bất ngờ, decor (quán khác có vào xem).
@@ -1387,7 +1437,12 @@ const GOOGLE_REVIEW_URL="https://share.google/SntJEvVotOjQeHLYL",GOOGLE_REVIEW_Q
    poster: chép ảnh vào public/events/ rồi ghi đường dẫn, vd "events/walk-of-fame-13-11.jpg". giữ chiều ảnh gốc, webp ~99 KB (anh Minh 13/11).
    ảnh ngang thêm wide:true: đầu trang cắt khung dọc 4:5, bấm vào ra ảnh ngang. pos = điểm giữa khung dọc theo chiều ngang, vd "55%" (mặc định giữa ảnh).
    đầu trang hiện poster của đêm gần nhất có poster. thẻ đêm có poster thì có nút "xem poster".
-   dj: guest dj của đêm đó (hiện thành dòng "guest dj" trên tờ rơi và thẻ). dress: dress code. */
+   dj: guest dj của đêm đó (hiện thành dòng "guest dj" trên tờ rơi và thẻ). dress: dress code.
+   title: chữ tiêu đề dạng ảnh thay cho chữ to trên tờ rơi (anh Minh 17/12, ảnh nền trong suốt). src không đuôi: cần 2 file src.webp (bản gốc, rộng w) và src-720.webp (cho điện thoại). w, h: kích thước bản gốc.
+   ảnh rộng không quá 720 px thì chỉ cần 1 file src.webp. alt: chữ trên ảnh, khi khác tên đêm.
+   đêm nào tên bắt đầu bằng COOC-XÊ thì tự dùng ảnh chữ cooc xê (TITLE_ART bên dưới), không cần ghi title. */
+const ART_NOEL={src:"events/no-end-noel",w:640,h:579,alt:"NO-END NOEL"}; // ảnh chữ chuỗi 25–26/12 (anh Minh 17/12)
+const PST_LDN={poster:"events/ladies-night-thu-5.webp",wide:true,pos:"50%"}; // poster thứ 5 ladies night. không dùng cho cooc-xê và 31/12 (anh Minh 17/12)
 const EVENTS=[
   {date:"2026-11-12",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng."},
   {date:"2026-11-13",name:"WALK OF FAME",line:"thứ 6 ngày 13. hôm nay xui cỡ nào thì bước vào blk cũng bỏ lại ngoài cửa.",poster:"events/walk-of-fame-13-11.jpg"},
@@ -1401,9 +1456,39 @@ const EVENTS=[
   {date:"2026-11-27",name:"BLOCK FRIDAY",line:"thứ 6 đen của blk. dark side cả đêm.",poster:"events/block-friday-27-11-poster.webp"},
   {date:"2026-11-28",name:"SPECIAL PERFORMANCE",line:"saxophone chơi cùng dj trên nền nhạc của blk."},
   {date:"2026-11-29",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
+  /* tháng 12 (anh Minh 17/12). đêm không ghi ở đây thì web để HOUSE PARTY. */
+  {date:"2026-12-17",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng.",...PST_LDN},
+  {date:"2026-12-18",name:"DADDY'S HOME #3",line:"daddy's home lần thứ 3. lần trước ai tới thì biết, ai chưa thì tới đi.",dj:"ANTEI",poster:"events/daddys-home-18-12.webp"},
+  {date:"2026-12-20",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
+  {date:"2026-12-24",name:"COOC-XÊ",line:"đêm 24 rơi đúng thứ 5 của chị em. rủ cả hội đi cùng.",dj:"BBYMIA",poster:"events/cooc-xe-24-12.webp"},
+  {date:"2026-12-25",name:"NO-END NOEL",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK",poster:"events/no-end-noel-25-12.webp",title:ART_NOEL},
+  {date:"2026-12-26",name:"NO-END NOEL",line:"giáng sinh chưa hết đâu. đêm thứ 3 liền ở blk.",poster:"events/no-end-noel-26-12.webp",title:ART_NOEL},
+  {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
+  {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk."},
+  {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi."},
+  {date:"2027-01-02",name:"NEW YEAR SERIES",line:"thứ 7 đầu tiên của 2027. có giveaway: iphone 18 pro."},
+  {date:"2027-01-03",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
 ];
+/* đêm này có gì (anh Minh 17/12, để khách có thêm lý do đặt bàn): "ngày":"một câu ngắn". đêm có event hay không đều hiện được.
+   chỉ ghi khách được gì. KHÔNG ghi giờ, số lượng, cách làm, việc của nhân viên (quán khác có vào xem). */
+const MOMENTS={
+  "2026-12-17":"đoàn tàu đi khắp phòng, giữa đêm có 2 dancer nam lên sân khấu.",
+  "2026-12-18":"tắt đèn đón guest dj antei, có dancer và pháo giấy. đoàn tàu đi khắp phòng.",
+  "2026-12-19":"jellyshot mời đầu đêm, đoàn tàu đi khắp phòng, mascot minecraft đi phát quà.",
+  "2026-12-20":"đoàn tàu đi khắp phòng, giữa đêm có hoa quả dầm mời khách.",
+};
+// chữ tiêu đề dạng ảnh theo tên đêm (anh Minh 17/12: đêm nào cooc-xê cũng dùng ảnh này). đêm có title riêng thì dùng title riêng
+const TITLE_ART=[{re:/^COOC[\s-]*X[ÊE]/i,src:"events/cooc-xe-tieu-de",w:1108,h:402}];
+const titleOf=ev=>ev?ev.title||TITLE_ART.find(t=>t.re.test(ev.name))||null:null;
 // poster lịch cả tháng: "năm-tháng":đường dẫn. hiện ở mục lịch (nút xem poster) và ở đầu trang khi không còn poster đêm nào.
 const MONTH_POSTERS={"2026-11":"events/lich-thang-11.jpg"};
+/* theme giáng sinh (anh Minh 17/12): bật cả web trong tuần christmas, tính theo đêm đang nói tới (giờ Hà Nội), hết tuần tự tắt.
+   năm sau chỉ cần đổi 2 ngày này. để trống = tắt */
+const XMAS_FROM="2026-12-21",XMAS_TO="2026-12-27";
+const inXmas=iso=>!!XMAS_FROM&&iso>=XMAS_FROM&&iso<=XMAS_TO;
+// bóng xe trượt ông già noel kéo bởi 2 tuần lộc (vẽ tay, một màu theo chữ). chỉ hiện trong tuần giáng sinh
+let XM_T0=null; // lần đầu vẽ xe trượt: mốc cho đường bay
+const XM_SLEIGH=`<svg viewBox="0 -4 216 66" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M9 33C6 22 12 14 18 15C24 16 25 24 22 33ZM22 34C21 24 26 20 31 20C37 20 41 25 41 34ZM26 12C27 6 33 3 38 5L42 9C38 8 35 9 35 12ZM5 46C4 38 7 31 12 31L50 32C56 32 60 27 64 22C66 30 63 41 56 46Z"/><circle stroke="none" cx="31" cy="15" r="5"/><circle stroke="none" cx="42.5" cy="9.5" r="2.4"/><path fill="none" stroke-width="2.6" d="M3 55H58C66 55 69 49 65 45M3 55C0 55-.5 51 2 49M15 46V55M46 46V55"/><path fill="none" stroke-width="1.2" d="M40 26Q90 36 137 26M139 25L160 22"/><g transform="translate(92 4)"><path stroke="none" d="M10 26C10 21 18 19 30 19C40 19 47 21 48 25C49 30 44 33 36 33C26 34 15 34 11 32C9 31 9 28 10 26ZM45 13C46 11 50 10 52 11L59 14C60 15 59 17 57 17L52 17L49 26L42 24ZM46 12L41 9.5L45 14.5ZM11 25L4.5 21.5L9 29Z"/><path fill="none" stroke-width="1.6" d="M48 12L44 3M46 7.5L40.5 5.5M44.6 4.2L45 .3M51 12L52.5 3M52 7.5L56.5 4.5M52.6 4L55.5 .4"/><path fill="none" stroke-width="2.4" d="M42 31L50 35.5L54.5 33.5M37 33L43.5 39L49 39M17 31L9 37.5L2.5 37.5M21 33L14.5 40L8.5 41"/></g><g transform="translate(150 -2)"><path stroke="none" d="M10 26C10 21 18 19 30 19C40 19 47 21 48 25C49 30 44 33 36 33C26 34 15 34 11 32C9 31 9 28 10 26ZM45 13C46 11 50 10 52 11L59 14C60 15 59 17 57 17L52 17L49 26L42 24ZM46 12L41 9.5L45 14.5ZM11 25L4.5 21.5L9 29Z"/><path fill="none" stroke-width="1.6" d="M48 12L44 3M46 7.5L40.5 5.5M44.6 4.2L45 .3M51 12L52.5 3M52 7.5L56.5 4.5M52.6 4L55.5 .4"/><path fill="none" stroke-width="2.4" d="M42 31L50 35.5L54.5 33.5M37 33L43.5 39L49 39M17 31L9 37.5L2.5 37.5M21 33L14.5 40L8.5 41"/></g></svg>`;
 /* ưu đãi lặp lại hằng tuần, theo thứ (4 = thứ 5, 0 = chủ nhật). chủ đề từng đêm vẫn ghi ở EVENTS.
    anh Minh 09/11: đăng đủ nội dung + poster ưu đãi (đã biết rủi ro luật 44/2019 điều 5, 12).
    poster: ảnh trong public/events/. before: giờ phải tới để được ưu đãi (theo google form cũ của quán).
@@ -1412,13 +1497,29 @@ const WEEKLY_PROMOS={
   4:{tag:"LADIES SPECIAL",line:"voucher có hạn cho chị em tới trước 22h45: mỗi chị em 2 ly miễn phí, nhóm 4 chị em được tặng 1 chai.",go:"NHẬN VOUCHER",poster:"events/promo-thu-5.jpg",before:"22:45"},
   0:{tag:"FREE BEER",line:"phố hàng nhạc: điền form trước khi tới để nhận 1 bia miễn phí.",go:"NHẬN BIA",poster:"events/promo-chu-nhat.jpg",before:"22:30"},
 };
-function promoHTML(dow){
-  const p=WEEKLY_PROMOS[dow];if(!p)return "";
+/* đêm event đặc biệt và ngày lễ không áp dụng voucher (anh Minh 18/12).
+   event đặc biệt = đêm có trong EVENTS mà tên không phải chương trình thường của thứ đó (PROMO_THUONG).
+   ngày lễ = NGAY_LE (tháng-ngày dương lịch). lễ âm lịch (tết, giỗ tổ) hay ngày lẻ khác: thêm "yyyy-mm-dd" vào KHONG_VOUCHER. */
+const PROMO_THUONG=["LADIES NIGHT","PHỐ HÀNG NHẠC"],NGAY_LE=["12-24","12-25","12-31","01-01","04-30","05-01","09-02"],KHONG_VOUCHER=[];
+function promoOn(iso){
+  const p=WEEKLY_PROMOS[dowOfIso(iso)];if(!p||NGAY_LE.includes(iso.slice(5))||KHONG_VOUCHER.includes(iso))return null;
+  const e=EVENTS.find(x=>x.date===iso);return e&&!PROMO_THUONG.includes(e.name)?null:p;
+}
+const nextPromoIso=dow=>{let d=nextDowIso(dow);for(let k=0;k<60&&!promoOn(d);k++)d=addDaysIso(d,7);return d}; // thứ đó gần nhất còn áp dụng voucher
+function promoHTML(iso){
+  const p=promoOn(iso),dow=dowOfIso(iso);if(!p)return "";
   return `<div class="promo"><div class="promo-m"><p class="promo-t">${esc(p.tag)} · MỖI ${esc(DAY_FULL[dow])}</p><p class="promo-l">${esc(p.line)}</p></div>
     <div class="promo-r"><a class="promo-go" href="#voucher-${dow}">${esc(p.go)}</a>${p.poster?`<button type="button" class="promo-pst" data-pst="promo-${dow}">xem poster</button>`:""}</div></div>`;
 }
 const WD_FLY=["CN","THỨ 2","THỨ 3","THỨ 4","THỨ 5","THỨ 6","THỨ 7"];
-const eventOn=iso=>EVENTS.find(e=>e.date===iso);
+/* thứ 7 chưa có event (anh Minh 17/12): tên SPECIAL GIMMICK. poster theo tháng anh gửi, tháng chưa có ảnh thì để trống.
+   đêm thứ 7 nào ghi trong EVENTS thì theo EVENTS. */
+const SAT_DEFAULT={name:"SPECIAL GIMMICK",line:"mỗi thứ 7 một trò riêng, không tuần nào giống tuần nào."};
+const SAT_POSTERS={"2026-12":{poster:"events/special-gimmick-t12.webp",wide:true,pos:"55%"}};
+/* chủ nhật chưa có event (anh Minh 17/12): PHỐ HÀNG NHẠC, poster chủ nhật chung. */
+const SUN_DEFAULT={name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"};
+const nightDefault=iso=>{const d=dowOfIso(iso);return d===6?{date:iso,...SAT_DEFAULT,...(SAT_POSTERS[iso.slice(0,7)]||{})}:d===0?{date:iso,...SUN_DEFAULT}:undefined};
+const eventOn=iso=>EVENTS.find(e=>e.date===iso)||(iso?nightDefault(iso):undefined);
 /* event từ đêm đang nói tới trên tờ rơi trở đi (đêm đã qua thì ẩn) */
 const upcomingEvents=()=>{const from=nightInfo().iso;return EVENTS.filter(e=>e.date>=from).sort((a,b)=>a.date<b.date?-1:1)};
 const pad2=n=>String(n).padStart(2,"0");
@@ -1435,7 +1536,7 @@ function eventsLD(){
       startDate:`${e.date}T${pad2(OPEN_FROM)}:00:00+07:00`,
       endDate:`${nx.getUTCFullYear()}-${pad2(nx.getUTCMonth()+1)}-${pad2(nx.getUTCDate())}T${pad2(closeOf(e.date))}:00:00+07:00`,
       eventStatus:"https://schema.org/EventScheduled",eventAttendanceMode:"https://schema.org/OfflineEventAttendanceMode",
-      location:place,organizer:{"@type":"Organization",name:"BLK46",url:SITE_URL},url:SITE_URL};
+      location:place,organizer:{"@type":"Organization",name:"BLK46",url:SITE_URL},url:`${SITE_URL}dem/${e.date}/`}; // mỗi đêm có trang riêng, ghi lúc đưa web lên (tools/trang-dem.cjs)
     if(e.poster)o.image=[SITE_URL+e.poster];
     if(e.dj)o.performer={"@type":"Person",name:"DJ "+e.dj};
     return o});
@@ -1463,7 +1564,8 @@ function djOf(iso){
     S.db.doc("tonight/"+iso).get().then(d=>{
       const dj=d&&d.exists?String((d.data()||{}).dj||"").trim().slice(0,60):"";
       if(iso===nightInfo().iso)S.tonight={iso,dj};
-      if(dj!==S.djs[iso]){S.djs[iso]=dj;paintFly()}
+      if(dj!==S.djs[iso]){S.djs[iso]=dj;paintFly();
+        const c=!eventOn(iso)&&document.querySelector(`[data-night="${iso}"] .wk-t`);if(c)c.textContent=dj||DJ_FALLBACK}
     }).catch(()=>{});
   }
   return S.djs[iso];
@@ -1475,8 +1577,8 @@ function flyHead(n,iso=n.iso){
   const ev=eventOn(iso),dj=djOf(iso);
   return {ev,dj:ev?dj.replace(/^dj\s+/i,""):"",head:(ev&&ev.name)||dj||DJ_FALLBACK,pre:"BLK46 PRESENTS"+(iso===n.iso&&n.state!=="closed"?" · TỐI NAY":"")};
 }
-/* đêm đang hiện trên tờ rơi: đêm khách bấm ở dải tuần, không thì đêm đang nói tới */
-const flySel=n=>S.flyDate&&S.flyDate>n.iso&&eventOn(S.flyDate)?S.flyDate:n.iso;
+/* đêm đang hiện trên tờ rơi: đêm khách bấm ở dải tuần (đêm nào quán mở cũng được), không thì đêm đang nói tới */
+const flySel=n=>S.flyDate&&S.flyDate>n.iso&&closeOf(S.flyDate)!=null?S.flyDate:n.iso;
 /* bề rộng từng chữ Anton, tính bằng phần nghìn cỡ chữ (đo 10/11). dùng để tính cỡ chữ tên đêm sao cho vừa 2 dòng, không phải đo lại trên máy khách */
 const AW={A:485,B:479,C:474,D:493,E:412,F:399,G:485,H:499,I:227,J:466,K:472,L:397,M:746,N:498,O:486,P:472,Q:494,R:477,S:461,T:396,U:474,V:469,W:712,X:484,Y:446,Z:410,"1":331," ":234,"#":546,":":242,".":229,",":236,"&":520,"'":214,"-":311,"/":405,"+":355,"!":229};
 const flyW=t=>[...t.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/Đ/g,"D")].reduce((a,c)=>a+(AW[c]||500),0)/1000;
@@ -1493,7 +1595,7 @@ const WIDE=matchMedia("(min-width:1024px)"); // poster bên phải tờ rơi ch�
 const DONE_PIC=matchMedia("(min-width:768px) and (min-height:500px)"); // ảnh cạnh vé "GIỮ CHỖ.": máy tính, máy tính bảng
 const ddmm=iso=>iso.slice(8)+"."+iso.slice(5,7);
 function flyHTML(){
-  const n=nightInfo(),sel=flySel(n),isNow=sel===n.iso,t=tonightInfo(),h=flyHead(n,sel),dj=h.head,ev=h.ev,dw=dowOfIso(sel);
+  const n=nightInfo(),sel=flySel(n),isNow=sel===n.iso,t=tonightInfo(),h=flyHead(n,sel),dj=h.head,ev=h.ev,dw=dowOfIso(sel),ta=titleOf(ev);
   const pe=WIDE.matches&&ev&&ev.poster?ev:null,djCap=h.dj&&pe?`<p class="fly-cap">DJ ${esc(h.dj)}</p>`:"";
   const evLine=ev?`<p class="fly-ev">${esc(ev.line)}${ev.dj?`<span class="x">guest dj: ${esc(ev.dj.toLowerCase())}</span>`:""}${h.dj&&!pe?`<span class="x">dj: ${esc(h.dj.toLowerCase())}</span>`:""}${ev.dress?`<span class="x">dress code: ${esc(ev.dress)}</span>`:""}${ev.poster&&!WIDE.matches?` <button type="button" class="fly-more" data-pst="${ev.date}">xem poster</button>`:""}</p>`:"";
   let art="";
@@ -1502,21 +1604,29 @@ function flyHTML(){
     const tape=`<span class="tape l" aria-hidden="true"></span><span class="tape r" aria-hidden="true"></span>`;
     if(pe)art=`<div class="fly-art pst${pe.wide?" wide":""}"><button type="button" class="pic" data-pst="${pe.date}" aria-label="xem to poster ${esc(pe.name)}"><img src="${esc(pe.poster)}" alt="poster ${esc(pe.name)}, ${evDayText(pe)}"${pe.pos?` style="object-position:${esc(pe.pos)} 50%"`:""} onerror="this.closest('.fly-art').remove()"></button>${tape}${djCap}</div>`;
   }
-  return `<div class="fly-main">
+  return `<div class="fly-main">${inXmas(nightInfo().iso)&&inXmas(sel)?`
+      <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
       <p class="fly-pre" id="flyPre">${esc(h.pre)}</p>
-      <h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>
+      ${ta?`<h1 class="fly-dj art" id="flyDj"><img src="${esc(ta.src)}.webp"${ta.w>720?` srcset="${esc(ta.src)}-720.webp 720w, ${esc(ta.src)}.webp ${ta.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)"`:""} width="${ta.w}" height="${ta.h}" style="--ar:${(ta.w/ta.h).toFixed(3)}" alt="${esc(ta.alt||dj)}"></h1>`:`<h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>`}
+      ${inXmas(n.iso)?`<div class="xm-lane" aria-hidden="true"><div class="xm-sky"><span class="xm-sleigh" style="animation-delay:${(1-(performance.now()-(XM_T0??=performance.now()))/1000).toFixed(2)}s">${XM_SLEIGH}</span></div></div>`:""}
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
       ${!isNow||n.state==="tonight"?"":`<p class="fly-state" role="status">${esc(t.text)}</p>`}
-      ${evLine}
+      ${evLine}${MOMENTS[sel]?`<p class="fly-mo"><b>${isNow&&n.state!=="closed"?"TỐI NAY CÓ":"ĐÊM NÀY CÓ"}</b>${esc(MOMENTS[sel])}</p>`:""}
       <div class="fly-btns"><button type="button" class="btn-ink" data-go="book" data-ev="${sel}">${isNow&&n.state==="tonight"?"ĐẶT BÀN TỐI NAY":isNow?"ĐẶT BÀN":"GIỮ BÀN ĐÊM NÀY"}${ICO_ARW}</button><button type="button" class="btn-line" data-go="roster"${isNow?"":` data-ev="${sel}"`}>CHỌN PROMOTER</button><span class="fly-links"><a class="fly-call" href="${MENU_URL}" target="_blank" rel="noopener">xem menu</a><a class="fly-call tel" href="tel:${HOTLINE}">${ICO_TEL}<span>gọi ${HOTLINE_SHOW}</span></a></span></div>
-      ${promoHTML(dw)}
+      ${promoHTML(sel)}
     </div>${art}`;
 }
-/* dải các đêm trong tuần: event gom theo tuần (thứ 2 → chủ nhật), mỗi lần hiện một tuần */
+/* dải các đêm trong tuần (anh Minh 17/12): mọi đêm quán mở, kể cả đêm chưa có event (hiện HOUSE PARTY), quán nghỉ thì không có thẻ.
+   gom theo tuần (thứ 2 → chủ nhật), từ tuần này tới tuần có event cuối cùng, ít nhất 2 tuần. mỗi lần hiện một tuần */
 const isoWeek=iso=>addDaysIso(iso,-((dowOfIso(iso)+6)%7));
 function weeksOf(){
-  const m=new Map();upcomingEvents().forEach(e=>{const k=isoWeek(e.date);if(!m.has(k))m.set(k,[]);m.get(k).push(e)});
-  return [...m].map(([k,list])=>({k,list}));
+  const from=nightInfo().iso,up=upcomingEvents(),first=isoWeek(from),ws=[];
+  let last=addDaysIso(first,7);if(up.length&&isoWeek(up[up.length-1].date)>last)last=isoWeek(up[up.length-1].date);
+  for(let k=first;k<=last;k=addDaysIso(k,7)){
+    const list=[];for(let i=0;i<7;i++){const d=addDaysIso(k,i);if(d>=from&&closeOf(d)!=null)list.push({date:d,ev:eventOn(d)})}
+    if(list.length)ws.push({k,list});
+  }
+  return ws;
 }
 function weekLabel(w,n){
   const a=w.list[0].date,b=w.list[w.list.length-1].date;
@@ -1528,10 +1638,11 @@ function nightsHTML(){
   const n=nightInfo(),sel=flySel(n);
   let k=ws.findIndex(w=>w.k===S.flyWeek);if(k<0)k=ws.findIndex(w=>w.k===isoWeek(sel));if(k<0)k=0;S.flyWeek=ws[k].k;
   const list=ws[k].list,mp=MONTH_POSTERS[list[0].date.slice(0,7)];
-  const tab=e=>{const dw=dowOfIso(e.date),p=WEEKLY_PROMOS[dw],x=[hoursOf(e.date)];if(p)x.push(p.tag.toLowerCase());if(e.poster)x.push("có poster");
-    return `<button type="button" class="wk-n" data-night="${e.date}" aria-pressed="${e.date===sel}"><span class="wk-d"><b>${ddmm(e.date)}</b><span>${DAY_FULL[dw]}${e.date===n.iso&&n.state!=="closed"?" · TỐI NAY":""}</span></span><span class="wk-t">${esc(e.name)}</span><span class="wk-x">${esc(x.join(" · "))}</span></button>`};
+  /* đêm không có event: tên DJ nếu đã đọc sẵn (không đọc thêm firestore cho từng thẻ), không thì HOUSE PARTY */
+  const tab=({date:d,ev:e})=>{const dw=dowOfIso(d),p=promoOn(d),x=[hoursOf(d)];if(p)x.push(p.tag.toLowerCase());if(e&&e.poster)x.push("có poster");
+    return `<button type="button" class="wk-n" data-night="${d}" aria-pressed="${d===sel}"><span class="wk-d"><b>${ddmm(d)}</b><span>${DAY_FULL[dw]}${d===n.iso&&n.state!=="closed"?" · TỐI NAY":""}</span></span><span class="wk-t">${esc(e?e.name:S.djs[d]||DJ_FALLBACK)}</span><span class="wk-x">${esc(x.join(" · "))}</span></button>`};
   return `<section class="wk" id="events" aria-label="các đêm sắp tới">
-    <div class="wk-row" role="group" aria-label="chọn đêm" style="--n:${Math.max(4,list.length)}">${list.map(tab).join("")}</div>
+    <div class="wk-row${list.length>4?" c":""}" role="group" aria-label="chọn đêm" style="--n:${Math.max(4,list.length)}">${list.map(tab).join("")}</div>
     <div class="wk-foot">${ws.length>1?`<div class="wk-weeks" role="group" aria-label="chọn tuần">${ws.map(w=>`<button type="button" class="sq" data-week="${w.k}" aria-pressed="${w.k===ws[k].k}">${esc(weekLabel(w,n))}</button>`).join("")}</div>`:""}
       <p class="wk-hint"><span>bấm vào một đêm để xem và giữ bàn đêm đó. </span>${mp?`<button type="button" class="wk-mp" data-pst="month">xem poster lịch tháng ${+list[0].date.slice(5,7)}</button>`:""}</p></div>
   </section>`;
@@ -1611,7 +1722,7 @@ const evDayText=e=>`${WD_FLY[dowOfIso(e.date)]} ${e.date.slice(8)}.${e.date.slic
 /* xem poster to: data-pst = ngày của đêm, hoặc "month" cho poster lịch tháng */
 function openPoster(key){
   if(/^promo-\d$/.test(key))return openPromoPoster(+key.slice(6));
-  const up=upcomingEvents(),e=key==="month"?null:EVENTS.find(x=>x.date===key&&x.poster);
+  const up=upcomingEvents(),e=key==="month"?null:[eventOn(key)].find(x=>x&&x.poster);
   if(key!=="month"&&!e)return;
   const src=e?e.poster:up.length&&MONTH_POSTERS[up[0].date.slice(0,7)];if(!src)return;
   let d=document.getElementById("pdlg");
@@ -2062,7 +2173,7 @@ function renderJoin(){
 
 function renderVoucher(dow){
   const p=WEEKLY_PROMOS[dow];
-  if(!S.vc||S.vc.dow!==dow)S.vc={dow,name:"",phone:"",dateText:isoToDM(nextDowIso(dow)),time:"",mode:"",size:"",err:"",busy:false,done:false};
+  if(!S.vc||S.vc.dow!==dow)S.vc={dow,name:"",phone:"",dateText:isoToDM(nextPromoIso(dow)),time:"",mode:"",size:"",err:"",busy:false,done:false};
   const V=S.vc,lady=dow===4,before=p.before.replace(":","H");
   if(V.done){const iso=dmToIso(V.dateText);
     app.innerHTML=`<section class="done"><div class="eyebrow">đã ghi voucher ${esc(p.tag.toLowerCase())}</div><h1 class="display done-hold">${esc(p.tag)}<span class="y">.</span></h1>
@@ -2079,7 +2190,7 @@ function renderVoucher(dow){
       <div class="fields vf">
         <label class="f">tên bạn *<input id="v_name" required maxlength="40" autocomplete="name" placeholder="vd Linh" value="${esc(V.name)}"></label>
         <label class="f">số điện thoại *<input id="v_phone" required inputmode="tel" maxlength="12" autocomplete="tel" placeholder="vd 09xx xxx xxx" value="${esc(V.phone)}"></label>
-        <label class="f">ngày tới (${esc(DAY_FULL[dow].toLowerCase())}) *<input id="v_date" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="vd ${esc(isoToDM(nextDowIso(dow)))}" data-date required value="${esc(V.dateText)}"><small class="dhint">${esc(dateHint(V.dateText))}</small></label>
+        <label class="f">ngày tới (${esc(DAY_FULL[dow].toLowerCase())}) *<input id="v_date" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="vd ${esc(isoToDM(nextPromoIso(dow)))}" data-date required value="${esc(V.dateText)}"><small class="dhint">${esc(dateHint(V.dateText))}</small></label>
         <label class="f">giờ dự kiến tới<input id="v_time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="vd 22:00" data-time value="${esc(V.time)}"></label>
         ${lady?`<div class="f wide"><span>bạn đi *</span>${chips("vmode",[["solo","một mình"],["group","theo nhóm"]],V.mode,"đi một mình hay theo nhóm")}</div>
         ${V.mode==="group"?`<div class="f wide"><span>nhóm mấy chị em</span>${chips("vsize",sizes.map(x=>[x,x]),V.size,"số chị em trong nhóm")}</div>`:""}`
@@ -2102,9 +2213,10 @@ function renderVoucher(dow){
     const phone=V.phone.replace(/\D/g,""),date=dmToIso(V.dateText),fail=m=>{V.err=m;render()};
     if(!V.name)return fail("điền tên bạn.");
     if(phone.length<9||phone.length>11)return fail("số điện thoại chưa đúng.");
-    if(!date)return fail("ngày chưa đúng, gõ kiểu "+isoToDM(nextDowIso(dow))+".");
+    if(!date)return fail("ngày chưa đúng, gõ kiểu "+isoToDM(nextPromoIso(dow))+".");
     if(date<nightInfo().iso)return fail("ngày này đã qua rồi.");
-    if(dowOfIso(date)!==dow)return fail(`voucher ${p.tag.toLowerCase()} chỉ dùng tối ${DAY_FULL[dow].toLowerCase()}. ${DAY_FULL[dow].toLowerCase()} gần nhất là ${isoToDM(nextDowIso(dow))}.`);
+    if(dowOfIso(date)!==dow)return fail(`voucher ${p.tag.toLowerCase()} chỉ dùng tối ${DAY_FULL[dow].toLowerCase()}. ${DAY_FULL[dow].toLowerCase()} gần nhất là ${isoToDM(nextPromoIso(dow))}.`);
+    if(!promoOn(date))return fail(`tối ${isoToDM(date)} có event đặc biệt hoặc là ngày lễ, không áp dụng voucher. ${DAY_FULL[dow].toLowerCase()} gần nhất có voucher là ${isoToDM(nextPromoIso(dow))}.`);
     if(V.time&&!okTime(V.time))return fail("giờ chưa đúng, gõ kiểu 22:00, hoặc để trống.");
     if(lady&&!V.mode)return fail("chọn đi một mình hay theo nhóm.");
     if(!lady&&!V.size)return fail("chọn số người.");
@@ -2236,12 +2348,14 @@ const val=id=>{const el=document.getElementById(id);return el?el.value.trim():""
 /* tên khách: viết hoa chữ đầu mỗi tiếng (nguyễn nam -> Nguyễn Nam), phần còn lại giữ như khách gõ */
 const guestLabel=b=>((b.salutation?b.salutation+" ":"")+capName(b.guestName||"")).trim();
 const capName=v=>String(v||"").trim().replace(/\s+/g," ").split(" ").map(w=>w?w.charAt(0).toLocaleUpperCase("vi")+w.slice(1):w).join(" ");
-/* sơ đồ chọn bàn cho khách: ảnh brand/so-do-ban.jpg (ảnh anh Minh gửi), vùng bấm theo toạ độ trên ảnh gốc 2000×870.
-   [bàn, tâm x, tâm y, rộng, cao, tròn] */
-const TABLE_SPOTS=[["V1",697,107,172,80],["V2",907,105,172,80],["V3",1133,105,172,80],["V4",1347,105,172,80],["V5",1573,107,172,80],["V6",1807,110,172,80],
-  ["C1",958,328,116,116,1],["C2",1145,328,116,116,1],["C3",1295,322,116,116,1],["C4",1485,328,116,116,1],["C5",1670,328,116,116,1],
-  ["C6",1668,526,116,116,1],["C7",1527,526,116,116,1],["C8",1125,526,116,116,1],["C9",968,526,116,116,1],["C10",514,556,116,116,1],
-  ["D1",1082,677,116,126],["D2",1462,677,116,126],["SV1",690,762,176,86],["SV2",852,725,78,186],["SV3",1688,766,176,86],["SV4",1860,695,78,186]];
+/* sơ đồ chọn bàn cho khách: ảnh 3D brand/so-do-ban-3d.webp (anh Minh gửi 17/12/2026, 26 bàn), vùng bấm theo toạ độ trên ảnh 2000×1095.
+   [bàn, tâm x, tâm y, rộng, cao, tròn]. V: cả sofa lẫn bàn. C: mặt bàn tròn. SV: sofa và bàn cạnh. */
+const MAP_W=2000,MAP_H=1095;
+const TABLE_SPOTS=[["V1",740,292,180,152],["V2",956,292,180,152],["V3",1155,292,180,152],["V4",1350,292,180,152],["V5",1546,292,180,152],["V6",1732,292,180,152],
+  ["C1",1008,430,92,68,1],["C2",1168,430,92,68,1],["C3",1325,402,92,68,1],["C4",1497,432,92,68,1],["C5",1667,432,92,68,1],
+  ["C6",1681,608,92,68,1],["C7",1515,608,92,68,1],["C8",1162,608,92,68,1],["C9",1010,608,92,68,1],
+  ["C10",516,818,92,68,1],["C11",411,745,92,68,1],["C12",516,651,92,68,1],["C13",520,450,92,68,1],["C14",521,320,92,68,1],
+  ["D1",1169,841,66,80],["D2",1474,841,66,80],["SV1",732,888,195,133],["SV2",925,856,140,198],["SV3",1690,888,200,133],["SV4",1851,820,113,200]];
 /* nhóm bàn để nới vùng bấm (CSS .tspot.k-*): V hàng trên, C tròn, D cạnh DJ, SV ngang (1, 3) và dọc (2, 4) */
 const spotKind=t=>/^V/.test(t)?"v":/^C/.test(t)?"c":/^D/.test(t)?"d":/^SV[13]$/.test(t)?"sh":"sv";
 const holdKey=(date,table)=>date+"_"+String(table).toUpperCase();
@@ -2290,8 +2404,8 @@ function watchHoldsFor(date,B){
 }
 function tableMap(sel){
   const pct=(v,t)=>(v/t*100).toFixed(2)+"%";
-  return `<div class="tmap-wrap"><div class="tmap"><img src="brand/so-do-ban.jpg" alt="sơ đồ bàn BLK46" width="1600" height="696">
-    ${TABLE_SPOTS.map(([t,x,y,w,h,round])=>`<button type="button" class="tspot${round?" round":""} k-${spotKind(t)}${t===sel?" sel":""}" data-t="${t}" aria-label="bàn ${t}" aria-pressed="${t===sel}" style="left:${pct(x-w/2,2000)};top:${pct(y-h/2,870)};width:${pct(w,2000)};height:${pct(h,870)}"></button>`).join("")}
+  return `<div class="tmap-wrap"><div class="tmap"><img src="brand/so-do-ban-3d.webp" srcset="brand/so-do-ban-3d-1200.webp 1200w, brand/so-do-ban-3d.webp 2000w" sizes="(max-width:699px) 720px, 580px" alt="sơ đồ bàn BLK46: 26 bàn, khu SV, V, C và D" width="2000" height="1095">
+    ${TABLE_SPOTS.map(([t,x,y,w,h,round])=>`<button type="button" class="tspot${round?" round":""} k-${spotKind(t)}${t===sel?" sel":""}" data-t="${t}" aria-label="bàn ${t}" aria-pressed="${t===sel}" style="left:${pct(x-w/2,MAP_W)};top:${pct(y-h/2,MAP_H)};width:${pct(w,MAP_W)};height:${pct(h,MAP_H)}"></button>`).join("")}
   </div></div>
   <div class="tmap-legend"><span><i class="lg free"></i>bàn trống</span><span><i class="lg taken"></i>đã có khách đặt ngày này</span><span><i class="lg sel"></i>bàn bạn chọn</span><span class="tmap-swipe">vuốt ngang để xem cả sơ đồ</span></div>
   <div class="tpick" id="tpick"></div>`;
@@ -2343,8 +2457,8 @@ async function syncHold(id,prev,next){
 }
 /* bàn khách không cần promoter: không có lượt đánh giá để biết khách về, nên chỉ tính là đang có khách trong đêm đó (trước 8h sáng vẫn là đêm hôm trước) */
 const busyTables=exceptId=>{const nt=isoOfVN(Date.now()-8*3600e3);return new Set(S.bookings.filter(b=>b.status==="seated"&&b.id!==exceptId&&b.table&&(b.noIdol?b.date===nt:!(b.code&&(b.idolIds||[]).length&&(b.idolIds||[]).every(id=>ratedSet(b).has(id))))).map(b=>String(b.table).toUpperCase()))};
-// Sơ đồ bàn BLK46 (theo ảnh sơ đồ anh Minh gửi 05/11/2026): V hàng trên, C giữa, D hai bên DJ, SV.
-const DEFAULT_TABLES=["V1","V2","V3","V4","V5","V6","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","D1","D2","SV1","SV2","SV3","SV4"];
+// Sơ đồ bàn BLK46 (sơ đồ 3D anh Minh gửi 17/12/2026, 26 bàn): V vip sofa hàng trên, C bàn đứng (C11–C14 mới, cạnh quầy bar), D hai bên DJ, SV super vip.
+const DEFAULT_TABLES=["V1","V2","V3","V4","V5","V6","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","D1","D2","SV1","SV2","SV3","SV4"];
 const TABLE_ZONES=[["SV","khu SV"],["V","khu V"],["C","khu C"],["D","khu D"]];
 const tableZone=t=>{const z=TABLE_ZONES.find(([p])=>new RegExp("^"+p+"\\d").test(t));return z?z[1]:"khác"};
 function tableSelect(id,cur,exceptId,optional,date){

@@ -2,7 +2,7 @@ name: Kiểm bước xoá ghi chú trước khi đưa web lên
 # Chạy đúng lệnh mà bước đưa web lên sẽ chạy, để lỗi hiện ngay ở PR thay vì lúc merge.
 on:
   pull_request:
-    paths: ["public/**", "tools/xoa-ghi-chu.py", "tools/kiem-xls.cjs", ".github/workflows/pages.yml", ".github/workflows/hosting.yml", "firebase.json"]
+    paths: ["public/**", "tools/xoa-ghi-chu.py", "tools/kiem-xls.cjs", "tools/ghi-san-lich.cjs", "tools/trang-dem.cjs", ".github/workflows/pages.yml", ".github/workflows/hosting.yml", "firebase.json"]
 permissions:
   contents: read
 jobs:
@@ -20,3 +20,7 @@ jobs:
           cp -r tools "$RUNNER_TEMP/k/tools"
           cp -r _site "$RUNNER_TEMP/k/public"
           node "$RUNNER_TEMP/k/tools/kiem-xls.cjs"
+      # bước ghi sẵn lịch của hosting.yml: ở đây chạy chế độ nghiêm, lỗi là báo đỏ ngay ở PR
+      - run: node tools/ghi-san-lich.cjs _site/index.html --strict
+      # bước ghi trang riêng từng đêm của hosting.yml, chế độ nghiêm
+      - run: node tools/trang-dem.cjs _site --strict
