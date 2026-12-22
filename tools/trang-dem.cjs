@@ -136,7 +136,7 @@ function trangMot(L, ev, now, sapToi, token) {
   const pst = ev.poster || "", w = ev._w || 0, h = ev._h || 0;
   const moTa = [ev.line || "", dj ? `guest dj ${dj.toLowerCase()}.` : "", `mở cửa ${gio}, tầng 1, 46 mã mây, hà nội.`].filter(Boolean).join(" ");
   const anh = pst ? { src: L.SITE_URL + (ev._og || pst), w: ev._ogW || w, h: ev._ogH || h, alt: `poster ${ev.name}, ${thuDu} ${ngay} ở BLK46` }
-    : { src: `${L.SITE_URL}brand/share.jpg`, w: 1200, h: 630, alt: "BLK46, tầng 1, 46 mã mây, hà nội" };
+    : { src: `${L.SITE_URL}brand/share-2.jpg`, w: 1200, h: 630, alt: "BLK46, tầng 1, 46 mã mây, hà nội" };
   const ld = ev._ld ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...ev._ld }).replace(/</g, "\\u003c")}</script>` : "";
   const tieuDe = ta
     ? `<h1 class="art"><span class="sr">${esc(ev.name)}</span><img src="/${esc(ta.src)}.webp"${ta.w > 720 ? ` srcset="/${esc(ta.src)}-720.webp 720w, /${esc(ta.src)}.webp ${ta.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)"` : ""} width="${ta.w}" height="${ta.h}" style="--ar:${(ta.w / ta.h).toFixed(3)}" alt=""></h1>`
