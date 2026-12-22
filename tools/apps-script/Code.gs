@@ -315,7 +315,12 @@ const dmy_ = (iso) => iso.slice(8) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 
  *   ZNS_TEMPLATE_ID  ID mẫu "xác nhận đặt bàn" sau khi Zalo duyệt
  *   ZNS_CHI_GUI      chạy thử: chỉ gửi cho các số này (cách nhau dấu phẩy), số khác bỏ qua
  *   ZNS_BAT          = co  → gửi cho mọi khách. Chưa có dòng này thì chỉ gửi cho số trong ZNS_CHI_GUI
- * Script tự ghi thêm: ZALO_ACCESS, ZALO_ACCESS_HET (token dùng tạm, 25 giờ) và ZNS_<mã đặt bàn> (đã gửi chưa).
+ * Script tự ghi thêm: ZALO_ACCESS, ZALO_ACCESS_HET (token dùng tạm, 25 giờ), ZNS_<mã đặt bàn> (đã gửi chưa)
+ * và QUET_ZALO_NGAY (ngày đã quét bù).
+ *
+ * Quét bù (thêm 22/12/2026): Zalo chỉ cho gửi khi đêm đặt còn trong 7 ngày, nên đơn xác nhận sớm hơn
+ * (ví dụ đơn 31/12 xác nhận ngày 22/12) không gửi được lúc xác nhận. Mỗi ngày một lần, sau 10h sáng,
+ * script quét thêm mọi đơn đã xác nhận của 7 ngày tới và gửi đơn nào chưa có tin. Đơn đã gửi thì không gửi lại.
  *
  * Cách bật: thuZaloMot() gửi 1 tin mẫu tới số đầu tiên trong ZNS_CHI_GUI → nhận được thì chạy caiDatZalo()
  * (lịch 5 phút/lần). Tắt hẳn: chạy tatZalo().
@@ -327,6 +332,7 @@ const ZNS = {
   maxDaysAhead: 7,        // Zalo chỉ cho gửi trong 7 ngày quanh ngày giao dịch
   maxTries: 3,            // gửi lỗi thì thử lại tối đa 3 lượt rồi thôi
   keepDays: 10,           // xoá dấu "đã gửi" cũ hơn 10 ngày cho gọn Script Properties
+  sweepHour: 10,          // quét bù mỗi ngày một lần, lượt đầu tiên sau giờ này (giờ Hà Nội)
 };
 
 /** Lịch 5 phút/lần: tìm đặt bàn vừa được xác nhận và nhắn Zalo. */
@@ -341,6 +347,14 @@ function guiZaloXacNhan() {
     const token = dangNhapNhanh_();
     const list = layKhoang_(token, "bookings", "updatedAt",
       { integerValue: String(now - ZNS.lookbackMin * 60e3) }, { integerValue: String(now + 60e3) });
+    // quét bù mỗi ngày một lần: đơn của 7 ngày tới, kể cả đơn xác nhận từ trước khi đêm đó vào khung 7 ngày
+    const quet = p.getProperty("QUET_ZALO_NGAY") !== today && Number(Utilities.formatDate(new Date(now), CFG.tz, "H")) >= ZNS.sweepHour;
+    if (quet) {
+      const seen = {};
+      list.forEach((b) => { seen[b.id] = 1; });
+      layKhoang_(token, "bookings", "date", { stringValue: today }, { stringValue: isoAdd_(last, 1) })
+        .forEach((b) => { if (!seen[b.id]) list.push(b); });
+    }
     let gui = 0, loi = 0, bo = 0;
     list.forEach((b) => {
       if (b.status !== "confirmed" || !b.date || b.date < today || b.date > last) return;
@@ -356,6 +370,7 @@ function guiZaloXacNhan() {
       console.log((r.ok ? "đã gửi Zalo " : "chưa gửi được Zalo ") + b.id + " · " + an_(phone) + (r.ok ? "" : " · " + r.err));
     });
     if (gui || loi || bo) console.log("Zalo: " + gui + " gửi được · " + loi + " lỗi · " + bo + " số sai");
+    if (quet) { p.setProperty("QUET_ZALO_NGAY", today); console.log("đã quét bù đơn 7 ngày tới (" + today + ")"); }
     donDauCu_(p, now);
   } finally { lock.releaseLock(); }
 }
