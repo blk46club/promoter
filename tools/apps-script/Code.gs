@@ -326,6 +326,8 @@ const dmy_ = (iso) => iso.slice(8) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 
  * nhắn sau khi quán nhận cọc (quản lý bấm "đã nhận cọc", hoặc bàn có số tiền trong sheet cọc). Giờ giữ bàn
  * trong tin là 22:30 theo quy định cọc, không phải mốc 8h sáng mà web dùng để khoá sơ đồ bàn.
  * Đơn nào chưa gửi được thì nhật ký ghi mã đơn và lý do.
+ * kiemZaloCoc()   chạy tay, chỉ đọc: từng đơn đã cọc đã được nhắn chưa, chưa thì vì sao. Không gửi gì.
+ * guiLaiTinCoc()  chạy tay, GỬI TIN THẬT: nhắn lại khách đã cọc từng nhận tin của bản cũ (ghi giữ bàn đến 08:00).
  *
  * Cách bật: thuZaloMot() gửi 1 tin mẫu tới số đầu tiên trong ZNS_CHI_GUI → nhận được thì chạy caiDatZalo()
  * (lịch 5 phút/lần). Tắt hẳn: chạy tatZalo().
@@ -362,23 +364,21 @@ function guiZaloXacNhan() {
       layKhoang_(token, "bookings", "date", { stringValue: today }, { stringValue: isoAdd_(last, 1) })
         .forEach((b) => { if (!seen[b.id]) list.push(b); });
     }
-    let gui = 0, loi = 0, bo = 0;
+    let gui = 0, loi = 0;
     const cho = [];                                        // đơn chưa gửi kèm lý do, để tra nhật ký khi khách hỏi
     list.forEach((b) => {
       if ((b.status !== "confirmed" && b.status !== "requested") || !b.date || b.date < today) return;
-      const key = "ZNS_" + b.id, st = JSON.parse(p.getProperty(key) || "{}");
+      const phone = phone84_(b.phone), key = "ZNS_" + b.id, st = dauGui_(p, b, phone);
       if (st.ok || (st.n || 0) >= ZNS.maxTries) return;
       const lyDo = lyDoCho_(b, now, last);
       if (lyDo) { cho.push(maDat_(b) + " " + lyDo); return; }
-      const phone = phone84_(b.phone);
-      if (!phone) { p.setProperty(key, JSON.stringify({ at: now, n: ZNS.maxTries, err: "số điện thoại không hợp lệ" })); bo++; return; }
       if (!cfg.all && !cfg.only.includes(phone)) { cho.push(maDat_(b) + " đang chạy thử, ZNS_BAT chưa phải là co"); return; }   // không đánh dấu
-      const r = guiMau_(p, cfg, phone, duLieuMau_(b), b.id);
-      p.setProperty(key, JSON.stringify(r.ok ? { at: now, ok: 1 } : { at: now, n: (st.n || 0) + 1, err: r.err }));
+      const mau = duLieuMau_(b), r = guiMau_(p, cfg, phone, mau, b.id), so = phone.slice(-3);
+      p.setProperty(key, JSON.stringify(r.ok ? { at: now, ok: 1, so, giu: mau.giu_den } : { at: now, so, n: (st.n || 0) + 1, err: r.err }));
       r.ok ? gui++ : loi++;
       console.log((r.ok ? "đã gửi Zalo " : "chưa gửi được Zalo ") + b.id + " · " + an_(phone) + (r.ok ? "" : " · " + r.err));
     });
-    if (gui || loi || bo) console.log("Zalo: " + gui + " gửi được · " + loi + " lỗi · " + bo + " số sai");
+    if (gui || loi) console.log("Zalo: " + gui + " gửi được · " + loi + " lỗi");
     if (cho.length) console.log("chưa gửi: " + cho.join(" · "));
     if (quet) { p.setProperty("QUET_ZALO_NGAY", today); console.log("đã quét bù đơn 7 ngày tới (" + today + ")"); }
     donDauCu_(p, now);
@@ -395,7 +395,70 @@ function lyDoCho_(b, now, last) {
   }
   if (!arrivalMs_(b)) return "thiếu giờ đến";
   if (arrivalMs_(b) <= now) return "giờ đến đã qua";      // gồm khách vãng lai quản lý tạo lúc xếp bàn
+  if (!phone84_(b.phone)) return "thiếu hoặc sai số điện thoại";
   return "";
+}
+
+/* dấu đã gửi của một đơn. đổi số điện thoại (sửa số sai, hoặc bàn trong sheet cọc đổi khách) thì tính là chưa gửi.
+   chỉ nhớ 3 số cuối. dấu "số không hợp lệ" của bản trước 23/12 bỏ qua, để thêm số vào sau vẫn gửi được */
+function dauGui_(p, b, phone) {
+  const st = JSON.parse(p.getProperty("ZNS_" + b.id) || "{}");
+  if (st.so && phone && st.so !== phone.slice(-3)) return {};
+  return st.err === "số điện thoại không hợp lệ" ? {} : st;
+}
+
+/* đơn của các đêm từ hôm nay tới 15 ngày sau, đang chờ hoặc đã xác nhận, xếp theo đêm rồi theo bàn */
+function donSapToi_(today) {
+  return layKhoang_(dangNhapNhanh_(), "bookings", "date", { stringValue: today }, { stringValue: isoAdd_(today, 16) })
+    .filter((b) => b.status === "confirmed" || b.status === "requested")
+    .sort((a, b) => (a.date + String(a.table || "")).localeCompare(b.date + String(b.table || "")));
+}
+
+/** Chạy tay, CHỈ ĐỌC: từng đơn đã cọc đã được nhắn Zalo chưa, chưa thì vì sao. Không in tên, số khách đã che. */
+function kiemZaloCoc() {
+  const p = PropertiesService.getScriptProperties(), cfg = znsCfg_(p);
+  if (!cfg) { console.log("chưa đủ Script Properties của Zalo, script không gửi gì"); return; }
+  const now = Date.now(), today = todayVN_(), last = isoAdd_(today, ZNS.maxDaysAhead), list = donSapToi_(today);
+  const daQuet = p.getProperty("QUET_ZALO_NGAY") === today, luc = (ms) => Utilities.formatDate(new Date(ms), CFG.tz, "HH:mm dd/MM");
+  let gui = 0, cu = 0, chua = 0;
+  const coc = list.filter((b) => b.deposit);
+  coc.forEach((b) => {
+    const phone = phone84_(b.phone), st = dauGui_(p, b, phone), lyDo = lyDoCho_(b, now, last);
+    let kq;
+    if (st.ok) { gui++; kq = "ĐÃ GỬI " + luc(st.at); if (!st.giu) { cu++; kq += " (bản cũ, có thể ghi giữ đến 08:00)"; } }
+    else {
+      chua++;
+      kq = "CHƯA GỬI: " + ((st.n || 0) >= ZNS.maxTries ? "Zalo từ chối, " + st.err : lyDo ? lyDo :
+        !cfg.all && !cfg.only.includes(phone) ? "đang chạy thử, ZNS_BAT chưa phải là co" :
+          !daQuet || Number(b.updatedAt) > now - ZNS.lookbackMin * 60e3 ? "lượt chạy tới sẽ gửi" : "sẽ gửi sau " + ZNS.sweepHour + "h sáng mai");
+      if (st.n && st.n < ZNS.maxTries) kq += " (lần trước Zalo báo " + st.err + ")";
+    }
+    console.log(b.date.slice(8) + "/" + b.date.slice(5, 7) + " · bàn " + (b.table || "?") + " · mã " + maDat_(b) + " · " + (phone ? an_(phone) : "không có số") + " · " + kq);
+  });
+  console.log("TỔNG: " + coc.length + " đơn đã cọc · " + gui + " đã gửi (" + cu + " tin bản cũ) · " + chua + " chưa gửi");
+  console.log("đêm có cọc mà chưa nhận cọc: " + list.filter((b) => ZNS.demCoc.includes(b.date) && !b.deposit).length + " đơn, script không nhắn");
+  console.log("quét bù hôm nay: " + (daQuet ? "đã chạy" : "chưa chạy"));
+}
+
+/** Chạy tay, GỬI TIN THẬT: nhắn lại khách đã cọc từng nhận tin của bản cũ, lần này giờ giữ bàn đúng. Mỗi đơn chỉ nhắn lại 1 lần. */
+function guiLaiTinCoc() {
+  const p = PropertiesService.getScriptProperties(), cfg = znsCfg_(p);
+  if (!cfg) throw new Error("chưa đủ Script Properties của Zalo");
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error("lượt khác đang chạy, chờ 1 phút rồi bấm lại");
+  try {
+    const now = Date.now(), today = todayVN_(), last = isoAdd_(today, ZNS.maxDaysAhead);
+    let gui = 0, loi = 0;
+    donSapToi_(today).forEach((b) => {
+      const phone = phone84_(b.phone), st = dauGui_(p, b, phone);
+      if (!b.deposit || !st.ok || st.giu || lyDoCho_(b, now, last) || (!cfg.all && !cfg.only.includes(phone))) return;
+      const mau = duLieuMau_(b), r = guiMau_(p, cfg, phone, mau, b.id + "x2");
+      if (r.ok) p.setProperty("ZNS_" + b.id, JSON.stringify({ at: now, ok: 1, so: phone.slice(-3), giu: mau.giu_den }));
+      r.ok ? gui++ : loi++;
+      console.log((r.ok ? "đã nhắn lại " : "chưa nhắn lại được ") + maDat_(b) + " · " + an_(phone) + (r.ok ? "" : " · " + r.err));
+    });
+    console.log("nhắn lại: " + gui + " gửi được · " + loi + " lỗi");
+  } finally { lock.releaseLock(); }
 }
 
 /** Chạy tay sau khi Zalo duyệt mẫu: gửi 1 tin mẫu (dữ liệu giả) tới số đầu tiên trong ZNS_CHI_GUI. */
