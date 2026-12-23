@@ -2277,6 +2277,7 @@ function renderVoucher(dow){
     if(dowOfIso(date)!==dow)return fail(`voucher ${p.tag.toLowerCase()} chỉ dùng tối ${DAY_FULL[dow].toLowerCase()}. ${DAY_FULL[dow].toLowerCase()} gần nhất là ${isoToDM(nextPromoIso(dow))}.`);
     if(!promoOn(date))return fail(`tối ${isoToDM(date)} có event đặc biệt hoặc là ngày lễ, không áp dụng voucher. ${DAY_FULL[dow].toLowerCase()} gần nhất có voucher là ${isoToDM(nextPromoIso(dow))}.`);
     if(V.time&&!okTime(V.time))return fail("giờ chưa đúng, gõ kiểu 22:00, hoặc để trống.");
+    {const he=V.time&&hoursErr(date,V.time);if(he)return fail(he)}
     if(lady&&!V.mode)return fail("chọn đi một mình hay theo nhóm.");
     if(!lady&&!V.size)return fail("chọn số người.");
     const guests=lady?(V.mode==="solo"?"1":V.size.replace("+","")):V.size.replace("+","");
@@ -2403,7 +2404,7 @@ function renderBook(idolId){
   const bd=document.getElementById("b_date");bd.addEventListener("input",()=>setTimeout(()=>{B.dateText=bd.value;watchHoldsFor(dmToIso(bd.value),B);paintLoad();tkPaint()},0));
   paintLoad();tkPaint();
   /* nút chọn nhanh giờ đến (anh Minh 10/11): bấm là điền ô giờ, vẫn gõ được giờ khác. giờ đã qua của hôm nay thì mờ đi */
-  const tqPaint=()=>{const d=dmToIso(B.dateText),now=Date.now();app.querySelectorAll(".tqb").forEach(x=>{x.setAttribute("aria-pressed",String(B.time===x.dataset.tq));x.disabled=!!d&&arrivalPast(d,x.dataset.tq,now)})};
+  const tqPaint=()=>{const d=dmToIso(B.dateText),now=Date.now();app.querySelectorAll(".tqb").forEach(x=>{x.setAttribute("aria-pressed",String(B.time===x.dataset.tq));x.disabled=!!d&&(arrivalPast(d,x.dataset.tq,now)||!!hoursErr(d,x.dataset.tq))})};
   const bt=document.getElementById("b_time");bt.addEventListener("input",()=>setTimeout(()=>{B.time=bt.value;paintMap(B);tqPaint()},0)); // chờ ô giờ tự định dạng HH:MM xong
   app.querySelectorAll(".tqb").forEach(x=>x.onclick=ev=>{ev.preventDefault();B.time=bt.value=x.dataset.tq;paintMap(B);tqPaint()});
   bd.addEventListener("input",()=>setTimeout(tqPaint,0));tqPaint();
@@ -2417,6 +2418,7 @@ function renderBook(idolId){
     if(date<todayStr()){B.err="ngày này đã qua rồi.";fx("e_ngay");return render()}
     if(!anyone&&loadFull(date,idolId)){B.err=`${i.stageName} đã đủ ${LOAD_MAX} khách đặt trước ngày này, chọn ngày khác nhé.`;fx("e_full");return render()}
     if(!okTime(B.time)){B.err="giờ đến chưa đúng, gõ kiểu 22:30.";fx("e_gio");return render()}
+    {const he=hoursErr(date,B.time);if(he){B.err=he;fx("e_gio");return render()}}
     if(arrivalPast(date,B.time,Date.now())){B.err=ARRIVAL_PAST_MSG;fx("e_gio");return render()}
     if(phone.length<9||phone.length>11){B.err="số điện thoại chưa đúng.";fx("e_sdt");return render()}
     const table=B.table&&TABLE_SPOTS.some(x=>x[0]===B.table)?B.table:"";
@@ -2482,6 +2484,17 @@ function arrivalMs(date,time){
 /* đặt cho hôm nay mà giờ đến đã qua (anh Minh 06/11): báo không hợp lệ, không cho gửi */
 const ARRIVAL_PAST_MSG="giờ đến không hợp lệ do giờ đến đang sớm hơn thời gian đặt bàn.";
 const arrivalPast=(date,time,now)=>{const a=arrivalMs(date,time);return !!a&&a<=now};
+/* giờ đến phải nằm trong giờ mở cửa (anh Minh 23/12/2026): từ OPEN_FROM tới giờ đóng của đêm đó, đêm nghỉ thì không nhận.
+   giờ đọc theo đúng ngày khách điền, nên 01:00 ngày 24 là đêm 23: xét giờ đóng của đêm hôm trước.
+   trả về câu báo lỗi, "" là đặt được. chưa gõ giờ thì chỉ báo đêm nghỉ */
+function hoursErr(date,time){
+  const c=closeOf(date),h=time?+time.slice(0,2):OPEN_FROM,day=WDAYS[dowOfIso(date)];
+  if(h>=OPEN_FROM)return c!=null?"":`${day} quán nghỉ, chọn ngày khác nhé.`;
+  const pv=addDaysIso(date,-1),pc=closeOf(pv),pday=WDAYS[dowOfIso(pv)];
+  if(pc!=null&&h<pc)return "";
+  if(h<6)return `${time} ngày ${isoToDM(date)} là sau nửa đêm ${pday}, ${pc!=null?`đêm đó quán đóng lúc ${pc}h sáng`:"đêm đó quán nghỉ"}. chọn giờ khác nhé.`;
+  return c!=null?`${day} quán mở ${OPEN_FROM}h – ${c}h sáng, chọn giờ đến trong khoảng đó nhé.`:`${day} quán nghỉ, chọn ngày khác nhé.`;
+}
 function holdUntilFor(date,time,placedAt){
   const [y,mo,d]=date.split("-").map(Number);const cutoff=Date.UTC(y,mo-1,d,15,30);
   const v=vnDate(placedAt);const pm=v.getUTCHours()*60+v.getUTCMinutes();const today=date===isoOfVN(placedAt);
@@ -2522,7 +2535,7 @@ function paintMap(B){
     :HOLDS.bumped?`bàn bạn chọn vừa có khách khác đặt, chọn bàn khác nhé.`
     :HOLDS.date?`chưa chọn bàn: quán sẽ xếp bàn cho bạn.`:`gõ ngày trước để xem bàn nào còn trống.`;
   HOLDS.bumped=false;
-  const hn=document.getElementById("holdNote");if(hn){const d=dmToIso(B.dateText);const now=Date.now(),tm=okTime(B.time)?B.time:"";const past=!!(d&&tm&&arrivalPast(d,tm,now));hn.classList.toggle("bad",past);hn.textContent=!d||d<todayStr()?"":past?ARRIVAL_PAST_MSG:depNight(d)?depHoldNote(B.table):holdNote(holdUntilFor(d,tm,now))}
+  const hn=document.getElementById("holdNote");if(hn){const d=dmToIso(B.dateText);const now=Date.now(),tm=okTime(B.time)?B.time:"";const bad=!d||d<todayStr()?"":hoursErr(d,tm)||(tm&&arrivalPast(d,tm,now)?ARRIVAL_PAST_MSG:"");hn.classList.toggle("bad",!!bad);hn.textContent=!d||d<todayStr()?"":bad?bad:depNight(d)?depHoldNote(B.table):holdNote(holdUntilFor(d,tm,now))}
   paintDep(B);
   p.querySelectorAll("[data-tclear]").forEach(x=>x.onclick=()=>{B.table="";paintMap(B)});
 }
@@ -2753,6 +2766,7 @@ function drawBookForm(){
     if(!(e.idolIds||[]).length&&!e.noIdol&&!(e.pickLater&&e.status!=="seated")){err.textContent=e.status==="seated"?"bàn đã ngồi phải có promoter. khách ghi chú không cần promoter thì bấm \"khách không cần promoter\".":"chọn promoter cho bàn, hoặc bấm \"xếp promoter lúc khách tới\". khách ghi chú không cần promoter thì bấm \"khách không cần promoter\".";return}
     const kdate=dmToIso(val("k_date"));if(!kdate){err.textContent="ngày chưa đúng, gõ kiểu 08/11.";return}
     if(val("k_time")&&!okTime(val("k_time"))){err.textContent="giờ đến chưa đúng, gõ kiểu 22:30.";return}
+    {const he=e.status!=="seated"&&hoursErr(kdate,val("k_time"));if(he){err.textContent=he;return}}
     if(e.status==="seated"&&!(S.tables||[]).includes(val("k_table").toUpperCase())){err.textContent="bàn đang ngồi phải là số bàn trên sơ đồ.";return}
     {const kt=val("k_table").toUpperCase();if(kt&&bookedOn(kdate,e.id).has(kt)){err.textContent="bàn "+kt+" ngày này đã có khách khác đặt.";return}}
     {const st=e.status==="requested"?"confirmed":(e.status||"confirmed");if(loadCounted({status:st})){const f=fullIdols(kdate,e.idolIds,e.id);if(f.length){err.textContent=loadFullMsg(f,kdate)+" chọn promoter khác.";return}}}
