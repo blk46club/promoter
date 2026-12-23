@@ -322,6 +322,11 @@ const dmy_ = (iso) => iso.slice(8) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 
  * (ví dụ đơn 31/12 xác nhận ngày 22/12) không gửi được lúc xác nhận. Mỗi ngày một lần, sau 10h sáng,
  * script quét thêm mọi đơn đã xác nhận của 7 ngày tới và gửi đơn nào chưa có tin. Đơn đã gửi thì không gửi lại.
  *
+ * Đêm có cọc (thêm 23/12/2026): mẫu tin nói "quán đã giữ bàn", nên đơn của các đêm trong ZNS.demCoc chỉ được
+ * nhắn sau khi quán nhận cọc (quản lý bấm "đã nhận cọc", hoặc bàn có số tiền trong sheet cọc). Giờ giữ bàn
+ * trong tin là 22:30 theo quy định cọc, không phải mốc 8h sáng mà web dùng để khoá sơ đồ bàn.
+ * Đơn nào chưa gửi được thì nhật ký ghi mã đơn và lý do.
+ *
  * Cách bật: thuZaloMot() gửi 1 tin mẫu tới số đầu tiên trong ZNS_CHI_GUI → nhận được thì chạy caiDatZalo()
  * (lịch 5 phút/lần). Tắt hẳn: chạy tatZalo().
  */
@@ -333,6 +338,8 @@ const ZNS = {
   maxTries: 3,            // gửi lỗi thì thử lại tối đa 3 lượt rồi thôi
   keepDays: 10,           // xoá dấu "đã gửi" cũ hơn 10 ngày cho gọn Script Properties
   sweepHour: 10,          // quét bù mỗi ngày một lần, lượt đầu tiên sau giờ này (giờ Hà Nội)
+  demCoc: ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],   // sửa cùng lúc với DEP_NIGHTS trong public/index.html
+  giuCoc: "22:30",        // đã cọc thì quán giữ bàn tới giờ này
 };
 
 /** Lịch 5 phút/lần: tìm đặt bàn vừa được xác nhận và nhắn Zalo. */
@@ -356,23 +363,39 @@ function guiZaloXacNhan() {
         .forEach((b) => { if (!seen[b.id]) list.push(b); });
     }
     let gui = 0, loi = 0, bo = 0;
+    const cho = [];                                        // đơn chưa gửi kèm lý do, để tra nhật ký khi khách hỏi
     list.forEach((b) => {
-      if (b.status !== "confirmed" || !b.date || b.date < today || b.date > last) return;
-      if (!arrivalMs_(b) || arrivalMs_(b) <= now) return;  // giờ đến đã qua (khách vãng lai quản lý tạo lúc xếp bàn)
+      if ((b.status !== "confirmed" && b.status !== "requested") || !b.date || b.date < today) return;
       const key = "ZNS_" + b.id, st = JSON.parse(p.getProperty(key) || "{}");
       if (st.ok || (st.n || 0) >= ZNS.maxTries) return;
+      const lyDo = lyDoCho_(b, now, last);
+      if (lyDo) { cho.push(maDat_(b) + " " + lyDo); return; }
       const phone = phone84_(b.phone);
       if (!phone) { p.setProperty(key, JSON.stringify({ at: now, n: ZNS.maxTries, err: "số điện thoại không hợp lệ" })); bo++; return; }
-      if (!cfg.all && !cfg.only.includes(phone)) return;  // đang chạy thử: số khác bỏ qua, không đánh dấu
+      if (!cfg.all && !cfg.only.includes(phone)) { cho.push(maDat_(b) + " đang chạy thử, ZNS_BAT chưa phải là co"); return; }   // không đánh dấu
       const r = guiMau_(p, cfg, phone, duLieuMau_(b), b.id);
       p.setProperty(key, JSON.stringify(r.ok ? { at: now, ok: 1 } : { at: now, n: (st.n || 0) + 1, err: r.err }));
       r.ok ? gui++ : loi++;
       console.log((r.ok ? "đã gửi Zalo " : "chưa gửi được Zalo ") + b.id + " · " + an_(phone) + (r.ok ? "" : " · " + r.err));
     });
     if (gui || loi || bo) console.log("Zalo: " + gui + " gửi được · " + loi + " lỗi · " + bo + " số sai");
+    if (cho.length) console.log("chưa gửi: " + cho.join(" · "));
     if (quet) { p.setProperty("QUET_ZALO_NGAY", today); console.log("đã quét bù đơn 7 ngày tới (" + today + ")"); }
     donDauCu_(p, now);
   } finally { lock.releaseLock(); }
+}
+
+/* vì sao đơn này chưa được nhắn ("" = nhắn được ngay) */
+function lyDoCho_(b, now, last) {
+  if (b.status === "requested") return "chưa bấm xác nhận";
+  if (ZNS.demCoc.includes(b.date) && !b.deposit) return "đêm có cọc, chưa nhận cọc";
+  if (b.date > last) {
+    const tu = isoAdd_(b.date, -ZNS.maxDaysAhead);
+    return "đêm còn hơn " + ZNS.maxDaysAhead + " ngày, sẽ gửi sau " + ZNS.sweepHour + "h ngày " + tu.slice(8) + "/" + tu.slice(5, 7);
+  }
+  if (!arrivalMs_(b)) return "thiếu giờ đến";
+  if (arrivalMs_(b) <= now) return "giờ đến đã qua";      // gồm khách vãng lai quản lý tạo lúc xếp bàn
+  return "";
 }
 
 /** Chạy tay sau khi Zalo duyệt mẫu: gửi 1 tin mẫu (dữ liệu giả) tới số đầu tiên trong ZNS_CHI_GUI. */
@@ -400,17 +423,21 @@ function tatZalo() {
   ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "guiZaloXacNhan").forEach((t) => ScriptApp.deleteTrigger(t));
 }
 
+/* mã đặt bàn khách thấy trên web: 6 ký tự cuối của id */
+const maDat_ = (b) => String(b.id).slice(-6).toUpperCase();
+
 /* tên tham số phải trùng đúng tên trong mẫu đăng ký với Zalo */
 function duLieuMau_(b) {
   const ngay = b.date.slice(8) + "/" + b.date.slice(5, 7) + "/" + b.date.slice(0, 4);
   return {
     ten_khach: ((b.salutation ? b.salutation + " " : "") + (b.guestName || "")).trim().slice(0, 30) || "quý khách",
-    ma_dat: String(b.id).slice(-6).toUpperCase(),
+    ma_dat: maDat_(b),
     ngay_den: ngay,
     gio_den: b.time || "",
     so_khach: String(b.guests || "").slice(0, 3) || "chưa rõ",
     ban: String(b.table || "").toUpperCase().slice(0, 10) || "xếp khi đến",
-    giu_den: b.holdUntil ? Utilities.formatDate(new Date(Number(b.holdUntil)), CFG.tz, "HH:mm") : (b.time || ""),
+    // đơn đã cọc: holdUntil là 8h sáng hôm sau (để khoá sơ đồ bàn), không phải giờ quán giữ bàn cho khách
+    giu_den: b.deposit ? ZNS.giuCoc : b.holdUntil ? Utilities.formatDate(new Date(Number(b.holdUntil)), CFG.tz, "HH:mm") : (b.time || ""),
   };
 }
 
