@@ -2556,11 +2556,13 @@ function paintDep(B){
 const fmtTime=v=>{let d=String(v||"").replace(/\D/g,"");if(d&&+d[0]>2)d="0"+d;d=d.slice(0,4);return d.length>2?d.slice(0,2)+":"+d.slice(2):d};
 const okTime=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches("input[data-time]")){const f=fmtTime(t.value);if(f!==t.value)t.value=f}});
-/* ô ngày: gõ liền 4 số (0811) là ra 08/11, năm tự lấy năm nay (ngày đã qua thì sang năm sau). muốn ghi năm thì gõ đủ 8 số (08112026). */
+/* ô ngày: gõ liền 4 số (0811) là ra 08/11, năm tự lấy năm nay (ngày đã qua thì sang năm sau, trừ đêm đang chạy lúc sau 0h). muốn ghi năm thì gõ đủ 8 số (08112026). */
 const fmtDateIn=v=>{let d=String(v||"").replace(/\D/g,"");if(d&&+d[0]>3)d="0"+d;if(d.length>2&&+d[2]>1)d=d.slice(0,2)+"0"+d.slice(2);d=d.slice(0,8);return d.length>4?d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4):d.length>2?d.slice(0,2)+"/"+d.slice(2):d};
 const isoOf=(y,m,d)=>{const t=new Date(y,m-1,d);return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d?y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"):""};
+/* đêm đang chạy theo giờ Hà Nội: tới 8h sáng vẫn là đêm hôm trước */
+const nightNow=()=>isoOfVN(Date.now()-8*3600e3);
 function dmToIso(v){const d=String(v||"").replace(/\D/g,"");if(d.length!==4&&d.length!==8)return "";const dd=+d.slice(0,2),mm=+d.slice(2,4);
-  if(d.length===8)return isoOf(+d.slice(4),mm,dd);const y=new Date().getFullYear();const a=isoOf(y,mm,dd);if(!a)return isoOf(y+1,mm,dd);return a<todayStr()?isoOf(y+1,mm,dd):a}
+  if(d.length===8)return isoOf(+d.slice(4),mm,dd);const y=new Date().getFullYear();const a=isoOf(y,mm,dd);if(!a)return isoOf(y+1,mm,dd);return a<nightNow()?isoOf(y+1,mm,dd):a}
 function isoToDM(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");if(!m)return "";const s=m[3]+"/"+m[2];return dmToIso(s)===iso?s:s+"/"+m[1]}
 const WDAYS=["chủ nhật","thứ hai","thứ ba","thứ tư","thứ năm","thứ sáu","thứ bảy"];
 function dateHint(v){const iso=dmToIso(v);if(!iso)return "";const [y,m,d]=iso.split("-");const w=WDAYS[new Date(+y,+m-1,+d).getDay()];return (iso===todayStr()?"hôm nay, ":"")+w+" "+d+"/"+m+"/"+y}
@@ -2604,10 +2606,11 @@ function tableSelect(id,cur,exceptId,optional,date){
 }
 const STATUS={requested:["chờ xác nhận","warn"],confirmed:["đã xác nhận",""],seated:["đang ngồi",""],cancelled:["đã huỷ","off"]};
 function adminBookings(p){
-  const f=S.bookFilter||"today";const td=todayStr();
+  /* sau 0h quán vẫn đang chạy đêm hôm trước: "hôm nay" gồm cả đêm đó lẫn ngày mới, đơn tạo mới ghi ngày của đêm đang chạy */
+  const f=S.bookFilter||"today";const td=todayStr(),nt=nightNow();
   let list=S.bookings.slice();
-  if(f==="today")list=list.filter(b=>b.date===td);
-  else if(f==="upcoming")list=list.filter(b=>b.date>=td&&b.status!=="cancelled");
+  if(f==="today")list=list.filter(b=>b.date===nt||b.date===td);
+  else if(f==="upcoming")list=list.filter(b=>b.date>=nt&&b.status!=="cancelled");
   list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const reqN=S.bookings.filter(b=>b.status==="requested").length;
   p.innerHTML=`
@@ -2619,11 +2622,11 @@ function adminBookings(p){
     <textarea id="tblList" rows="3" placeholder="V1, V2, C1, C2, D1, SV1…">${esc((S.tables||[]).join(", "))}</textarea>
     <div class="rowbtns"><button class="ghostbtn" id="tblSave">lưu sơ đồ bàn</button><span class="muted" id="tblMsg"></span></div></details>
   ${djCfgHTML()}
-  ${voucherListHTML(f,td)}
+  ${voucherListHTML(f,td,nt)}
   <div id="bookSlot"></div>
   ${list.length?`<div class="bookings">${list.map(bookingCard).join("")}</div>`:`<div class="empty"><b>không có đặt bàn nào ${f==="today"?"hôm nay":""}.</b><span>bấm "tạo đặt bàn" khi khách nhắn đặt, hoặc chờ yêu cầu khách gửi từ lineup.</span></div>`}`;
   p.querySelectorAll("[data-bf]").forEach(x=>x.onclick=()=>{S.bookFilter=x.dataset.bf;render()});
-  document.getElementById("newBook").onclick=()=>{S.bookEdit={date:td,idolIds:[]};drawBookForm()};
+  document.getElementById("newBook").onclick=()=>{S.bookEdit={date:nt,idolIds:[]};drawBookForm()};
   p.querySelectorAll("[data-bedit]").forEach(x=>x.onclick=()=>{S.bookEdit=JSON.parse(JSON.stringify(S.bookings.find(b=>b.id===x.dataset.bedit)));{const k=S.bookEdit;if(!(k.idolIds||[]).length&&!k.noIdol&&k.status!=="seated")k.pickLater=true}drawBookForm();document.getElementById("bookSlot").scrollIntoView({block:"start"})});
   p.querySelectorAll("[data-bconfirm]").forEach(x=>x.onclick=()=>{const b=S.bookings.find(y=>y.id===x.dataset.bconfirm);const f=b?fullIdols(b.date,b.idolIds,b.id):[];if(f.length){x.textContent=loadFullMsg(f,b.date);return}bookPatch(x,x.dataset.bconfirm,{status:"confirmed"})});
   p.querySelectorAll("[data-bcancel]").forEach(x=>{let armed=false;x.onclick=()=>{if(!armed){armed=true;x.textContent="bấm lần nữa để huỷ";return}bookPatch(x,x.dataset.bcancel,{status:"cancelled"})}});
@@ -2644,9 +2647,9 @@ function adminBookings(p){
 /* voucher khách đăng ký trên web (vouchers/{id}), lọc theo cùng nút hôm nay / sắp tới / tất cả.
    cửa đối chiếu theo tên + số điện thoại. khách có đặt bàn cùng số, cùng ngày thì ghi "có đặt bàn". */
 const voucherOf=b=>b&&b.phone?(S.vouchers||[]).find(v=>v.phone===b.phone&&v.date===b.date):null;
-function voucherListHTML(f,td){
+function voucherListHTML(f,td,nt){
   let list=(S.vouchers||[]).slice();
-  if(f==="today")list=list.filter(v=>v.date===td);else if(f==="upcoming")list=list.filter(v=>v.date>=td);
+  if(f==="today")list=list.filter(v=>v.date===nt||v.date===td);else if(f==="upcoming")list=list.filter(v=>v.date>=nt);
   list.sort((a,b)=>(a.date+(a.time||"99")).localeCompare(b.date+(b.time||"99")));
   const who=v=>v.mode==="solo"?"đi một mình":v.mode==="group"?`nhóm${v.guests?" "+v.guests:""}`:v.guests?`${v.guests} người`:"";
   return `<details class="tblcfg" id="vcList"${list.length&&f==="today"?" open":""}><summary>voucher khách đăng ký${f==="today"?" hôm nay":f==="upcoming"?" sắp tới":""} · ${list.length}</summary>
