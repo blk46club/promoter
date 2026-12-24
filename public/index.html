@@ -2315,7 +2315,7 @@ const faceImg=src=>src?`<img src="${esc(src)}" alt="" onerror="this.remove()">`:
 /* ---------- khách đặt bàn từ lineup ---------- */
 /* tóm tắt trên màn GIỮ CHỖ (28/11): khách chụp lại là có đủ ngày, giờ, bàn để đối chiếu khi quán gọi */
 function doneSum(B,who){
-  const it=[["ngày",dateHint(B.dateText).replace(/^hôm nay, /,"")],["giờ đến",B.time],["số người",B.guests],["bàn",B.doneTable||"quán xếp"],["promoter",who||"quán xếp"]].filter(x=>x[1]);
+  const it=[["ngày",dateHint(B.dateText).replace(/^(hôm|đêm) nay, /,"")],["giờ đến",[B.time,lateDay(dmToIso(B.dateText),B.time)].filter(Boolean).join(" ")],["số người",B.guests],["bàn",B.doneTable||"quán xếp"],["promoter",who||"quán xếp"]].filter(x=>x[1]);
   return `<dl class="done-sum">${it.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
 }
 /* chuyển cọc (đêm có cọc, khách đã chọn bàn): số tiền, tài khoản, nội dung có mã đặt bàn, mã QR có sẵn số tiền và nội dung.
@@ -2345,8 +2345,8 @@ function armDepPay(B){
 }
 function renderBook(idolId){
   const B=S.book;idolId=idolId||"";const anyone=!idolId; // anyone = khách không chọn promoter, quán xếp người
-  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(todayStr(),idolId)?isoOfVN(Date.now()+86400e3):todayStr()),time:"",guests:"",note:"",table:"",doneTable:"",doneUntil:0,doneId:"",doneDep:null,doneDate:"",err:"",busy:false,done:false,fromVoucher:null})}
-  if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=todayStr())B.dateText=isoToDM(S.wantDate)}
+  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(bookFrom(),idolId)?addDaysIso(bookFrom(),1):bookFrom()),time:"",guests:"",note:"",table:"",doneTable:"",doneUntil:0,doneId:"",doneDep:null,doneDate:"",err:"",busy:false,done:false,fromVoucher:null})}
+  if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=bookFrom())B.dateText=isoToDM(S.wantDate)}
   const i=anyone?{id:"",stageName:"BLK46"}:idolById(idolId);
   if(!anyone&&(!i||!isPublic(i))){app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy promoter này.":"đang tải…"}</b></div>`;return}
   if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1>${B.doneId?`<p class="done-ref"><span>mã đặt bàn</span><b>${esc(bookRef(B.doneId))}</b></p>${doneSum(B,anyone?"":i.stageName)}`:""}<p class="lede">quán sẽ gọi ${esc(B.salutation)} ${esc(capName(B.guestName))} để xác nhận thông tin bàn đặt. xác nhận xong, zalo BLK&nbsp;Hnoi nhắn lại mã đặt bàn và giờ giữ bàn. hẹn gặp quý khách ở quán sớm nhất.</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneDep?depPayHTML(B):depNight(B.doneDate)?`<p class="hold-note">đêm ${esc(fmtDate(B.doneDate))} quán chỉ giữ bàn khi đã nhận cọc. lúc gọi xác nhận, quán xếp bàn và báo số tiền cọc.</p>`:B.doneUntil?`<p class="hold-note">${esc(holdNote(B.doneUntil))}</p>`:""}${B.doneId?`<p class="done-tip">chụp lại màn hình này. cần đổi giờ hay huỷ, gọi <a href="tel:${HOTLINE}">${HOTLINE_SHOW}</a> và đọc mã đặt bàn.</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;if(B.doneDep)armDepPay(B);return}
@@ -2416,7 +2416,7 @@ function renderBook(idolId){
     if(!B.salutation){B.err="chọn danh xưng Mr hoặc Miss.";fx("e_dx");return render()}
     const date=dmToIso(B.dateText);
     if(!date){B.err="ngày chưa đúng, gõ kiểu 08/11.";fx("e_ngay");return render()}
-    if(date<todayStr()){B.err="ngày này đã qua rồi.";fx("e_ngay");return render()}
+    if(date<bookFrom()){B.err="ngày này đã qua rồi.";fx("e_ngay");return render()}
     if(!anyone&&loadFull(date,idolId)){B.err=`${i.stageName} đã đủ ${LOAD_MAX} khách đặt trước ngày này, chọn ngày khác nhé.`;fx("e_full");return render()}
     if(!okTime(B.time)){B.err="giờ đến chưa đúng, gõ kiểu 22:30.";fx("e_gio");return render()}
     {const he=hoursErr(date,B.time);if(he){B.err=he;fx("e_gio");return render()}}
@@ -2473,41 +2473,41 @@ const depMemo=(id,table)=>`BLK46 ${bookRef(id)} ${String(table).toUpperCase()}`;
 const nightEnd=date=>{const [y,mo,d]=date.split("-").map(Number);return Date.UTC(y,mo-1,d+1,1,0)};
 /* giờ giữ bàn (anh Minh, 06/11/2026):
    - giờ đến từ 22h30 trở về trước: giữ bàn tới 22h30 ngày đặt;
-   - giờ đến sau 22h30: giữ tới giờ đến + 35 phút (giờ đọc theo 24 giờ của đúng ngày khách điền);
+   - giờ đến sau 22h30: giữ tới giờ đến + 35 phút;
    - gửi đặt bàn cho tối nay khi đã quá 22h30 (tới 6h sáng): giữ tới (giờ đến hoặc lúc gửi, lấy cái muộn hơn) + 35 phút.
    quá giờ mà quản lý chưa bấm "khách đã đến" thì bàn mở lại trên sơ đồ cho khách khác. */
-const HOLD_CUTOFF_MIN=22*60+30,HOLD_LATE_MIN=35;
-/* nút chọn nhanh giờ đến. không có 00:00: giờ đọc theo đúng ngày khách điền, 00:00 sẽ thành rạng sáng hôm đó (đêm hôm trước) */
+const HOLD_LATE_MIN=35;
+/* nút chọn nhanh giờ đến */
 const QUICK_TIMES=["22:00","22:30","23:00","23:30"];
 /* tính theo giờ Hà Nội (UTC+7) dù máy khách đặt múi giờ khác, khớp với luật Firestore (22h30 = 15h30 UTC) */
 const VN_MS=7*3600e3,vnDate=ms=>new Date(ms+VN_MS);
 const isoOfVN=ms=>{const d=vnDate(ms);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
-/* giờ đến thật (ms), đọc theo 24 giờ đúng ngày khách điền (anh Minh 06/11): 9:30 là 9h30 sáng, 01:30 là 1h30 sáng của chính ngày đó */
+/* giờ đến thật (ms). ngày khách điền là ĐÊM khách tới (24/12, thay quy tắc 06/11): 00:30 của ngày 24 là 0h30 sáng 25, vẫn trong đêm 24.
+   nhờ vậy bàn, cọc và danh sách của quản lý đều nằm đúng một đêm. khớp với arrivalMs_ trong Code.gs và arrivalHold trong luật Firestore */
+const lateHour=t=>/^0[0-7]:/.test(t||"");
+const nightKey=t=>(lateHour(t)?"3":"")+(t||""); // xếp danh sách: giờ sau 0h đứng cuối đêm
 function arrivalMs(date,time){
   const t=/^(\d{1,2}):(\d{2})$/.exec(String(time||""));if(!t)return 0;
   const [y,mo,d]=date.split("-").map(Number);
-  return Date.UTC(y,mo-1,d,+t[1]-7,+t[2]);
+  return Date.UTC(y,mo-1,d+(+t[1]<8?1:0),+t[1]-7,+t[2]);
 }
 /* đặt cho hôm nay mà giờ đến đã qua (anh Minh 06/11): báo không hợp lệ, không cho gửi */
 const ARRIVAL_PAST_MSG="giờ đến không hợp lệ do giờ đến đang sớm hơn thời gian đặt bàn.";
 const arrivalPast=(date,time,now)=>{const a=arrivalMs(date,time);return !!a&&a<=now};
 /* giờ đến phải nằm trong giờ mở cửa (anh Minh 23/12/2026): từ OPEN_FROM tới giờ đóng của đêm đó, đêm nghỉ thì không nhận.
-   giờ đọc theo đúng ngày khách điền, nên 01:00 ngày 24 là đêm 23: xét giờ đóng của đêm hôm trước.
+   01:00 của ngày 24 là 1h sáng cuối đêm 24: xét giờ đóng của chính đêm đó.
    trả về câu báo lỗi, "" là đặt được. chưa gõ giờ thì chỉ báo đêm nghỉ */
 function hoursErr(date,time){
   const c=closeOf(date),h=time?+time.slice(0,2):OPEN_FROM,day=WDAYS[dowOfIso(date)];
-  if(h>=OPEN_FROM)return c!=null?"":`${day} quán nghỉ, chọn ngày khác nhé.`;
-  const pv=addDaysIso(date,-1),pc=closeOf(pv),pday=WDAYS[dowOfIso(pv)];
-  if(pc!=null&&h<pc)return "";
-  if(h<6)return `${time} ngày ${isoToDM(date)} là sau nửa đêm ${pday}, ${pc!=null?`đêm đó quán đóng lúc ${pc}h sáng`:"đêm đó quán nghỉ"}. chọn giờ khác nhé.`;
-  return c!=null?`${day} quán mở ${OPEN_FROM}h – ${c}h sáng, chọn giờ đến trong khoảng đó nhé.`:`${day} quán nghỉ, chọn ngày khác nhé.`;
+  if(c==null)return `${day} quán nghỉ, chọn ngày khác nhé.`;
+  return h>=OPEN_FROM||h<c?"":`${day} quán mở ${OPEN_FROM}h – ${c}h sáng, chọn giờ đến trong khoảng đó nhé.`;
 }
+/* giờ sau 0h thì ghi rõ là sáng ngày nào, để khách không hiểu nhầm đêm */
+const lateDay=(date,time)=>{if(!lateHour(time))return "";const n=addDaysIso(date,1);return `sáng ${WDAYS[dowOfIso(n)]} ${n.slice(8)}/${n.slice(5,7)}`};
 function holdUntilFor(date,time,placedAt){
   const [y,mo,d]=date.split("-").map(Number);const cutoff=Date.UTC(y,mo-1,d,15,30);
-  const v=vnDate(placedAt);const pm=v.getUTCHours()*60+v.getUTCMinutes();const today=date===isoOfVN(placedAt);
-  const small=today&&pm<6*60; // đặt lúc 0h–6h cho hôm nay: đêm vẫn đang chạy, giữ 35 phút
   const arr=arrivalMs(date,time);
-  if(small||(today&&pm>=HOLD_CUTOFF_MIN))return Math.max(arr,placedAt)+HOLD_LATE_MIN*60e3;
+  if(placedAt>=cutoff&&date===isoOfVN(placedAt-8*3600e3))return Math.max(arr,placedAt)+HOLD_LATE_MIN*60e3; // đêm đang chạy, đã quá 22h30
   return arr>cutoff?arr+HOLD_LATE_MIN*60e3:cutoff;
 }
 const fmtHM=ms=>{const d=vnDate(ms);return String(d.getUTCHours()).padStart(2,"0")+"h"+String(d.getUTCMinutes()).padStart(2,"0")};
@@ -2544,7 +2544,7 @@ function paintMap(B){
     :HOLDS.bumped?`bàn bạn chọn vừa có khách khác đặt, chọn bàn khác nhé.`
     :HOLDS.date?`chưa chọn bàn: quán sẽ xếp bàn cho bạn.`:`gõ ngày trước để xem bàn nào còn trống.`;
   HOLDS.bumped=false;
-  const hn=document.getElementById("holdNote");if(hn){const d=dmToIso(B.dateText);const now=Date.now(),tm=okTime(B.time)?B.time:"";const bad=!d||d<todayStr()?"":hoursErr(d,tm)||(tm&&arrivalPast(d,tm,now)?ARRIVAL_PAST_MSG:"")||(over?`bàn ${B.table} tối đa ${depCap(B.table)} người.`:"");hn.classList.toggle("bad",!!bad);hn.textContent=!d||d<todayStr()?"":bad?bad:depNight(d)?depHoldNote(B.table):holdNote(holdUntilFor(d,tm,now))}
+  const hn=document.getElementById("holdNote");if(hn){const d=dmToIso(B.dateText);const now=Date.now(),tm=okTime(B.time)?B.time:"";const old=!d||d<bookFrom(),bad=old?"":hoursErr(d,tm)||(tm&&arrivalPast(d,tm,now)?ARRIVAL_PAST_MSG:"")||(over?`bàn ${B.table} tối đa ${depCap(B.table)} người.`:"");hn.classList.toggle("bad",!!bad);const ld=lateDay(d,tm);hn.textContent=old?"":bad?bad:(ld?`bạn đến lúc ${tm} ${ld}. `:"")+(depNight(d)?depHoldNote(B.table):holdNote(holdUntilFor(d,tm,now)))}
   paintDep(B);
   p.querySelectorAll("[data-tclear]").forEach(x=>x.onclick=()=>{B.table="";paintMap(B)});
 }
@@ -2570,11 +2570,13 @@ const fmtDateIn=v=>{let d=String(v||"").replace(/\D/g,"");if(d&&+d[0]>3)d="0"+d;
 const isoOf=(y,m,d)=>{const t=new Date(y,m-1,d);return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d?y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"):""};
 /* đêm đang chạy theo giờ Hà Nội: tới 8h sáng vẫn là đêm hôm trước */
 const nightNow=()=>isoOfVN(Date.now()-8*3600e3);
+/* ngày sớm nhất khách đặt được: sau 0h mà quán còn mở thì vẫn là đêm hôm trước */
+const bookFrom=()=>{const n=nightInfo();return n.state==="late"?n.iso:todayStr()};
 function dmToIso(v){const d=String(v||"").replace(/\D/g,"");if(d.length!==4&&d.length!==8)return "";const dd=+d.slice(0,2),mm=+d.slice(2,4);
   if(d.length===8)return isoOf(+d.slice(4),mm,dd);const y=new Date().getFullYear();const a=isoOf(y,mm,dd);if(!a)return isoOf(y+1,mm,dd);return a<nightNow()?isoOf(y+1,mm,dd):a}
 function isoToDM(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");if(!m)return "";const s=m[3]+"/"+m[2];return dmToIso(s)===iso?s:s+"/"+m[1]}
 const WDAYS=["chủ nhật","thứ hai","thứ ba","thứ tư","thứ năm","thứ sáu","thứ bảy"];
-function dateHint(v){const iso=dmToIso(v);if(!iso)return "";const [y,m,d]=iso.split("-");const w=WDAYS[new Date(+y,+m-1,+d).getDay()];return (iso===todayStr()?"hôm nay, ":"")+w+" "+d+"/"+m+"/"+y}
+function dateHint(v){const iso=dmToIso(v);if(!iso)return "";const [y,m,d]=iso.split("-");const w=WDAYS[new Date(+y,+m-1,+d).getDay()];return (iso===todayStr()?"hôm nay, ":iso===bookFrom()?"đêm nay, ":"")+w+" "+d+"/"+m+"/"+y}
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches("input[data-date]")){const f=fmtDateIn(t.value);if(f!==t.value)t.value=f;const h=t.parentElement&&t.parentElement.querySelector(".dhint");if(h)h.textContent=dateHint(f)}});
 
 /* ---------- quản lý: đặt bàn ---------- */
@@ -2620,7 +2622,7 @@ function adminBookings(p){
   let list=S.bookings.slice();
   if(f==="today")list=list.filter(b=>b.date===nt||b.date===td);
   else if(f==="upcoming")list=list.filter(b=>b.date>=nt&&b.status!=="cancelled");
-  list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  list.sort((a,b)=>(a.date+nightKey(a.time)).localeCompare(b.date+nightKey(b.time)));
   const reqN=S.bookings.filter(b=>b.status==="requested").length;
   p.innerHTML=`
   <div class="rowbtns"><button class="cta" id="newBook">tạo đặt bàn</button>
@@ -2659,7 +2661,7 @@ const voucherOf=b=>b&&b.phone?(S.vouchers||[]).find(v=>v.phone===b.phone&&v.date
 function voucherListHTML(f,td,nt){
   let list=(S.vouchers||[]).slice();
   if(f==="today")list=list.filter(v=>v.date===nt||v.date===td);else if(f==="upcoming")list=list.filter(v=>v.date>=nt);
-  list.sort((a,b)=>(a.date+(a.time||"99")).localeCompare(b.date+(b.time||"99")));
+  list.sort((a,b)=>(a.date+nightKey(a.time||"99")).localeCompare(b.date+nightKey(b.time||"99")));
   const who=v=>v.mode==="solo"?"đi một mình":v.mode==="group"?`nhóm${v.guests?" "+v.guests:""}`:v.guests?`${v.guests} người`:"";
   return `<details class="tblcfg" id="vcList"${list.length&&f==="today"?" open":""}><summary>voucher khách đăng ký${f==="today"?" hôm nay":f==="upcoming"?" sắp tới":""} · ${list.length}</summary>
     ${list.length?`<table class="vctable"><thead><tr><th>ngày</th><th>khách</th><th>ưu đãi</th></tr></thead><tbody>${list.map(v=>{const bk=S.bookings.find(b=>b.phone===v.phone&&b.date===v.date&&b.status!=="cancelled");
@@ -2704,7 +2706,7 @@ function bookingCard(b){
   const done=b.code?ratedSet(b):new Set();const tip=b.code?tableTips(b):0;
   const allRated=b.code&&idols.length&&idols.every(i=>done.has(i.id));
   return `<div class="bk">
-    <div class="bk-time"><b>${esc(b.time||"--:--")}</b><span>${esc(fmtDate(b.date))}</span></div>
+    <div class="bk-time"><b>${esc(b.time||"--:--")}</b><span>${lateHour(b.time)?"đêm ":""}${esc(fmtDate(b.date))}</span></div>
     <div class="bk-main">
       <div class="rowbtns"><b>${b.guestName?esc(guestLabel(b)):"(chưa có tên)"}</b><span class="muted">${esc(b.phone||"")}${b.guests?` · ${esc(b.guests)} người`:""}${b.table?` · bàn ${esc(b.table)}`:""} · mã&nbsp;${esc(bookRef(b.id))}</span>
         <span class="pill ${cls}">${allRated?"đã đánh giá":st}</span>${b.source==="web"?`<span class="pill off">từ web</span>`:""}${voucherOf(b)?`<span class="pill warn">voucher ${esc(String(voucherOf(b).promo||"").toLowerCase())}</span>`:""}${depNight(b.date)&&b.table&&b.status!=="cancelled"?(b.deposit?`<span class="pill">đã cọc ${vnd(b.deposit)} · khoá bàn cả đêm</span>`:`<span class="pill warn">chờ cọc ${vnd(depAmt(b.table))}</span>`):""}${b.status!=="seated"&&b.status!=="cancelled"&&b.holdUntil&&!b.deposit?(depNight(b.date)&&b.table?(holdExpired(b)?`<span class="pill bad">hết giờ chờ cọc · bàn đã mở lại</span>`:`<span class="pill warn">giữ bàn chờ cọc đến ${fmtHM(b.holdUntil)}</span>`):holdExpired(b)?`<span class="pill bad">quá giờ giữ bàn${b.table?" · bàn đã mở lại":""}</span>`:`<span class="pill warn">giữ đến ${fmtHM(b.holdUntil)}</span>`):""}</div>

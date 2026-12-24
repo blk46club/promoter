@@ -77,7 +77,7 @@ function luuNgay(iso) {
     b.source === "web" ? "khách đặt trên web" : "quản lý tạo",
     b.note || "",
     b.createdAt ? Utilities.formatDate(new Date(Number(b.createdAt)), CFG.tz, "dd/MM/yyyy HH:mm") : "",
-  ]; }).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  ]; }).sort((a, b) => ((lateHour_(a[0]) ? "3" : "") + a[0]).localeCompare((lateHour_(b[0]) ? "3" : "") + b[0]));   // giờ sau 0h đứng cuối đêm
 
   const [y, m, dd] = iso.split("-");
   const label = dd + "-" + m + "-" + y;
@@ -491,7 +491,8 @@ const maDat_ = (b) => String(b.id).slice(-6).toUpperCase();
 
 /* tên tham số phải trùng đúng tên trong mẫu đăng ký với Zalo */
 function duLieuMau_(b) {
-  const ngay = b.date.slice(8) + "/" + b.date.slice(5, 7) + "/" + b.date.slice(0, 4);
+  const d = lateHour_(b.time) ? isoAdd_(b.date, 1) : b.date;      // khách tới 00:30 đêm 24: tin ghi đúng ngày trên lịch, 25
+  const ngay = d.slice(8) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4);
   return {
     ten_khach: ((b.salutation ? b.salutation + " " : "") + (b.guestName || "")).trim().slice(0, 30) || "quý khách",
     ma_dat: maDat_(b),
@@ -558,7 +559,9 @@ function phone84_(s) {
   return /^84\d{9}$/.test(d) ? d : "";
 }
 const an_ = (phone) => phone.slice(0, 4) + "•••" + phone.slice(-3);   // nhật ký không in đủ số khách
-const arrivalMs_ = (b) => /^\d{2}:\d{2}$/.test(b.time || "") ? new Date(b.date + "T" + b.time + ":00+07:00").getTime() : 0;
+/* ngày đặt là đêm khách tới (24/12): giờ trước 8h sáng là rạng sáng hôm sau. khớp với arrivalMs trên web */
+const lateHour_ = (t) => /^0[0-7]:/.test(t || "");
+const arrivalMs_ = (b) => /^\d{2}:\d{2}$/.test(b.time || "") ? new Date((lateHour_(b.time) ? isoAdd_(b.date, 1) : b.date) + "T" + b.time + ":00+07:00").getTime() : 0;
 
 function donDauCu_(p, now) {
   const all = p.getProperties();
