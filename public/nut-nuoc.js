@@ -71,10 +71,12 @@ export function batDau({an,cho=0}){
         if((!n||c<n.c)&&trong(x,y,w,h,le,sy))n={c,x,y,w,h,fs,le,i}}});
     return n}
 
+  function rong(sy){const [w,h,fs,le]=(W<700?CO_DT:CO_MT)[0];for(const dx of [0,-14,14,-28,28])for(const dy of [0,-8,8])if(trong(dich.x+dx,dich.y+dy,w,h,le,sy))return{x:dich.x+dx,y:dich.y+dy,w,h,fs,le,i:0};return null} // quanh giọt tròn có đủ chỗ cho nút dài không
+
   /* ---- giọt nước: tâm chạy bằng lò xo, mặt nước là 4 bậc sóng tắt dần ---- */
   const P={x:0,y:0,vx:0,vy:0,s:0,vs:0,w:132,h:50,vw:0,vh:0},M=[[2,2.6,.13,1],[3,4.1,.14,.5],[4,5.7,.16,.3],[5,7.4,.18,.15]].map(([n,f,z,k])=>({n,om:TAU*f,z,k,a:0,v:0,p:0}));
   const dong=k=>M.forEach(m=>m.v+=k*m.k*m.om);
-  let tt="tat",ts=0,dich=null,muc=1,syCu=0,vsy=0,nghi=0,T=0,vet4=[],song=[];
+  let nhan=null,toi=0,tt="tat",ts=0,dich=null,muc=1,syCu=0,vsy=0,nghi=0,T=0,vet4=[],song=[];
   function duong(w,h,vx,vy,k){
     const a=w/2,b=h/2,r=Math.min(a,b),lx=2*(a-r),ly=2*(b-r),cv=TAU*r/4,sp=Math.hypot(vx,vy),g=Math.atan2(vy,vx),ca=Math.cos(g),sa=Math.sin(g),keo=Math.min(.42,sp/2600),N=48,q=[];
     for(let i=0;i<N;i++){let d=i/N*(2*lx+2*ly+4*cv),x=0,y=0,nx=0,ny=0;
@@ -97,14 +99,14 @@ export function batDau({an,cho=0}){
     else if(tt==="chay"){muc=Math.max(0,muc-dt*3);
       if(dich){const ok=(y,s)=>trong(dich.x,y,dich.w,dich.h,dich.le,s);
         if(ok(dich.y,sy)&&ok(dich.y,sy+don)){ // vẫn trống: đứng yên trên màn hình, trang trôi bên dưới
-          if(Math.abs(vsy)<30){nghi+=dt;if(nghi>.4){nghi=-1e9;const n=tim(sy);if(n&&(n.i<dich.i||neo(n.x,n.y)+150<neo(dich.x,dich.y)))dich=n}}else nghi=0}
+          if(Math.abs(vsy)<30){nghi+=dt;if(nghi>.04&&!nhan){nghi=-1e9;const n=toi?dich.i?rong(sy):null:tim(sy);if(n)dich=n}}else nghi=0} // còn đang bay thì chọn chỗ đẹp nhất. đã đậu thì đứng yên cho khách bấm, chỉ giãn ra tại chỗ
         else if(ok(dich.y-dsy,sy)){dich.y-=dsy;P.y-=dsy;vet4.forEach(p=>p[1]-=dsy);nghi=0} // chữ sắp tới: trôi cùng trang
         else{dich=tim(sy+don,1);nghi=0}}
       else if(ts>.05){dich=tim(sy);if(!dich)doi("ve")}}
     else if(tt==="ve"){const n=ts>.25&&Math.abs(vsy)<900?tim(sy+don,1):null;if(n){doi("chay");dich=n}else if(Math.hypot(P.x-h.x,P.y-h.y)<16){doi("nha");P.vx=P.vy=0}}
     else if(tt==="nha"){const k=em(0,.3,ts);r=13*(1-k);P.x=h.x;P.y=h.y-12*k;dinh=k<1?1:0;muc=Math.min(1,muc+dt*2.6);if(ts>.6&&Math.abs(vsy)<30){ts=.6;if(tim(sy))doi("ri",.35)}}
     const chay=tt==="chay"&&dich,ve=tt==="ve",tx=chay?dich.x:h.x,ty=chay?dich.y:h.y+2,d=Math.hypot(tx-P.x,ty-P.y);
-    const to=chay&&(d<7||(d<(P.s>.5?120:46)&&trong(P.x,P.y,dich.w-6,dich.h-6,0,sy)))?1:0,cu=P.s,B=Math.ceil(dt/.005),b=dt/B;let gt=0;
+    const to=chay&&(d<7||(d<(P.s>.5?120:46)&&trong(P.x,P.y,dich.w-6,dich.h-6,0,sy)))?1:0,cu=P.s,B=Math.ceil(dt/.005),b=dt/B;let gt=0;toi=to;
     const de=!to&&P.s>.2&&!trong(P.x,P.y,Math.max(8,P.w*P.s-6),Math.max(8,P.h*P.s-6),0,sy); // đang đè lên nội dung lúc cuộn nhanh: thu nhanh gấp đôi
     for(let i=0;i<B;i++){
       if(chay||ve){const k=(ve?85:72)*(1-.9*kep(to?0:P.s,0,1)),c=1.6*Math.sqrt(k),ax=(tx-P.x)*k-P.vx*c,ay=(ty-P.y)*k-P.vy*c;P.vx+=ax*b;P.vy+=ay*b;P.x+=P.vx*b;P.y+=P.vy*b;gt=Math.max(gt,Math.hypot(ax,ay))}
@@ -128,11 +130,14 @@ export function batDau({an,cho=0}){
     gSang.style.opacity=sang;vien.setAttribute("stroke-width",lerp(2,7,sang));
     vet.setAttribute("d",`M${x+m(.17,.36)} ${y+m(.78,.92)}Q${x+m(.25,.42)} ${y+m(.27,.42)} ${x+m(.74,1)} ${y+m(.17,.28)}`);vet.setAttribute("stroke-width",m(.085,.13));
     cham.setAttribute("cx",x+w-m(.42,.62));cham.setAttribute("cy",y+H-m(.36,.5));cham.setAttribute("rx",q*.09);cham.setAttribute("ry",q*.07);
-    const hien=em(.72,.98,P.s);if(dich)datNut(dich,P.x,P.y,lerp(.7,1,kep(s,0,1.1)));nut.style.opacity=hien;nut.style.pointerEvents=hien>.9&&tt==="chay"?"auto":"none";
+    const hien=em(.72,.98,P.s);if(dich)datNut(dich,P.x,P.y,lerp(.7,1,kep(s,0,1.1)));nut.style.opacity=hien;nut.style.pointerEvents=toi&&P.s>.45&&tt==="chay"||nhan?"auto":"none";
     const L=(1-kep(muc,0,1))*108-4,g=muc>0&&muc<1?5:0;let pg="";for(let i=0;i<=12;i++)pg+=`${(i/.12).toFixed(1)}% ${(L+Math.sin(i*.9+T*13)*g).toFixed(1)}%,`;lop.style.clipPath=`polygon(${pg}100% 101%,0 101%)`; // mực nước trong nút đầu trang
     song=song.filter(e=>{e.t+=dt;const u=e.t/.6;if(u>=1){e.e.remove();return false}if(u>0){e.e.setAttribute("d",duong(w+90*u,H+90*u,0,0,2));e.e.style.opacity=(1-u)*.9}return true});
   }
-  function datNut(n,x,y,k){nut.textContent=n.i?"ĐẶT\nBÀN":"ĐẶT BÀN";nut.style.cssText+=`;width:${n.w}px;height:${n.h}px;font-size:${n.fs}px;transform:translate(${x-n.w/2}px,${y-n.h/2}px) scale(${k})`}
+  let coCu=null;
+  function datNut(n,x,y,k){ // chữ và cỡ chỉ đặt lại khi đổi chỗ: thay chữ ở mỗi khung hình thì Safari có thể bỏ mất cú bấm
+    if(coCu!==n){coCu=n;nut.textContent=n.i?"ĐẶT\nBÀN":"ĐẶT BÀN";nut.style.width=n.w+"px";nut.style.height=n.h+"px";nut.style.fontSize=n.fs+"px"}
+    nut.style.transform=`translate(${x-n.w/2}px,${y-n.h/2}px) scale(${k})`}
 
   /* ---- vòng vẽ: chỉ chạy khi có gì chuyển động ---- */
   let khung=0,luc=0,daDat=false,hen=0,henQuet=0;
@@ -154,9 +159,16 @@ export function batDau({an,cho=0}){
   app.addEventListener("scroll",quetLai,{capture:true,passive:true});app.addEventListener("load",quetLai,true);addEventListener("resize",quetLai);
   document.addEventListener("visibilitychange",day_);
   setInterval(()=>{if(tt==="chay"&&!khung&&!document.hidden&&!document.querySelector("dialog[open]")){dong(.7);day_()}},7000); // lâu lâu gợn nhẹ một cái
-  /* bấm: gợn sóng rồi mở form, điền sẵn đêm khách đang xem */
-  let bam=false;
-  nut.addEventListener("click",e=>{const n=app.querySelector(".fly [data-ev]");if(n)nut.dataset.ev=n.dataset.ev;else delete nut.dataset.ev;if(tinh||bam){bam=false;return}
-    e.stopPropagation();e.preventDefault();dong(8);[0,.1].forEach(t=>song.push({t:-t,e:el("path",{class:"nn-song"},svg)}));day_();bam=true;setTimeout(()=>nut.click(),180)});
+  /* chạm xuống là gợn sóng, nhấc tay là mở form, điền sẵn đêm khách đang xem.
+     nghe thẳng lúc nhấc tay chứ không đợi "click": nút đang động thì trình duyệt có thể nuốt mất click đầu */
+  let that=false,lucMo=-1e9;
+  const gon=()=>{if(tinh)return;dong(8);[0,.1].forEach(t=>song.push({t:-t,e:el("path",{class:"nn-song"},svg)}));day_()};
+  const moForm=tre=>{const t=performance.now();if(t-lucMo<700)return;lucMo=t;const n=app.querySelector(".fly [data-ev]");if(n)nut.dataset.ev=n.dataset.ev;else delete nut.dataset.ev;
+    setTimeout(()=>{that=true;nut.click();that=false},tinh?0:Math.max(0,tre))};
+  nut.addEventListener("pointerdown",e=>{if(e.button)return;nhan={x:e.clientX,y:e.clientY,t:performance.now()};try{nut.setPointerCapture(e.pointerId)}catch(_){}gon()});
+  nut.addEventListener("pointercancel",()=>{nhan=null});
+  nut.addEventListener("pointerup",e=>{const a=nhan;nhan=null;if(a&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<14)moForm(110-(performance.now()-a.t))});
+  nut.addEventListener("touchend",e=>{if(e.cancelable)e.preventDefault()},{passive:false}); // khỏi rơi thêm một cú bấm xuống form vừa mở
+  nut.addEventListener("click",e=>{if(that)return;e.stopPropagation();e.preventDefault();if(performance.now()-lucMo>700){gon();moForm(110)}}); // trình đọc màn hình
   setTimeout(mo,cho);
 }
