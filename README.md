@@ -3,6 +3,7 @@
 Web công khai cho khách xem lineup idol, đặt bàn kèm idol, và tablet của quán để khách chấm sao, nhắn idol, tip vào bill.
 
 - `public/index.html`: toàn bộ giao diện (lineup kiểu màn chọn nhân vật, đặt bàn, tablet đánh giá, trang quản lý).
+- `public/nut-nuoc.js`: nút đặt bàn dạng nước ở trang lineup, chỉ tải khi khách đã ở lại web hơn 10 giây.
 - `public/backend.js`: nối giao diện với Firebase (Firestore, Auth, Storage).
 - `public/firebase-config.js`: thông tin project Firebase (không phải mật khẩu).
 - `firestore.rules`, `storage.rules`: luật bảo mật. Đây là thứ thật sự giữ số điện thoại khách, lời nhắn và tip khỏi người ngoài.

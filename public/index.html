@@ -3366,6 +3366,9 @@ render();
   try{eventsLD()}catch(e){}
   render();
 })();
+/* nút đặt bàn dạng nước (anh Minh 24/12): khách ở lại web tới giây 15 thì hiện, xem nut-nuoc.js.
+   tải file ở giây 11, nên lần mở đầu không nặng thêm. máy của quản lý thì không tải */
+setTimeout(()=>{if(!S.canEdit)import("./nut-nuoc.js").then(m=>m.batDau({an:()=>S.canEdit,cho:Math.max(0,15e3-performance.now())})).catch(()=>{})},Math.max(0,11e3-performance.now()));
 })();
 </script>
 </body>
