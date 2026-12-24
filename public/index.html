@@ -1016,6 +1016,11 @@ img{max-width:100%}
 .tspot.k-d{--hit:-35% -50%}
 .tspot.k-sh{--hit:-4% -6%}
 .tspot.k-sv{--hit:-4% -15%}
+/* quầy bar: B1, B4 nới ra ngoài quầy, B2, B3 nới sang lối đi (chưa chạm C11–C13) */
+.tspot.k-b1{--hit:-125% 0 -110% -68%}
+.tspot.k-b2{--hit:-33% -134% -33% -26%}
+.tspot.k-b3{--hit:-35% -158% -24% 0}
+.tspot.k-b4{--hit:-32% 0 -220% -86%}
 /* trang đang xem trên đầu trang: gạch dưới, không đóng khung (khung trông như nút) */
 nav.tabs a[aria-current="page"]{border-color:transparent;border-bottom-color:var(--acid)}
 /* một kiểu nút vàng cho trang khách: .cta trên nền giấy giống .btn-acid */
@@ -2438,20 +2443,23 @@ const val=id=>{const el=document.getElementById(id);return el?el.value.trim():""
 /* tên khách: viết hoa chữ đầu mỗi tiếng (nguyễn nam -> Nguyễn Nam), phần còn lại giữ như khách gõ */
 const guestLabel=b=>((b.salutation?b.salutation+" ":"")+capName(b.guestName||"")).trim();
 const capName=v=>String(v||"").trim().replace(/\s+/g," ").split(" ").map(w=>w?w.charAt(0).toLocaleUpperCase("vi")+w.slice(1):w).join(" ");
-/* sơ đồ chọn bàn cho khách: ảnh 3D brand/so-do-ban-3d.webp (anh Minh gửi 17/12/2026, 26 bàn), vùng bấm theo toạ độ trên ảnh 2000×1095.
-   [bàn, tâm x, tâm y, rộng, cao, tròn]. V: cả sofa lẫn bàn. C: mặt bàn tròn. SV: sofa và bàn cạnh. */
+/* sơ đồ chọn bàn cho khách: ảnh 3D brand/so-do-ban-3d.webp (anh Minh gửi 17/12/2026, 26 bàn; 24/12 thêm B1–B4 ở quầy bar), vùng bấm theo toạ độ trên ảnh 2000×1095.
+   [bàn, tâm x, tâm y, rộng, cao, tròn]. V: cả sofa lẫn bàn. C: mặt bàn tròn. SV: sofa và bàn cạnh. B: mặt quầy bar. */
 const MAP_W=2000,MAP_H=1095;
 const TABLE_SPOTS=[["V1",740,292,180,152],["V2",956,292,180,152],["V3",1155,292,180,152],["V4",1350,292,180,152],["V5",1546,292,180,152],["V6",1732,292,180,152],
   ["C1",1008,430,92,68,1],["C2",1168,430,92,68,1],["C3",1325,402,92,68,1],["C4",1497,432,92,68,1],["C5",1667,432,92,68,1],
   ["C6",1681,608,92,68,1],["C7",1515,608,92,68,1],["C8",1162,608,92,68,1],["C9",1010,608,92,68,1],
   ["C10",516,818,92,68,1],["C11",411,745,92,68,1],["C12",516,651,92,68,1],["C13",520,450,92,68,1],["C14",521,320,92,68,1],
-  ["D1",1169,841,66,80],["D2",1474,841,66,80],["SV1",732,888,195,133],["SV2",925,856,140,198],["SV3",1690,888,200,133],["SV4",1851,820,113,200]];
-/* nhóm bàn để nới vùng bấm (CSS .tspot.k-*): V hàng trên, C tròn, D cạnh DJ, SV ngang (1, 3) và dọc (2, 4) */
-const spotKind=t=>/^V/.test(t)?"v":/^C/.test(t)?"c":/^D/.test(t)?"d":/^SV[13]$/.test(t)?"sh":"sv";
+  ["D1",1169,841,66,80],["D2",1474,841,66,80],["SV1",732,888,195,133],["SV2",925,856,140,198],["SV3",1690,888,200,133],["SV4",1851,820,113,200],
+  ["B1",280,395,84,34],["B2",358,465,46,74],["B3",344,590,46,74],["B4",295,673,84,34]];
+/* nhóm bàn để nới vùng bấm (CSS .tspot.k-*): V hàng trên, C tròn, D cạnh DJ, SV ngang (1, 3) và dọc (2, 4), B từng chỗ một kiểu */
+const spotKind=t=>/^B/.test(t)?t.toLowerCase():/^V/.test(t)?"v":/^C/.test(t)?"c":/^D/.test(t)?"d":/^SV[13]$/.test(t)?"sh":"sv";
+/* quầy bar: 4 chỗ cho khách GA, mỗi chỗ một nhóm 2–3 khách (anh Minh 21 và 24/12/2026) */
+const isBar=t=>/^B\d/i.test(String(t||""));
 const holdKey=(date,table)=>date+"_"+String(table).toUpperCase();
 /* giữ bàn bằng cọc các đêm lễ (anh Minh gửi 21/12/2026, áp dụng 24, 25, 31/12; 22h05 cùng ngày anh thêm 26/12):
    - order tối thiểu theo bàn, số khách theo bàn. web ghi "1 combo" thay "01 combo rượu" (web không quảng cáo rượu từ 15 độ);
-   - cọc bàn ngồi (V, SV) 5 triệu, bàn đứng 2 triệu. D1, D2 tính là bàn đứng;
+   - cọc bàn ngồi (V, SV) 5 triệu, bàn đứng 2 triệu. D1, D2 tính là bàn đứng. quầy bar (B) tính như bàn đứng, nhận đúng 3 khách, không cộng thêm;
    - quán giữ bàn tối đa tới 22h30, không giữ bàn khi chưa cọc. quá số khách: thêm 500 nghìn/người, tối đa 2 người/bàn.
    khách chọn bàn trên web: bàn giữ tạm DEP_HOLD_MIN phút (luật Firestore cho tối đa 36 phút) để chuyển cọc qua mã QR.
    quản lý bấm "đã nhận cọc": bàn khoá tới sáng hôm sau trên web (khách không tới thì quản lý mở bàn bằng nút huỷ / sửa).
@@ -2459,15 +2467,16 @@ const holdKey=(date,table)=>date+"_"+String(table).toUpperCase();
 const DEP_NIGHTS=["2026-12-24","2026-12-25","2026-12-26","2026-12-31"],DEP_HOLD_MIN=30;
 const DEP_BANK={name:"VPBank",bin:"970432",acct:"238599598",holder:"VUONG TOAN KIEN"};
 const DEP_MIN=[["V1, V2",/^V[12]$/,10e6,7],["V3, V4, V5, SV1",/^(V[345]|SV1)$/,12e6,7],["SV2, SV3, SV4, V6",/^(SV[234]|V6)$/,15e6,7],
-  ["C2, C3, C4, C7, C8",/^C[23478]$/,8e6,5],["C1, C5, C6, C9 tới C14",/^C/,0,5],["D1, D2",/^D/,0,4]];
+  ["C2, C3, C4, C7, C8",/^C[23478]$/,8e6,5],["C1, C5, C6, C9 tới C14",/^C/,0,5],["D1, D2",/^D/,0,4],["B1 tới B4",/^B/,0,3,1]];
 const depNight=d=>DEP_NIGHTS.includes(d);
 const depAmt=t=>/^S?V\d/.test(String(t||"").toUpperCase())?5e6:2e6;
 const depMin=t=>DEP_MIN.find(r=>r[1].test(String(t||"").toUpperCase()));
-/* đêm có cọc: mỗi bàn nhận tối đa số khách của bàn + 2 (anh Minh 21/12). quá thì form báo khách chọn bàn lớn hơn, không cho gửi (anh chọn 24/12) */
-const depCap=t=>{const r=depMin(t);return r?r[3]+2:0};
+/* đêm có cọc: mỗi bàn nhận tối đa số khách của bàn + 2 (anh Minh 21/12), quầy bar không cộng thêm. quá thì form báo khách chọn bàn lớn hơn, không cho gửi (anh chọn 24/12) */
+const depCap=t=>{const r=depMin(t);return r?r[3]+(isBar(t)?0:2):0};
 const overCap=(date,t,g)=>{const n=+String(g||"").replace(/\D/g,""),cap=t&&depNight(date)?depCap(t):0;return cap&&n>cap?n:0};
-const overMsg=(t,n)=>`bàn ${t} tối đa ${depCap(t)} người, bạn đi ${n} người. `+(n>depCap("V1")?`nhóm này cần hơn một bàn: bỏ chọn bàn rồi gửi, quán gọi xếp giúp. cần gấp thì gọi ${HOTLINE_SHOW.replace(/ /g,"\u00a0")}.`:`chọn bàn ${n>depCap("C1")?"V hoặc SV":"C, V hoặc SV"} nhé. hết bàn thì gọi ${HOTLINE_SHOW.replace(/ /g,"\u00a0")}.`);
-const depOrder=r=>r[2]?vnd(r[2]):"1 combo";
+const overMsg=(t,n)=>`bàn ${t} tối đa ${depCap(t)} người, bạn đi ${n} người. `+(n>depCap("V1")?`nhóm này cần hơn một bàn: bỏ chọn bàn rồi gửi, quán gọi xếp giúp. cần gấp thì gọi ${HOTLINE_SHOW.replace(/ /g,"\u00a0")}.`:`chọn bàn ${n>depCap("C1")?"V hoặc SV":n>depCap("D1")?"C, V hoặc SV":"C, D, V hoặc SV"} nhé. hết bàn thì gọi ${HOTLINE_SHOW.replace(/ /g,"\u00a0")}.`);
+/* order tối thiểu: tiền, 1 combo, hoặc jug / combo ở quầy bar (trong bảng ghi ngắn để điện thoại không xuống dòng) */
+const depOrder=(r,full)=>r[2]?vnd(r[2]):r[4]?(full?"bình jug hoặc combo":"jug / combo"):"1 combo";
 const depMemo=(id,table)=>`BLK46 ${bookRef(id)} ${String(table).toUpperCase()}`;
 /* đã nhận cọc: giữ bàn tới 8h sáng hôm sau (trước 8h sáng vẫn tính là đêm hôm trước) */
 const nightEnd=date=>{const [y,mo,d]=date.split("-").map(Number);return Date.UTC(y,mo-1,d+1,1,0)};
@@ -2527,7 +2536,7 @@ function watchHoldsFor(date,B){
 }
 function tableMap(sel){
   const pct=(v,t)=>(v/t*100).toFixed(2)+"%";
-  return `<div class="tmap-wrap"><div class="tmap"><img src="brand/so-do-ban-3d.webp" srcset="brand/so-do-ban-3d-1200.webp 1200w, brand/so-do-ban-3d.webp 2000w" sizes="(max-width:699px) 720px, 580px" alt="sơ đồ bàn BLK46: 26 bàn, khu SV, V, C và D" width="2000" height="1095">
+  return `<div class="tmap-wrap"><div class="tmap"><img src="brand/so-do-ban-3d.webp?v=2" srcset="brand/so-do-ban-3d-1200.webp?v=2 1200w, brand/so-do-ban-3d.webp?v=2 2000w" sizes="(max-width:699px) 720px, 580px" alt="sơ đồ BLK46: 26 bàn ở khu SV, V, C, D và 4 chỗ quầy bar B1 tới B4" width="2000" height="1095">
     ${TABLE_SPOTS.map(([t,x,y,w,h,round])=>`<button type="button" class="tspot${round?" round":""} k-${spotKind(t)}${t===sel?" sel":""}" data-t="${t}" aria-label="bàn ${t}" aria-pressed="${t===sel}" style="left:${pct(x-w/2,MAP_W)};top:${pct(y-h/2,MAP_H)};width:${pct(w,MAP_W)};height:${pct(h,MAP_H)}"></button>`).join("")}
   </div></div>
   <div class="tmap-legend"><span><i class="lg free"></i>bàn trống</span><span><i class="lg taken"></i>đã có khách đặt ngày này</span><span><i class="lg sel"></i>bàn bạn chọn</span><span class="tmap-swipe">vuốt ngang để xem cả sơ đồ</span></div>
@@ -2540,7 +2549,7 @@ function paintMap(B){
   const dt=HOLDS.date?dateHint(isoToDM(HOLDS.date)):"";
   const di=dmToIso(B.dateText),over=overCap(di,B.table,B.guests),gq=document.getElementById("gReq");if(gq)gq.hidden=!(B.table&&depNight(di));
   if(B.capErr&&!over&&(+B.guests||!B.table)){B.capErr=false;B.err="";const be=document.getElementById("bErr");if(be)be.textContent=""} // khách đã sửa: xoá dòng báo cũ cạnh nút gửi
-  p.innerHTML=B.table?`đã chọn <b>bàn ${esc(B.table)}</b>${dt?` · ${esc(dt)}`:""} <button type="button" class="linkbtn" data-tclear>bỏ chọn</button>${over?`<p class="hold-note bad">${esc(overMsg(B.table,over))}</p>`:""}`
+  p.innerHTML=B.table?`đã chọn <b>bàn ${esc(B.table)}</b>${isBar(B.table)?" · quầy bar, nhóm 2 đến 3 khách":""}${dt?` · ${esc(dt)}`:""} <button type="button" class="linkbtn" data-tclear>bỏ chọn</button>${over?`<p class="hold-note bad">${esc(overMsg(B.table,over))}</p>`:""}`
     :HOLDS.bumped?`bàn bạn chọn vừa có khách khác đặt, chọn bàn khác nhé.`
     :HOLDS.date?`chưa chọn bàn: quán sẽ xếp bàn cho bạn.`:`gõ ngày trước để xem bàn nào còn trống.`;
   HOLDS.bumped=false;
@@ -2556,10 +2565,10 @@ function paintDep(B){
   if(!depNight(d)){el.hidden=true;el.innerHTML="";el.dataset.d="";return}
   if(el.dataset.d!==d){el.dataset.d=d;el.hidden=false;
     el.innerHTML=`<p class="dep-h">ĐÊM ${esc(fmtDate(d))}: GIỮ BÀN BẰNG CỌC</p><p class="dep-t" id="depT"></p>
-    <ul class="dep-l"><li>cọc bàn ngồi (V, SV) ${vnd(5e6)}, bàn đứng (C, D) ${vnd(2e6)}.</li><li>chưa nhận cọc thì quán chưa giữ bàn. đã cọc, quán giữ bàn tới 22h30.</li><li>quá số khách của bàn: thêm ${vnd(5e5)}/người, tối đa 2 người.</li></ul>
+    <ul class="dep-l"><li>cọc bàn ngồi (V, SV) ${vnd(5e6)}, bàn đứng (C, D) và quầy bar (B) ${vnd(2e6)}.</li><li>chưa nhận cọc thì quán chưa giữ bàn. đã cọc, quán giữ bàn tới 22h30.</li><li>quá số khách của bàn: thêm ${vnd(5e5)}/người, tối đa 2 người. quầy bar nhận tối đa 3 người.</li></ul>
     <details class="dep-m"><summary>order tối thiểu từng bàn</summary><table>${DEP_MIN.map(r=>`<tr><th scope="row">${r[0]}</th><td>${depOrder(r)}</td><td>${r[3]} khách</td></tr>`).join("")}</table></details>`}
   const t=B.table,r=t&&depMin(t),dt=document.getElementById("depT");
-  if(dt){dt.hidden=!r;dt.innerHTML=r?`bàn <b>${esc(t)}</b>: order tối thiểu ${depOrder(r)}, ${r[3]} khách. cọc <b>${vnd(depAmt(t))}</b>.`:""}
+  if(dt){dt.hidden=!r;dt.innerHTML=r?`bàn <b>${esc(t)}</b>: order tối thiểu ${depOrder(r,true)}, ${r[3]} khách. cọc <b>${vnd(depAmt(t))}</b>.`:""}
 }
 /* ô giờ: gõ liền 4 số (2230) là ra 22:30, khỏi bấm sang ô phút. gõ 9 → 09 */
 const fmtTime=v=>{let d=String(v||"").replace(/\D/g,"");if(d&&+d[0]>2)d="0"+d;d=d.slice(0,4);return d.length>2?d.slice(0,2)+":"+d.slice(2):d};
@@ -2604,9 +2613,9 @@ async function syncHold(id,prev,next){
    đơn ghi ngày đã qua (đơn TEST lúc chạy thử) không giữ bàn của đêm nay.
    trong đêm: bàn có promoter trống lại khi khách chấm xong; bàn khách không cần promoter giữ tới hết đêm. */
 const busyTables=exceptId=>{const nt=isoOfVN(Date.now()-8*3600e3);const tonight=b=>b.seatedAt?isoOfVN(b.seatedAt-8*3600e3)===nt&&b.date>=nt:b.date===nt;return new Set(S.bookings.filter(b=>b.status==="seated"&&b.id!==exceptId&&b.table&&tonight(b)&&(b.noIdol||!(b.code&&(b.idolIds||[]).length&&(b.idolIds||[]).every(id=>ratedSet(b).has(id))))).map(b=>String(b.table).toUpperCase()))};
-// Sơ đồ bàn BLK46 (sơ đồ 3D anh Minh gửi 17/12/2026, 26 bàn): V vip sofa hàng trên, C bàn đứng (C11–C14 mới, cạnh quầy bar), D hai bên DJ, SV super vip.
-const DEFAULT_TABLES=["V1","V2","V3","V4","V5","V6","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","D1","D2","SV1","SV2","SV3","SV4"];
-const TABLE_ZONES=[["SV","khu SV"],["V","khu V"],["C","khu C"],["D","khu D"]];
+// Sơ đồ bàn BLK46 (sơ đồ 3D anh Minh gửi 17/12/2026, 26 bàn): V vip sofa hàng trên, C bàn đứng (C11–C14 mới, cạnh quầy bar), D hai bên DJ, SV super vip. B: 4 chỗ khách GA ở quầy bar (24/12/2026).
+const DEFAULT_TABLES=["V1","V2","V3","V4","V5","V6","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","D1","D2","SV1","SV2","SV3","SV4","B1","B2","B3","B4"];
+const TABLE_ZONES=[["SV","khu SV"],["V","khu V"],["C","khu C"],["D","khu D"],["B","quầy bar"]];
 const tableZone=t=>{const z=TABLE_ZONES.find(([p])=>new RegExp("^"+p+"\\d").test(t));return z?z[1]:"khác"};
 function tableSelect(id,cur,exceptId,optional,date){
   const list=S.tables||[];const now=busyTables(exceptId);const booked=date?bookedOn(date,exceptId):new Set();const busy=new Set([...now,...booked]);const c=String(cur||"").toUpperCase();
@@ -2630,7 +2639,7 @@ function adminBookings(p){
     ${reqN?`<span class="pill warn">${reqN} yêu cầu chờ xác nhận</span>`:""}</div>
   <details class="tblcfg" ${(S.tables||[]).length?"":"open"}><summary>sơ đồ bàn · ${(S.tables||[]).length?`${S.tables.length} bàn`:"chưa nhập"}</summary>
     <p class="note" style="margin:6px 0">gõ đúng số bàn như trên sơ đồ ở quán, cách nhau bằng dấu phẩy hoặc xuống dòng. quản lý chỉ tạo được mã bàn khi chọn bàn trong danh sách này.</p>
-    <textarea id="tblList" rows="3" placeholder="V1, V2, C1, C2, D1, SV1…">${esc((S.tables||[]).join(", "))}</textarea>
+    <textarea id="tblList" rows="3" placeholder="V1, V2, C1, C2, D1, SV1, B1…">${esc((S.tables||[]).join(", "))}</textarea>
     <div class="rowbtns"><button class="ghostbtn" id="tblSave">lưu sơ đồ bàn</button><span class="muted" id="tblMsg"></span></div></details>
   ${djCfgHTML()}
   ${voucherListHTML(f,td,nt)}
@@ -2961,9 +2970,9 @@ function pointsOut(){
    - file chỉ đọc trên máy này, không tải lên đâu: chỉ lưu số phiếu, giờ đóng phiếu, tiền tính điểm. */
 const NIGHT_SEND_H=10,PTS_HAND_MAX=1e7,NIGHT_SLACK=30*60e3;
 /* chữ đầu số bàn → tên khu trên máy bán hàng (đúng với file máy bán hàng 11/12/2026: V1–V6 nằm ở "Khu VIP") */
-const POS_AREA={SV:"khu sv",V:"khu vip",C:"khu c",D:"khu d"};
+const POS_AREA={SV:"khu sv",V:"khu vip",C:"khu c",D:"khu d",B:"khu bar"};
 const lc=s=>String(s??"").normalize("NFC").toLowerCase().replace(/\s+/g," ").trim();
-const areaOfTable=t=>{const m=String(t||"").toUpperCase().match(/^(SV|V|C|D)\d/);return m?POS_AREA[m[1]]:""};
+const areaOfTable=t=>{const m=String(t||"").toUpperCase().match(/^(SV|V|C|D|B)\d/);return m?POS_AREA[m[1]]:""};
 // máy bán hàng ghi C01, D01, có khi thừa dấu (C11.): bỏ dấu và số 0 đứng đầu để khớp C1, D1, C11 trên web
 const tableKey=t=>String(t||"").normalize("NFC").toUpperCase().replace(/^BÀN\s*/,"").replace(/[^A-Z0-9]/g,"").replace(/^([A-Z]+)0+(?=\d)/,"$1");
 let xlsLoad=null;
