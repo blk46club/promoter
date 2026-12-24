@@ -323,7 +323,8 @@ const dmy_ = (iso) => iso.slice(8) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 
  * script quét thêm mọi đơn đã xác nhận của 7 ngày tới và gửi đơn nào chưa có tin. Đơn đã gửi thì không gửi lại.
  *
  * Đêm có cọc (thêm 23/12/2026): mẫu tin nói "quán đã giữ bàn", nên đơn của các đêm trong ZNS.demCoc chỉ được
- * nhắn sau khi quán nhận cọc (quản lý bấm "đã nhận cọc", hoặc bàn có số tiền trong sheet cọc). Giờ giữ bàn
+ * nhắn sau khi quán nhận cọc (quản lý bấm "đã nhận cọc", hoặc bàn có số tiền trong sheet cọc). Chỗ GA không cần
+ * cọc (24/12/2026): quản lý bấm xác nhận là nhắn, như đêm thường. Giờ giữ bàn của đơn đã cọc
  * trong tin là 22:30 theo quy định cọc, không phải mốc 8h sáng mà web dùng để khoá sơ đồ bàn.
  * Đơn nào chưa gửi được thì nhật ký ghi mã đơn và lý do.
  * kiemZaloCoc()   chạy tay, chỉ đọc: từng đơn đã cọc đã được nhắn chưa, chưa thì vì sao. Không gửi gì.
@@ -385,10 +386,13 @@ function guiZaloXacNhan() {
   } finally { lock.releaseLock(); }
 }
 
+/* đơn đêm có cọc mà quán chưa nhận cọc. chỗ GA (GA1–GA6) không cần cọc: sửa cùng lúc với depNeed trong public/index.html */
+function choCoc_(b) { return ZNS.demCoc.includes(b.date) && !b.deposit && !/^GA\d/i.test(String(b.table || "")); }
+
 /* vì sao đơn này chưa được nhắn ("" = nhắn được ngay) */
 function lyDoCho_(b, now, last) {
   if (b.status === "requested") return "chưa bấm xác nhận";
-  if (ZNS.demCoc.includes(b.date) && !b.deposit) return "đêm có cọc, chưa nhận cọc";
+  if (choCoc_(b)) return "đêm có cọc, chưa nhận cọc";
   if (b.date > last) {
     const tu = isoAdd_(b.date, -ZNS.maxDaysAhead);
     return "đêm còn hơn " + ZNS.maxDaysAhead + " ngày, sẽ gửi sau " + ZNS.sweepHour + "h ngày " + tu.slice(8) + "/" + tu.slice(5, 7);
@@ -436,7 +440,7 @@ function kiemZaloCoc() {
     console.log(b.date.slice(8) + "/" + b.date.slice(5, 7) + " · bàn " + (b.table || "?") + " · mã " + maDat_(b) + " · " + (phone ? an_(phone) : "không có số") + " · " + kq);
   });
   console.log("TỔNG: " + coc.length + " đơn đã cọc · " + gui + " đã gửi (" + cu + " tin bản cũ) · " + chua + " chưa gửi");
-  console.log("đêm có cọc mà chưa nhận cọc: " + list.filter((b) => ZNS.demCoc.includes(b.date) && !b.deposit).length + " đơn, script không nhắn");
+  console.log("đêm có cọc mà chưa nhận cọc: " + list.filter(choCoc_).length + " đơn, script không nhắn");
   console.log("quét bù hôm nay: " + (daQuet ? "đã chạy" : "chưa chạy"));
 }
 
@@ -574,7 +578,7 @@ function donDauCu_(p, now) {
  * Quản lý ghi bàn đã nhận cọc vào sheet cọc: mỗi đêm một tab, tên tab là ngày (24/12, 25/12, 31/12).
  * Tab phải có dòng tiêu đề với cột "Bàn" và cột "Cọc". Các cột "Tên khách", "Số lượng người", "Tgian lên",
  * "SĐT", "SALE" có thì lấy thêm, không có cũng được. Tab có tên không phải ngày thì bỏ qua.
- * Dòng nào có số bàn đúng sơ đồ (V1–V6, C1–C14, D1–D2, SV1–SV4) và có số tiền ở cột Cọc thì script:
+ * Dòng nào có số bàn đúng sơ đồ (V1–V6, C1–C14, D1–D2, SV1–SV4, GA1–GA6) và có số tiền ở cột Cọc thì script:
  *   - tạo đặt bàn trên web: đã xác nhận, đã cọc, nguồn "sheet cọc", hiện trong trang quản lý như mọi đặt bàn;
  *   - khoá bàn đó trên sơ đồ khách tới 8h sáng hôm sau.
  * Xoá số cọc (hoặc xoá dòng) trong sheet: đặt bàn do script tạo chuyển "đã huỷ", bàn mở lại.
@@ -590,7 +594,7 @@ function donDauCu_(p, now) {
  */
 const COC = {
   tables: ["V1", "V2", "V3", "V4", "V5", "V6", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14",
-    "D1", "D2", "SV1", "SV2", "SV3", "SV4"],
+    "D1", "D2", "SV1", "SV2", "SV3", "SV4", "GA1", "GA2", "GA3", "GA4", "GA5", "GA6"],
   source: "sheet cọc",
   every: 10,              // phút, lịch dự phòng
 };
@@ -721,7 +725,7 @@ function dongBoDem_(token, iso, rows) {
     const id = idOf(r.table), cur = byId[id], hk = iso + "_" + r.table;
     want[id] = 1;
     if (cur && cur.status === "seated") return;                       // khách đã đến: không đụng
-    const other = all.find((b) => b.id !== id && String(b.table || "").toUpperCase() === r.table && b.status !== "cancelled" &&
+    const other = all.find((b) => b.id !== id && String(b.table || "").toUpperCase() === r.table && b.status !== "cancelled" && !b.leftAt &&   // leftAt: khách đã về, bàn trống lại
       (b.status === "seated" || !b.holdUntil || Number(b.holdUntil) > now));
     const h = holds[hk];
     const hOther = h && h.bookingId !== id && (h.seated || !h.until || Number(h.until) > now);
