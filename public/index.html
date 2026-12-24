@@ -351,7 +351,7 @@ h1.display.rate-name{font-size:clamp(44px,8vw,80px);line-height:1.25;margin:0 0 
 /* bảng chỗ ngồi đêm nay của quản lý: mỗi ô một bàn, một nút */
 .floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin:8px 0 4px}
 .fl{display:grid;gap:8px;align-content:space-between;border:1px solid var(--line);background:var(--card);padding:10px;min-width:0}
-.fl-h{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center}
+.fl-h{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;gap:0 8px;align-items:center}
 .fl-h b{font-family:var(--display);font-weight:400;font-size:var(--fs-xl);line-height:1;grid-row:span 2}
 .fl-h span{font-size:var(--fs-xs);color:var(--concrete);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl button{min-height:44px;width:100%;padding:8px}
@@ -2741,7 +2741,7 @@ function floorHTML(){
     const [k,id,lb,arm]=b?["left",b.id,"khách về",leftArm(b)]:d?["come",d.id,"khách đến",""]:["walk",x,"khách vào",""];
     return `<div class="fl${b?" on":""}"><div class="fl-h"><b>${esc(x)}</b><span>${b?`vào ${fmtHM(b.seatedAt||b.updatedAt)}${allRated(b)?" · đã đánh giá":""}`:d?`đặt ${esc(d.time||"")}${depNight(d.date)&&!d.deposit?" · chờ cọc":""}`:"trống"}</span><span>${n&&n.guestName?esc(guestLabel(n)):""}</span></div>
       <button type="button" class="ghostbtn" data-fl="${k}" data-fid="${esc(id)}" data-arm="${esc(arm)}" aria-label="${lb}, bàn ${esc(x)}">${lb}</button></div>`};
-  return `<details class="tblcfg" id="floor"${S.floorShut?"":" open"}><summary>đang có khách · ${Object.keys(sat).length} bàn</summary>
+  return `<details class="tblcfg" id="floor"${S.floorShut?"":" open"}><summary>đêm nay · ${Object.keys(sat).length} bàn đang có khách</summary>
     <p class="note" style="margin:6px 0">khách về thì bấm "khách về", bàn mở lại ngay trên web cho khách sau. khách vãng lai vào chỗ GA thì bấm "khách vào" để web khoá ô đó. nút nào cũng bấm 2 lần.</p>
     <div class="floor">${[...ga,...rest].map(tile).join("")}</div></details>`;
 }
@@ -2767,12 +2767,12 @@ async function walkIn(btn,t){
   const nt=nightNow(),now=Date.now(),id="b"+rid(12);
   if(busyTables().has(t)||bookedOn(nt).has(t)){btn.textContent="chỗ này vừa có khách";return}
   btn.disabled=true;btn.textContent="đang khoá ô…";
+  const code=newCode(),b={guestName:"khách vãng lai",phone:"",date:nt,time:fmtHM(now).replace("h",":"),guests:"",table:t,idolIds:[],noIdol:true,note:"",status:"seated",source:"admin",code,createdAt:now,updatedAt:now,seatedAt:now};
+  if(!await syncHold(id,null,b)){btn.disabled=false;btn.textContent="vừa có khách đặt trên web hoặc mạng lỗi, xem lại";return} // khoá ô trước, ghi lượt sau
   try{
-    const code=newCode(),b={guestName:"khách vãng lai",phone:"",date:nt,time:fmtHM(now).replace("h",":"),guests:"",table:t,idolIds:[],noIdol:true,note:"",status:"seated",source:"admin",code,createdAt:now,updatedAt:now,seatedAt:now};
     await S.db.doc("bills/"+code).set({code,bookingId:id,createdAt:now});
     await S.db.doc("bookings/"+id).set(b);
-    await syncHold(id,null,b);
-  }catch(_){btn.disabled=false;btn.textContent="chưa lưu được, thử lại"}
+  }catch(_){await syncHold(id,b,null);btn.disabled=false;btn.textContent="chưa lưu được, thử lại"}
 }
 function bookingCard(b){
   const [st,cls]=STATUS[b.status]||["",""];
