@@ -1875,10 +1875,30 @@ function openPromoPoster(dow){
    ảnh thật của các đêm đã qua, 4 album theo thứ tự anh Minh đặt (25/12/2026). chỉ dùng ảnh anh Minh đã duyệt.
    mỗi ảnh có 2 bản: bản to giữ khung gốc (~99 KB, chỉ tải khi bấm) và bản nhỏ cùng tên thêm "-s" trong moments/<album>/ cho lưới.
    w, h: cỡ bản to. pos: tâm cắt trong lưới. big: bản to nằm chỗ khác.
-   mỗi album 4 ảnh dọc + 6 ảnh ngang thì lưới kín, không hở ô. album chưa có ảnh thì không hiện */
+   lưới kín, không hở ô khi số ảnh dọc chẵn và (dọc + 2 × ngang) chia hết cho 4: 4 dọc + 6 ngang, hoặc 2 dọc + 5 ngang.
+   album chưa có ảnh thì không hiện */
 const ALBUMS=[
-  {key:"birthday",name:"BIRTHDAY",line:"sinh nhật ở blk.",pics:[]},
-  {key:"wedding",name:"WEDDING",line:"cưới xong, cả hội kéo về blk.",pics:[]},
+  {key:"birthday",name:"BIRTHDAY",line:"sinh nhật ở blk.",pics:[
+    {f:"01",w:1600,h:1066,alt:"mưa kim tuyến, nhân viên giơ bảng HAPPY BIRTHDAY MR HAI, bánh kem đã thắp nến"},
+    {f:"02",w:1000,h:1500,alt:"khách đội vương miện, đeo kính đen, thổi nến trên bánh dâu"},
+    {f:"03",w:998,h:1500,pos:"50% 0%",alt:"chủ tiệc ngả đầu cười dưới bảng HAPPY BIRTHDAY UYEN CHI"},
+    {f:"04",w:1600,h:1064,alt:"chủ tiệc bê bánh kem, bạn bè vây quanh giơ điện thoại quay"},
+    {f:"05",w:1325,h:883,pos:"50% 0%",alt:"bảng HAPPY BIRTHDAY CO GIAO THAO giơ cao, mấy bàn tay đang vẫy"},
+    {f:"06",w:1600,h:1064,alt:"nhóm bạn gái nâng ly, một người giơ cao bánh kem"},
+    {f:"07",w:1600,h:1064,pos:"50% 0%",alt:"chủ tiệc nâng ly đứng dưới bảng đèn, bên cạnh là bánh kem"},
+  ]},
+  {key:"wedding",name:"WEDDING",line:"hai cặp đôi, hai đêm: 23.10 và 28.11.",pics:[
+    {f:"01",w:1600,h:1066,pos:"50% 100%",alt:"cả quán giơ tay chúc mừng, cô dâu chú rể đứng giữa mưa kim tuyến dưới bảng HAPPILY EVER AFTER"},
+    {f:"02",w:1000,h:1500,alt:"cô dâu đeo kính đen, chú rể giơ giấy chứng nhận kết hôn in logo BLK"},
+    {f:"03",w:998,h:1500,alt:"cô dâu đội khăn voan hôn má chú rể dưới bảng HAPPILY EVERAFTER"},
+    {f:"04",w:1600,h:1128,pos:"50% 0%",alt:"cô dâu đội mũ lưỡi trai đen, đeo kính đen, tay vén khăn voan"},
+    {f:"05",w:1600,h:1066,pos:"50% 100%",alt:"chú rể hôn má cô dâu, khách đứng quanh vỗ tay"},
+    {f:"06",w:1000,h:1500,alt:"cô dâu váy đỏ và chú rể tựa đầu vào nhau, nhắm mắt cười"},
+    {f:"07",w:1600,h:1064,alt:"cô dâu chú rể và một người bạn chụp chung, hai người chu môi"},
+    {f:"08",w:1000,h:1500,alt:"chú rể hé mắt nhìn sau tờ giấy chứng nhận kết hôn"},
+    {f:"09",w:1600,h:1066,pos:"50% 100%",alt:"cô dâu chú rể tạo dáng cùng nhóm bạn quanh bàn"},
+    {f:"10",w:1600,h:1064,alt:"cô dâu đeo kính đen giơ tay chào"},
+  ]},
   {key:"daddys-home",name:"DADDY'S HOME",line:"đêm thứ 6, 06.11.",pics:[
     {f:"01",w:1600,h:1067,alt:"MC cầm mic, cả nhóm giơ tay sau lưng DJ"},
     {f:"02",w:1000,h:1500,alt:"khách mặc váy đen nhảy bên cạnh quầy"},
