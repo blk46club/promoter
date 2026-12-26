@@ -681,18 +681,19 @@ html.xmas .fly{container-type:inline-size}
 /* trang photo moment (#photo): lưới ảnh theo album. ảnh dọc 1 ô, ảnh ngang 2 ô, cùng chiều cao nên không bị cắt nhiều */
 .pm{padding-block:20px 48px}
 .pm h1{margin:14px 0 0;font-family:var(--display);font-weight:400;font-size:clamp(48px,9vw,84px);line-height:1.1;text-transform:uppercase}
-.pm-lede{margin:8px 0 0;color:var(--paper-2);font-size:var(--fs-body)}
 .pm-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .pm-nav button{min-height:44px;padding:0 16px;background:none;border:1px solid var(--concrete);color:var(--paper);font-family:var(--display);font-size:var(--fs-body);letter-spacing:.06em;cursor:pointer}
 .pm-nav button:hover{border-color:var(--acid);color:var(--acid)}
 .pm-al{margin-top:40px;scroll-margin-top:80px}
-.pm-al h2{margin:0;font-family:var(--display);font-weight:400;font-size:var(--fs-d-m);line-height:1.2;text-transform:uppercase}
-.pm-al p{margin:4px 0 14px;color:var(--paper-3);font-size:var(--fs-ui)}
+.pm-al h2{margin:0 0 14px;font-family:var(--display);font-weight:400;font-size:var(--fs-d-m);line-height:1.2;text-transform:uppercase}
 .pm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;grid-auto-flow:dense}
 .pm-t{position:relative;display:block;justify-self:stretch;align-self:stretch;aspect-ratio:4/5;padding:0;border:0;background:var(--frame);overflow:hidden;cursor:zoom-in}
 .pm-t.w{grid-column:span 2;aspect-ratio:3/2}
 .pm-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .35s}
 .pm-t:focus-visible{outline-offset:-4px}
+.pm-grid:not(.all) .later{display:none}
+.pm-more{display:flex;justify-content:center;margin-top:16px}
+.pm-more .sq{min-width:min(260px,100%)}
 @media (hover:hover){.pm-t:hover img{transform:scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.pm-t img{transition:none}.pm-t:hover img{transform:none}}
 @media (min-width:900px){.pm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pm-t.w{aspect-ratio:8/5}.pm-al{margin-top:56px}.pm-al h2{font-size:var(--fs-d-xl)}}
@@ -722,9 +723,9 @@ html.xmas .fly{container-type:inline-size}
 .sq{font:inherit;font-size:var(--fs-body);background:transparent;color:var(--ink);border:2px solid var(--ink);padding:0 18px;min-height:44px;cursor:pointer}
 .sq[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .sq:hover{background:var(--acid);color:var(--ink)}
-.ros .sq,.wk .sq{color:var(--paper);border-color:var(--paper);font-size:var(--fs-ui);font-weight:500}
+.ros .sq,.wk .sq,.pm .sq{color:var(--paper);border-color:var(--paper);font-size:var(--fs-ui);font-weight:500}
 .ros .sq[aria-pressed="true"],.wk .sq[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
-.ros .sq:hover,.wk .sq:hover{background:var(--acid);color:var(--ink)}
+.ros .sq:hover,.wk .sq:hover,.pm .sq:hover{background:var(--acid);color:var(--ink)}
 .ros .empty{margin-top:20px}
 .cards{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:24px;margin-inline:-16px;padding:28px 24px 12px;scrollbar-width:none}
 .cards::-webkit-scrollbar{display:none}
@@ -1876,9 +1877,11 @@ function openPromoPoster(dow){
    mỗi ảnh có 2 bản: bản to giữ khung gốc (~99 KB, chỉ tải khi bấm) và bản nhỏ cùng tên thêm "-s" trong moments/<album>/ cho lưới.
    w, h: cỡ bản to. pos: tâm cắt trong lưới. big: bản to nằm chỗ khác.
    lưới kín, không hở ô khi số ảnh dọc chẵn và (dọc + 2 × ngang) chia hết cho 4: 4 dọc + 6 ngang, hoặc 2 dọc + 5 ngang.
-   album chưa có ảnh thì không hiện */
+   album chưa có ảnh thì không hiện.
+   mỗi album chỉ hiện 3 ảnh đầu, bấm "xem thêm" mới mở hết (anh Minh 26/12). 3 ảnh đầu là 1 ngang + 2 dọc thì vừa kín một hàng.
+   ảnh chưa mở thì chưa tải; xem ảnh to vẫn lướt được đủ album */
 const ALBUMS=[
-  {key:"birthday",name:"BIRTHDAY",line:"sinh nhật ở blk.",pics:[
+  {key:"birthday",name:"BIRTHDAY",pics:[
     {f:"01",w:1600,h:1066,alt:"mưa kim tuyến, nhân viên giơ bảng HAPPY BIRTHDAY MR HAI, bánh kem đã thắp nến"},
     {f:"02",w:1000,h:1500,alt:"khách đội vương miện, đeo kính đen, thổi nến trên bánh dâu"},
     {f:"03",w:998,h:1500,pos:"50% 0%",alt:"chủ tiệc ngả đầu cười dưới bảng HAPPY BIRTHDAY UYEN CHI"},
@@ -1887,7 +1890,7 @@ const ALBUMS=[
     {f:"06",w:1600,h:1064,alt:"nhóm bạn gái nâng ly, một người giơ cao bánh kem"},
     {f:"07",w:1600,h:1064,pos:"50% 0%",alt:"chủ tiệc nâng ly đứng dưới bảng đèn, bên cạnh là bánh kem"},
   ]},
-  {key:"wedding",name:"WEDDING",line:"hai cặp đôi, hai đêm: 23.10 và 28.11.",pics:[
+  {key:"wedding",name:"WEDDING",pics:[
     {f:"01",w:1600,h:1066,pos:"50% 100%",alt:"cả quán giơ tay chúc mừng, cô dâu chú rể đứng giữa mưa kim tuyến dưới bảng HAPPILY EVER AFTER"},
     {f:"02",w:1000,h:1500,alt:"cô dâu đeo kính đen, chú rể giơ giấy chứng nhận kết hôn in logo BLK"},
     {f:"03",w:998,h:1500,alt:"cô dâu đội khăn voan hôn má chú rể dưới bảng HAPPILY EVERAFTER"},
@@ -1899,7 +1902,7 @@ const ALBUMS=[
     {f:"09",w:1600,h:1066,pos:"50% 100%",alt:"cô dâu chú rể tạo dáng cùng nhóm bạn quanh bàn"},
     {f:"10",w:1600,h:1064,alt:"cô dâu đeo kính đen giơ tay chào"},
   ]},
-  {key:"daddys-home",name:"DADDY'S HOME",line:"đêm thứ 6, 06.11.",pics:[
+  {key:"daddys-home",name:"DADDY'S HOME",pics:[
     {f:"01",w:1600,h:1067,alt:"MC cầm mic, cả nhóm giơ tay sau lưng DJ"},
     {f:"02",w:1000,h:1500,alt:"khách mặc váy đen nhảy bên cạnh quầy"},
     {f:"03",w:1000,h:1500,alt:"hai người bạn khoác vai nhau tạo dáng"},
@@ -1911,7 +1914,7 @@ const ALBUMS=[
     {f:"09",w:1600,h:1067,alt:"DJ đứng sau bàn trộn, khách phía trước giơ cao tay"},
     {f:"10",w:1600,h:1067,alt:"cả đám đông hướng về bàn DJ, nhiều người giơ điện thoại quay"},
   ]},
-  {key:"ladies-night",name:"LADIES NIGHT",line:"thứ 5 của các chị em.",pics:[
+  {key:"ladies-night",name:"LADIES NIGHT",pics:[
     {f:"01",w:1600,h:1067,big:"events/ladies-night-19-11.webp",alt:"nhóm bạn hoá trang chụp chung, một người mặc bộ đồ quả chuối vàng"},
     {f:"02",w:1000,h:1500,alt:"khách mặc váy trắng cầm quạt giấy, cười lớn"},
     {f:"03",w:1000,h:1500,alt:"người mặc đồ phi hành gia giơ bảng đèn WELCOME TO BLK"},
@@ -1924,18 +1927,20 @@ const ALBUMS=[
     {f:"10",w:1600,h:1067,pos:"50% 100%",alt:"khách đội mũ phi hành gia, giơ hai tay tạo dáng"},
   ]},
 ];
+const PM_CUT=3;
 const mmBig=(m,p)=>p.big||`moments/${m.key}/${p.f}.webp`,mmSmall=(m,p)=>`moments/${m.key}/${p.f}-s.webp`;
 function renderPhoto(){
   if(app.querySelector(".pm"))return; // trang tĩnh: dữ liệu bàn, promoter về thì không vẽ lại, ảnh khỏi chớp
   const list=ALBUMS.filter(m=>m.pics.length);
   app.innerHTML=`<section class="pm" aria-label="photo moment"><a class="back" href="#lineup">← về trang chính</a>
-    <h1>PHOTO MOMENT</h1><p class="pm-lede">mấy đêm đã qua ở blk. bấm vào ảnh để xem to.</p>
+    <h1>PHOTO MOMENT</h1>
     ${list.length>1?`<nav class="pm-nav" aria-label="chọn album">${list.map(m=>`<button type="button" data-al="${m.key}">${esc(m.name)}</button>`).join("")}</nav>`:""}
-    ${list.map(m=>`<section class="pm-al" id="mm-${m.key}"><h2>${esc(m.name)}</h2><p>${esc(m.line)}</p>
-      <div class="pm-grid">${m.pics.map((p,k)=>`<button type="button" class="pm-t${p.w>p.h?" w":""}" data-mm="${m.key}" data-k="${k}" aria-label="xem to: ${esc(p.alt)}"><img src="${mmSmall(m,p)}" alt="" loading="lazy" decoding="async"${p.pos?` style="object-position:${p.pos}"`:""}></button>`).join("")}</div></section>`).join("")}
+    ${list.map(m=>`<section class="pm-al" id="mm-${m.key}"><h2>${esc(m.name)}</h2>
+      <div class="pm-grid">${m.pics.map((p,k)=>`<button type="button" class="pm-t${p.w>p.h?" w":""}${k<PM_CUT?"":" later"}" data-mm="${m.key}" data-k="${k}" aria-label="xem to: ${esc(p.alt)}"><img src="${mmSmall(m,p)}" alt="" loading="lazy" decoding="async"${p.pos?` style="object-position:${p.pos}"`:""}></button>`).join("")}</div>${m.pics.length>PM_CUT?`<div class="pm-more"><button type="button" class="sq" data-more="${m.key}" aria-label="xem thêm ${m.pics.length-PM_CUT} ảnh ${esc(m.name)}">xem thêm ${m.pics.length-PM_CUT} ảnh</button></div>`:""}</section>`).join("")}
   </section>`;
-  app.querySelector(".pm").onclick=e=>{const a=e.target.closest("[data-al]"),t=e.target.closest("[data-mm]");
-    if(a)goTo("mm-"+a.dataset.al);else if(t)openMoment(t.dataset.mm,+t.dataset.k)};
+  app.querySelector(".pm").onclick=e=>{const a=e.target.closest("[data-al]"),t=e.target.closest("[data-mm]"),x=e.target.closest("[data-more]");
+    if(a)goTo("mm-"+a.dataset.al);else if(t)openMoment(t.dataset.mm,+t.dataset.k);
+    else if(x){const g=x.closest(".pm-al").querySelector(".pm-grid");g.classList.add("all");x.parentNode.remove();g.querySelector(".later").focus({preventScroll:true})}};
 }
 /* ảnh to: nút trái phải, phím mũi tên, vuốt ngang trên điện thoại. đi vòng trong một album */
 function openMoment(key,k){
