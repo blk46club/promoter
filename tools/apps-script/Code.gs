@@ -16,6 +16,9 @@
  *   BLK46 - Báo cáo tuần / 2026 / Báo cáo tuần 16-11-2026 đến 22-11-2026 (Google Sheet)
  * Chỉ có con số, không có tên hay số điện thoại khách. Chạy caiDatHangTuan() một lần để đặt lịch.
  * Muốn xem ngay tuần đang chạy: chạy baoCaoTuanNay().
+ * Thêm 27/12/2026: khách ở lại web bao lâu (mốc 10 giây, 30 giây, 1 phút, 3 phút), xem hồ sơ promoter,
+ * tin Zalo đã gửi, tích điểm. File báo cáo tuần cũng được chia sẻ quyền xem cho các email trong XEM_CUNG
+ * (như file "Đặt bàn …"), để Claude đọc và nhắn tóm tắt cho anh Minh mỗi sáng thứ 2.
  *
  * Chia sẻ quyền xem file "Đặt bàn …" (thêm 14/11/2026): mỗi lần lưu, file được chia sẻ quyền
  * Người xem cho các email trong Script Properties XEM_CUNG (nhiều email thì cách nhau dấu phẩy),
@@ -151,7 +154,8 @@ function caiDatHangTuan() {
 }
 
 // các bước khách đi qua trên web (web chỉ đếm, không hiện số; số chỉ xem trong báo cáo tuần này)
-const FX_STEPS = [["mo", "mở web"], ["form", "mở form đặt bàn"], ["dien", "bắt đầu điền"], ["gui", "bấm gửi"], ["xong", "gửi xong"], ["goi", "bấm gọi hotline"], ["vform", "mở form voucher"], ["vc", "nhận voucher"]];
+const FX_STEPS = [["mo", "mở web"], ["t10", "ở lại từ 10 giây"], ["t30", "ở lại từ 30 giây"], ["t60", "ở lại từ 1 phút"], ["t180", "ở lại từ 3 phút"],
+  ["prof", "xem hồ sơ promoter"], ["form", "mở form đặt bàn"], ["dien", "bắt đầu điền"], ["gui", "bấm gửi"], ["xong", "gửi xong"], ["goi", "bấm gọi hotline"], ["vform", "mở form voucher"], ["vc", "nhận voucher"]];
 const FX_ERRS = [["e_dx", "quên chọn Mr/Miss"], ["e_ngay", "ngày sai hoặc đã qua"], ["e_gio", "giờ sai hoặc đã qua"], ["e_sdt", "số điện thoại sai"], ["e_ban", "bàn vừa có người"], ["e_full", "promoter đã kín"], ["e_mang", "lỗi mạng, chưa gửi được"]];
 const SRC_NAMES = { "fb": "facebook (không gắn mã)", "ig": "instagram (không gắn mã)", "tiktok": "tiktok (không gắn mã)", "zalo": "zalo", "google": "google",
   "threads": "threads (không gắn mã)",
@@ -175,17 +179,22 @@ function baoCaoTuan(mon) {
 
   const step = (a, k) => funnel.filter((x) => inWeek(x.date, a)).reduce((t, x) => t + (Number(x[k]) || 0), 0);
   const nights = (a) => byNight.filter((b) => inWeek(b.date || "", a));
+  // ngày đã đo thời gian ở lại (có ít nhất một người qua mốc 10 giây): chỉ so các mốc với người mở web của những ngày này
+  const moDo = (a) => { const fw = funnel.filter((x) => inWeek(x.date, a)), d = new Set(fw.filter((x) => x.t10).map((x) => x.date));
+    return fw.filter((x) => d.has(x.date)).reduce((t, x) => t + (Number(x.mo) || 0), 0); };
   const sum = (a) => {
     const nb = nights(a), seated = nb.filter((b) => b.status === "seated");
     return {
       visits: visits.filter((v) => inWeek(v.date, a)).reduce((t, v) => t + (Number(v.n) || 0), 0),
-      mo: step(a, "mo"), form: step(a, "form"), xong: step(a, "xong"), goi: step(a, "goi"), vc: step(a, "vc"),
+      mo: step(a, "mo"), moT: moDo(a), t10: step(a, "t10"), t30: step(a, "t30"), t60: step(a, "t60"), t180: step(a, "t180"), prof: step(a, "prof"),
+      form: step(a, "form"), dien: step(a, "dien"), gui: step(a, "gui"), xong: step(a, "xong"), goi: step(a, "goi"), vc: step(a, "vc"),
       don: nb.filter((b) => b.status !== "cancelled").length, web: nb.filter((b) => b.source === "web" && b.status !== "cancelled").length,
       den: seated.length, huy: nb.filter((b) => b.status === "cancelled").length,
       khach: seated.reduce((t, b) => t + (Number(b.guests) || 0), 0),
     };
   };
   const A = sum(mon), B = sum(prev);
+  const Z = zaloTuan_(byNight, mon, prev), L = tichDiemTuan_(token, byNight, mon, prev);
   const pct = (x, y) => (y ? x / y : "");
   const now = Utilities.formatDate(new Date(), CFG.tz, "dd/MM/yyyy HH:mm");
   const done = Date.now() >= ms(next);
@@ -196,30 +205,83 @@ function baoCaoTuan(mon) {
   const ss = fileSheet_(folder, "Báo cáo tuần " + dmy_(mon) + " đến " + dmy_(sun));
 
   /* 1. tổng quan: tuần này so với tuần trước */
+  // mỗi dòng: [chữ, tuần này, tuần trước, kiểu]. kiểu: "" số, "%" tỉ lệ, "h" dòng tiêu đề, "đ" tiền
+  const ofMo = (k) => [pct(A[k], A.mo), pct(B[k], B.mo)];
+  // số mới từ 27/12 (thời gian ở lại, xem hồ sơ): tuần chưa đo thì để trống, không ghi 0
+  const moi = (k) => [A.moT ? A[k] : "", B.moT ? B[k] : ""];
+  const ofT = (k) => [A.moT ? pct(A[k], A.moT) : "", B.moT ? pct(B[k], B.moT) : ""];
   const ov = [
-    ["lượt mở web (đếm cũ: mỗi máy 1 lần / 30 phút)", A.visits, B.visits],
-    ["người mở web (bộ đếm nguồn khách)", A.mo, B.mo],
-    ["mở form đặt bàn", A.form, B.form],
-    ["gửi đặt bàn xong trên web", A.xong, B.xong],
-    ["tỉ lệ gửi xong / mở web", pct(A.xong, A.mo), pct(B.xong, B.mo)],
-    ["bấm gọi hotline", A.goi, B.goi],
-    ["nhận voucher", A.vc, B.vc],
-    ["bàn đặt cho các đêm trong tuần (không tính huỷ)", A.don, B.don],
-    ["trong đó khách tự đặt trên web", A.web, B.web],
-    ["bàn khách đã đến", A.den, B.den],
-    ["tổng số người ở các bàn đã đến", A.khach, B.khach],
-    ["bàn huỷ", A.huy, B.huy],
-  ].map((r) => [r[0], r[1], r[2], typeof r[1] === "number" && typeof r[2] === "number" ? r[1] - r[2] : ""]);
+    ["TRUY CẬP", "", "", "h"],
+    ["lượt mở web (đếm cũ: mỗi máy 1 lần / 30 phút)", A.visits, B.visits, ""],
+    ["người mở web (bộ đếm nguồn khách)", A.mo, B.mo, ""],
+    ["người mở web trong các ngày đã đo thời gian ở lại", ...moi("moT"), ""],
+    ["ở lại từ 10 giây (chỉ tính lúc web đang mở trước mặt khách)", ...moi("t10"), ""],
+    ["   tỉ lệ", ...ofT("t10"), "%"],
+    ["ở lại từ 30 giây", ...moi("t30"), ""],
+    ["   tỉ lệ", ...ofT("t30"), "%"],
+    ["ở lại từ 1 phút", ...moi("t60"), ""],
+    ["   tỉ lệ", ...ofT("t60"), "%"],
+    ["ở lại từ 3 phút", ...moi("t180"), ""],
+    ["   tỉ lệ", ...ofT("t180"), "%"],
+    ["thời gian ở lại của người giữa (một nửa ở lâu hơn, ước theo mốc)", giuaMoc_(A), giuaMoc_(B), "t"],
+    ["PHỄU ĐẶT BÀN (tỉ lệ = so với người mở web)", "", "", "h"],
+    ["xem hồ sơ promoter", ...moi("prof"), ""],
+    ["   tỉ lệ", A.moT ? pct(A.prof, A.mo) : "", B.moT ? pct(B.prof, B.mo) : "", "%"],
+    ["mở form đặt bàn", A.form, B.form, ""],
+    ["   tỉ lệ", ...ofMo("form"), "%"],
+    ["bắt đầu điền form", A.dien, B.dien, ""],
+    ["   tỉ lệ", ...ofMo("dien"), "%"],
+    ["bấm gửi", A.gui, B.gui, ""],
+    ["   tỉ lệ", ...ofMo("gui"), "%"],
+    ["gửi đặt bàn xong trên web", A.xong, B.xong, ""],
+    ["   tỉ lệ", ...ofMo("xong"), "%"],
+    ["bấm gọi hotline", A.goi, B.goi, ""],
+    ["nhận voucher", A.vc, B.vc, ""],
+    ["ĐẶT BÀN (các đêm trong tuần, theo ngày khách đến)", "", "", "h"],
+    ["bàn đặt (không tính huỷ)", A.don, B.don, ""],
+    ["trong đó khách tự đặt trên web", A.web, B.web, ""],
+    ["bàn khách đã đến", A.den, B.den, ""],
+    ["tổng số người ở các bàn đã đến", A.khach, B.khach, ""],
+    ["bàn huỷ", A.huy, B.huy, ""],
+    ["ZALO XÁC NHẬN ĐẶT BÀN", "", "", "h"],
+    ["tin gửi được (theo lúc gửi)", Z.A.ok, Z.B.ok, ""],
+    ["tin lỗi, đã thôi thử (sau 3 lần)", Z.A.bo, Z.B.bo, ""],
+    ["tin lỗi, còn đang thử lại", Z.A.thu, Z.B.thu, ""],
+    ["phí ước tính (500đ/tin, chưa VAT)", Z.A.ok * 500, Z.B.ok * 500, "đ"],
+    ["bàn đã xác nhận / đã đến của các đêm trong tuần", Z.A.can, Z.B.can, ""],
+    ["   trong đó khách đã có tin Zalo", Z.A.co, Z.B.co, ""],
+    ["   tỉ lệ có tin", pct(Z.A.co, Z.A.can), pct(Z.B.co, Z.B.can), "%"],
+    ["TÍCH ĐIỂM", "", "", "h"],
+    ["thành viên mới", L.A.moi, L.B.moi, ""],
+    ["   trong đó qua link có mã nguồn", L.A.moiSrc, L.B.moiSrc, ""],
+    ["lượt cộng điểm (bàn hoặc khách lẻ)", L.A.cong, L.B.cong, ""],
+    ["điểm đã cộng", L.A.diem, L.B.diem, ""],
+    ["tiền bill đã tính điểm", L.A.bill, L.B.bill, "đ"],
+    ["lượt khách dùng điểm", L.A.dung, L.B.dung, ""],
+    ["điểm khách dùng", L.A.diemDung, L.B.diemDung, ""],
+    ["tiền giảm trên bill nhờ điểm", L.A.diemDung * 1000, L.B.diemDung * 1000, "đ"],
+    ["dòng sửa điểm (cộng hoặc trừ tay)", L.A.sua, L.B.sua, ""],
+    ["đêm đã chốt sổ", L.A.chot, L.B.chot, ""],
+    ["đêm có khách đến mà chưa chốt sổ", L.A.chuaChot.length, L.B.chuaChot.length, ""],
+  ].map((r) => [r[0], r[1], r[2], r[3] !== "%" && r[3] !== "t" && typeof r[1] === "number" && typeof r[2] === "number" ? r[1] - r[2] : "", r[3]]);
   const s1 = tab_(ss, 0, "tổng quan");
   s1.getRange(1, 1).setValue(title).setFontWeight("bold").setFontSize(14);
   s1.getRange(2, 1).setValue((done ? "số chốt lúc " : "tuần chưa hết, số tới lúc ") + now + " · tuần trước = " + dmy_(prev) + " đến " + dmy_(isoAdd_(prev, 6)));
   if (noFunnel) s1.getRange(3, 1).setValue("tuần này chưa có số liệu bộ đếm nguồn khách (bộ đếm chạy từ khi dán luật Firebase mới).");
+  if (Z.note) s1.getRange(4, 1).setValue(Z.note);
   s1.getRange(5, 1, 1, 4).setValues([["", "tuần này", "tuần trước", "chênh"]]).setFontWeight("bold");
-  s1.getRange(6, 1, ov.length, 4).setValues(ov);
-  s1.getRange(6, 2, ov.length, 3).setNumberFormat("#,##0");
-  s1.getRange(10, 2, 1, 2).setNumberFormat("0%");
-  s1.getRange(10, 4).setValue("");
-  [380, 110, 110, 90].forEach((w, i) => s1.setColumnWidth(i + 1, w));
+  s1.getRange(6, 1, ov.length, 4).setValues(ov.map((r) => r.slice(0, 4)));
+  ov.forEach((r, i) => {
+    const g = s1.getRange(6 + i, 2, 1, 3);
+    if (r[4] === "h") s1.getRange(6 + i, 1).setFontWeight("bold");
+    else g.setNumberFormat(r[4] === "%" ? "0%" : r[4] === "đ" ? "#,##0\" đ\"" : r[4] === "t" ? "@" : "#,##0");
+  });
+  const ghiChu = [];
+  if (L.loi) ghiChu.push("chưa đọc được số tích điểm (" + L.loi.slice(0, 120) + "): các dòng tích điểm đang là 0.");
+  if (L.A.chuaChot.length) ghiChu.push("đêm chưa chốt sổ: " + L.A.chuaChot.map((d) => d.slice(8) + "/" + d.slice(5, 7)).join(", "));
+  if (!A.moT && A.mo) ghiChu.push("chưa có số thời gian ở lại: web bắt đầu đo từ khi gộp bản 27/12/2026 và dán luật Firebase mới.");
+  if (ghiChu.length) s1.getRange(7 + ov.length, 1, ghiChu.length, 1).setValues(ghiChu.map((x) => [x]));
+  [420, 110, 110, 90].forEach((w, i) => s1.setColumnWidth(i + 1, w));
 
   /* 2. theo nguồn: khách đến từ đâu, dừng ở bước nào */
   const rows = {};
@@ -279,6 +341,72 @@ function baoCaoTuan(mon) {
 
   ss.setActiveSheet(s1);
   console.log("đã lưu báo cáo tuần " + dmy_(mon) + " đến " + dmy_(sun) + ": " + ss.getUrl());
+  // chia sẻ quyền xem như file "Đặt bàn …" (file này không có tên hay số điện thoại khách)
+  chiaSeXem_(ss.getId(), ss.getName()).forEach((e) => console.log("chưa chia sẻ được: " + e));
+}
+
+/* thời gian ở lại của người đứng giữa (một nửa khách ở lâu hơn), ước từ các mốc 10 giây, 30 giây, 1 phút, 3 phút */
+function giuaMoc_(r) {
+  if (!r.moT) return "";
+  const half = r.moT / 2;
+  if (r.t180 >= half) return "từ 3 phút trở lên";
+  if (r.t60 >= half) return "1 đến 3 phút";
+  if (r.t30 >= half) return "30 giây đến 1 phút";
+  if (r.t10 >= half) return "10 đến 30 giây";
+  return "dưới 10 giây";
+}
+
+/* Zalo trong tuần: đọc dấu "đã gửi" ZNS_<mã đặt bàn> trong Script Properties (giữ ZNS.keepDays ngày).
+   tin tính theo lúc gửi; "có tin" tính theo bàn của các đêm trong tuần. */
+function zaloTuan_(byNight, mon, prev) {
+  const all = PropertiesService.getScriptProperties().getProperties();
+  const ms = (iso) => Date.parse(iso + "T00:00:00+07:00");
+  const marks = {};
+  Object.keys(all).forEach((k) => {
+    if (k.indexOf("ZNS_") !== 0 || k === "ZNS_TEMPLATE_ID" || k === "ZNS_CHI_GUI" || k === "ZNS_BAT") return;
+    try { marks[k.slice(4)] = JSON.parse(all[k]); } catch (e) { /* bỏ qua dòng lạ */ }
+  });
+  const one = (a) => {
+    const lo = ms(a), hi = ms(isoAdd_(a, 7)), r = { ok: 0, bo: 0, thu: 0, can: 0, co: 0 };
+    Object.values(marks).forEach((m) => {
+      if (!(m.at >= lo && m.at < hi)) return;
+      if (m.ok) r.ok++; else if ((m.n || 0) >= ZNS.maxTries) r.bo++; else r.thu++;
+    });
+    byNight.filter((b) => b.date >= a && b.date < isoAdd_(a, 7) && (b.status === "confirmed" || b.status === "seated"))
+      .forEach((b) => { r.can++; if ((marks[b.id] || {}).ok) r.co++; });
+    return r;
+  };
+  const oldest = Date.now() - ZNS.keepDays * 864e5;
+  const note = ms(prev) < oldest ? "zalo tuần trước có thể thiếu: script chỉ giữ dấu đã gửi " + ZNS.keepDays + " ngày." : "";
+  return { A: one(mon), B: one(prev), note };
+}
+
+/* tích điểm trong tuần: members (joinedAt), points (at), nights (chốt sổ theo đêm). chỉ đếm, không ghi số khách. */
+function tichDiemTuan_(token, byNight, mon, prev) {
+  const ms = (iso) => Date.parse(iso + "T00:00:00+07:00"), next = isoAdd_(mon, 7);
+  const int = (iso) => ({ integerValue: String(ms(iso)) });
+  let mem = [], pts = [], nights = [], loi = "";
+  try {
+    mem = layKhoang_(token, "members", "joinedAt", int(prev), int(next));
+    pts = layKhoang_(token, "points", "at", int(prev), int(next));
+    nights = layKhoang_(token, "nights", "date", { stringValue: prev }, { stringValue: next });
+  } catch (e) { loi = e.message; console.log("chưa đọc được số tích điểm: " + e.message); }
+  const one = (a) => {
+    const lo = ms(a), hi = ms(isoAdd_(a, 7)), e = isoAdd_(a, 7);
+    const m = mem.filter((x) => x.joinedAt >= lo && x.joinedAt < hi);
+    const p = pts.filter((x) => x.at >= lo && x.at < hi);
+    const earn = p.filter((x) => x.kind === "earn"), use = p.filter((x) => x.kind === "use");
+    const closed = nights.filter((n) => n.date >= a && n.date < e && n.status === "closed").map((n) => n.date);
+    const seatedNights = [...new Set(byNight.filter((b) => b.status === "seated" && b.date >= a && b.date < e).map((b) => b.date))];
+    return {
+      moi: m.length, moiSrc: m.filter((x) => x.src).length,
+      cong: earn.length, diem: earn.reduce((t, x) => t + (Number(x.points) || 0), 0), bill: earn.reduce((t, x) => t + (Number(x.amount) || 0), 0),
+      dung: use.length, diemDung: use.reduce((t, x) => t - (Number(x.points) || 0), 0),
+      sua: p.filter((x) => x.kind !== "earn" && x.kind !== "use").length,
+      chot: closed.length, chuaChot: seatedNights.filter((d) => !closed.includes(d) && d < todayVN_()).sort(),
+    };
+  };
+  return { A: one(mon), B: one(prev), loi };
 }
 
 /* đọc một khoảng [lo, hi) của một trường, ví dụ date từ thứ 2 tới thứ 2 tuần sau */
@@ -339,7 +467,7 @@ const ZNS = {
   lookbackMin: 90,        // xem lại các đặt bàn được sửa trong 90 phút gần nhất (lịch chạy 5 phút, dư phòng khi lỡ lượt)
   maxDaysAhead: 7,        // Zalo chỉ cho gửi trong 7 ngày quanh ngày giao dịch
   maxTries: 3,            // gửi lỗi thì thử lại tối đa 3 lượt rồi thôi
-  keepDays: 10,           // xoá dấu "đã gửi" cũ hơn 10 ngày cho gọn Script Properties
+  keepDays: 16,           // xoá dấu "đã gửi" cũ hơn 16 ngày (báo cáo tuần thứ 2 cần đủ 2 tuần để so)
   sweepHour: 10,          // quét bù mỗi ngày một lần, lượt đầu tiên sau giờ này (giờ Hà Nội)
   demCoc: ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],   // sửa cùng lúc với DEP_NIGHTS trong public/index.html
   giuCoc: "22:30",        // đã cọc thì quán giữ bàn tới giờ này

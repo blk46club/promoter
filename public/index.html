@@ -1422,7 +1422,7 @@ function countVisitOnce(){
    1 lần / phiên (tab trình duyệt), nên con số ≈ số người, không phải số lần bấm. máy quản lý + tablet chấm điểm không đếm.
    chỉ ghi con số vào funnel/{ngày}_{nguồn}, không có tên hay số điện thoại khách. web không hiện số này:
    script Google (tools/apps-script/Code.gs) đọc và lưu báo cáo tuần ra Google Sheet (anh Minh 14/11).
-   các bước: mo, form, dien, gui, xong, goi, vform, vc; lỗi khi gửi: e_dx, e_ngay, e_gio, e_sdt, e_ban, e_full, e_mang
+   các bước: mo, t10, t30, t60, t180, prof, form, dien, gui, xong, goi, vform, vc; lỗi khi gửi: e_dx, e_ngay, e_gio, e_sdt, e_ban, e_full, e_mang
    (đổi tên bước thì sửa cả luật firebase và Code.gs). */
 const SRC_KEY="blk46:src",SRC_DAYS=7; // link có ?src= thì nhớ 7 ngày: khách quay lại gõ thẳng địa chỉ vẫn tính về nguồn cũ
 const cleanSrc=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,24).replace(/-+$/,"");
@@ -1457,6 +1457,17 @@ async function withSrc(send,doc){
   catch(e){if(e&&(e.code==="permission-denied"||/permission/i.test(String(e.message||""))))return send(doc);throw e}
 }
 document.addEventListener("click",e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href^="tel:"]');if(a)fx("goi")});
+/* khách ở lại web bao lâu (anh Minh 27/12): chỉ cộng giây lúc web đang mở trước mặt khách (tab ẩn, khoá máy thì dừng).
+   qua mốc nào thì cộng 1 vào bước đó, 1 lần / phiên như các bước khác. báo cáo tuần tính ra khách ở lại bao lâu */
+const FX_TIME=[[10,"t10"],[30,"t30"],[60,"t60"],[180,"t180"]];
+function fxTime(){
+  if(S.canEdit||route().view==="table")return;
+  let seen=0,last=Date.now(),vis=document.visibilityState==="visible",i=0,h=0;
+  const tick=()=>{const n=Date.now();if(vis)seen+=Math.min(n-last,6e3);last=n;vis=document.visibilityState==="visible";
+    while(i<FX_TIME.length&&seen>=FX_TIME[i][0]*1e3)fx(FX_TIME[i++][1]);
+    if(i>=FX_TIME.length){clearInterval(h);document.removeEventListener("visibilitychange",tick)}};
+  h=setInterval(tick,5e3);document.addEventListener("visibilitychange",tick);
+}
 function bytesPerVisit(){
   const pub=S.idols.filter(isPublic);
   // mỗi lượt (từ 15/11): hồ sơ công khai (kèm ảnh mờ ~1 KB) của mọi promoter + ảnh nhỏ của 6 thẻ + 3 ảnh to của 1 hồ sơ.
@@ -2130,6 +2141,7 @@ function renderIdol(id){
   if(!r){
     app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy hồ sơ này.":"đang tải hồ sơ…"}</b>${S.loaded.idols?"<span>có thể promoter đã nghỉ, hoặc chưa ký đồng ý hiển thị.</span>":""}</div>`;return;
   }
+  fx("prof");
   const i=r.idol,sh=i.show||{};
   const specs=[];
   if(sh.height&&i.height)specs.push(`<div><dt>chiều cao</dt><dd>${esc(i.height)}<small>cm</small></dd></div>`);
@@ -3567,7 +3579,7 @@ render();
   db.collection("idols").onSnapshot(s=>{S.idols=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded.idols=true;settle(s);migrateThumbs();soon()},onErr);
   db.collection("reviews").onSnapshot(s=>{S.reviews=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.stars>=1&&r.stars<=5);S.loaded.reviews=true;settle(s);soon()},onErr);
   db.collection("moderation").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.mod=m;soon()},()=>{});
-  countVisitOnce();fx("mo");
+  countVisitOnce();fx("mo");fxTime();
   fetchTonight();
   if(S.canEdit&&db.watchVisits)db.watchVisits(isoOfVN(Date.now()).slice(0,8)+"01",list=>{S.visits=list;soon()},()=>{});
   if(db.watchLoads)db.watchLoads(todayStr(),list=>{const m={};list.forEach(x=>{m[x.date]=x.counts||{}});S.loads=m;S.loaded.loads=true;syncLoads();soon()},()=>{S.loaded.loads=false});
