@@ -132,6 +132,8 @@ Tên đêm (`.fly-dj`) không dùng token cỡ chữ. JS tính bề rộng dòng
 
 Tấm poster bên phải tờ flyer (`.fly-art`) chỉ vẽ từ 1024px. Dưới mức đó JS không tạo thẻ ảnh, nên điện thoại không tải file poster.
 
+Đêm có thêm poster line up (trường `lineup` trong `EVENTS`) thì hai tấm dán chồng mép nhau (`.fly-art.duo`). Bấm tấm nào xem to tấm đó, trong khung xem to có nút trái phải. Điện thoại có thêm link "xem ảnh line up" cạnh "xem poster".
+
 Mũi tên và ống nghe là hình vẽ SVG (`ICO_ARW`, `ICO_TEL`), không dùng ký tự mũi tên.
 
 ## Khung nổi
