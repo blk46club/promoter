@@ -197,6 +197,18 @@ function makeDb(staff) {
       try { await b.commit(); }
       catch (e) { const cur = await getDoc(hr).catch(() => null); if (cur && cur.exists() && cur.data().bookingId !== bookingId) throw taken(); throw e; }
     },
+    // Ghép, bỏ ghép bàn (quản lý): sửa các đơn và bàn đang giữ trong một giao dịch, hoặc xong hết hoặc không đổi gì.
+    // take = bàn phải giữ, free = bàn mở lại, ids = các đơn được phép đang giữ những bàn đó. bàn có khách khác giữ thì báo "taken".
+    regroup: ({ ids, docs, take, free }) => runTransaction(fs, async (tx) => {
+      const ref = (k) => doc(fs, "tableHolds/" + k), cur = {};
+      for (const k of [...Object.keys(take), ...free]) { const s = await tx.get(ref(k)); cur[k] = s.exists() ? s.data() : null; }
+      const mine = (h) => ids.includes(h.bookingId);
+      Object.keys(take).forEach((k) => { const h = cur[k];
+        if (h && !mine(h) && (h.seated || !h.until || h.until > Date.now())) { const e = new Error("taken"); e.code = "taken"; e.table = h.table; throw e; } });
+      Object.entries(docs).forEach(([id, d]) => tx.update(doc(fs, "bookings/" + id), d));
+      Object.entries(take).forEach(([k, h]) => tx.set(ref(k), h));
+      free.forEach((k) => { if (cur[k] && mine(cur[k])) tx.delete(ref(k)); });
+    }),
     // Tích điểm (anh Minh 16–17/11). members/{sđt}: khách tự tham gia, chỉ tạo mới; luật chặn ghi đè và chặn đọc,
     // nên số đã tham gia rồi cũng báo như vừa tham gia ("had"), người ngoài không dò được số nào là thành viên.
     joinLoyalty: async (phone, m) => {

@@ -133,6 +133,16 @@ function makeDb(staff) {
       if (holdId) col("tableHolds")[holdId] = JSON.parse(JSON.stringify(hold));
       save(); notify("bookings"); notify("tableHolds");
     },
+    // Ghép, bỏ ghép bàn: giống bản Firebase, bàn có khách khác giữ thì báo "taken" và không đổi gì.
+    regroup: async ({ ids, docs, take, free }) => {
+      const holds = col("tableHolds"), list = col("bookings"), mine = (h) => ids.includes(h.bookingId);
+      Object.keys(take).forEach((k) => { const h = holds[k];
+        if (h && !mine(h) && (h.seated || !h.until || h.until > Date.now())) { const e = new Error("taken"); e.code = "taken"; e.table = h.table; throw e; } });
+      Object.entries(docs).forEach(([id, d]) => { list[id] = { ...list[id], ...JSON.parse(JSON.stringify(d)) }; });
+      Object.entries(take).forEach(([k, h]) => { holds[k] = JSON.parse(JSON.stringify(h)); });
+      free.forEach((k) => { if (holds[k] && mine(holds[k])) delete holds[k]; });
+      save(); notify("bookings"); notify("tableHolds");
+    },
     // Tích điểm: giống bản Firebase (members/{sđt} chỉ tạo mới, points/ sổ điểm).
     joinLoyalty: async (phone, m) => { const c = col("members"); if (c[phone]) return "had"; c[phone] = JSON.parse(JSON.stringify(m)); save(); notify("members"); return "new"; },
     memberOf: async (phone) => col("members")[phone] || null,
