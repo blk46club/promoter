@@ -674,6 +674,23 @@ html.xmas .fly{container-type:inline-size}
 /* poster ngang (wide:true): đầu trang vẫn khung dọc 4:5 (cắt bằng css, cùng một file), bấm vào xem ảnh ngang đủ khung */
 .fly-art.pst.wide .pic{aspect-ratio:4/5}
 .fly-art.pst.wide .pic>img{height:100%}
+/* đêm có thêm poster line up: 2 tấm dán chồng mép nhau. cột ảnh rộng ra, hàng giờ và hàng nút thu lại một chút để tờ rơi không cao thêm.
+   không có :has thì 2 tấm nhỏ lại trong cột cũ */
+@media (min-width:1024px){
+  .fly:has(.duo){--art:min(460px,42vw);--gap:clamp(24px,3vw,36px);--cap:17vh}
+  .fly:has(.duo) .fly-row p{padding-inline:16px}.fly:has(.duo) .fly-row .yr{display:none}
+  .fly:has(.duo) .fly-btns{gap:8px}.fly:has(.duo) .btn-ink,.fly:has(.duo) .btn-line{padding-inline:12px}.fly:has(.duo) .fly-links{gap:14px}
+}
+.fly-art.duo{display:flex;flex-wrap:wrap;max-width:none;padding:14px 10px 30px 0}
+.duo .tam{position:relative;flex:none;width:53%}
+.duo .tam+.tam{top:28px;margin-left:-6%}
+.duo .pic{box-shadow:var(--hard) var(--ink)}
+.duo .tam:first-child .pic{transform:rotate(-2deg)}
+.duo .tape.l{left:-14px;top:-6px;width:92px}
+.duo .tape.r{right:-14px;top:0;width:84px}
+.duo .fly-cap{flex:1 0 100%;margin-top:44px}
+.fly-ev .x.lu{color:var(--ink);font-weight:500}
+.fly-more.ml{margin-right:18px}
 /* tên DJ quản lý nhập, dưới poster (anh Minh 13/11) */
 .fly-cap{margin:30px 0 0;text-align:center;font-family:var(--display);font-size:var(--fs-d-s);line-height:1.15;letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere;text-wrap:balance}
 /* xem poster to */
@@ -1527,6 +1544,7 @@ const GOOGLE_REVIEW_URL="https://g.page/r/CSpNn6JNSnO4EAE/review",GOOGLE_REVIEW_
    poster: chép ảnh vào public/events/ rồi ghi đường dẫn, vd "events/walk-of-fame-13-11.jpg". giữ chiều ảnh gốc, webp ~99 KB (anh Minh 13/11).
    ảnh ngang thêm wide:true: đầu trang cắt khung dọc 4:5, bấm vào ra ảnh ngang. pos = điểm giữa khung dọc theo chiều ngang, vd "55%" (mặc định giữa ảnh).
    đầu trang hiện poster của đêm gần nhất có poster. thẻ đêm có poster thì có nút "xem poster".
+   lineup: poster line up, dán cạnh poster của đêm (anh Minh 29/12). chỉ dùng khi đêm đã có poster. pic: ảnh dọc, who: chữ đứng trước tên ("line up dj"), names: tên ghi đúng như trên ảnh.
    dj: guest dj của đêm đó (hiện thành dòng "guest dj" trên tờ rơi và thẻ). dress: dress code.
    title: chữ tiêu đề dạng ảnh thay cho chữ to trên tờ rơi (anh Minh 17/12, ảnh nền trong suốt). src không đuôi: cần 2 file src.webp (bản gốc, rộng w) và src-720.webp (cho điện thoại). w, h: kích thước bản gốc.
    ảnh rộng không quá 720 px thì chỉ cần 1 file src.webp. alt: chữ trên ảnh, khi khác tên đêm.
@@ -1554,9 +1572,12 @@ const EVENTS=[
   {date:"2026-12-25",name:"NO-END NOEL",line:"giáng sinh năm nay ở blk. rủ ai thì rủ luôn từ giờ.",dj:"GAZTIK",poster:"events/no-end-noel-25-12.webp",title:ART_NOEL},
   {date:"2026-12-26",name:"NO-END NOEL",line:"giáng sinh chưa hết đâu. đêm thứ 3 liền ở blk.",poster:"events/no-end-noel-26-12b.webp",title:ART_NOEL},
   {date:"2026-12-27",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat-2.webp"}, // poster chủ nhật thay phiên theo tuần, xem SUN_POSTERS
-  {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk.",poster:"events/countdown-31-12.webp"},
-  {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi.",poster:"events/new-year-01-01.webp"},
-  {date:"2027-01-02",name:"NEW YEAR SERIES",line:"thứ 7 đầu tiên của 2027. có giveaway: iphone 18 pro.",poster:"events/new-year-02-01.webp"},
+  {date:"2026-12-31",name:"LAST DAY OF THE YEAR",line:"đêm cuối cùng của 2026. tiễn năm cũ cùng cả hội ở blk.",poster:"events/countdown-31-12.webp",
+    lineup:{pic:"events/lineup-31-12.webp",who:"line up dj, mc",names:["LUPINB","DAMIAN","20 BUCKS","LIL'C"]}},
+  {date:"2027-01-01",name:"NEW YEAR SERIES",line:"đêm đầu tiên của 2027. có giveaway: ps5 kèm gta vi.",poster:"events/new-year-01-01.webp",
+    lineup:{pic:"events/lineup-01-01.webp",who:"line up dj",names:["ENIGMA","$MILE"]}},
+  {date:"2027-01-02",name:"NEW YEAR SERIES",line:"thứ 7 đầu tiên của 2027. có giveaway: iphone 18 pro.",poster:"events/new-year-02-01.webp",
+    lineup:{pic:"events/lineup-02-01.webp",who:"line up dj",names:["SENTIR","BASSIK"]}},
   {date:"2027-01-03",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
 ];
 /* đêm này có gì (anh Minh 17/12, để khách có thêm lý do đặt bàn): "ngày":"một câu ngắn". đêm có event hay không đều hiện được.
@@ -1581,6 +1602,7 @@ const MOMENTS={
 };
 // chữ tiêu đề dạng ảnh theo tên đêm (anh Minh 17/12: đêm nào cooc-xê cũng dùng ảnh này). đêm có title riêng thì dùng title riêng
 const TITLE_ART=[{re:/^COOC[\s-]*X[ÊE]/i,src:"events/cooc-xe-tieu-de",w:1108,h:402}];
+const luText=ev=>ev&&ev.lineup?`${ev.lineup.who}: ${ev.lineup.names.join(", ").toLowerCase()}`:"";
 const titleOf=ev=>ev?ev.title||TITLE_ART.find(t=>t.re.test(ev.name))||null:null;
 // poster lịch cả tháng: "năm-tháng":đường dẫn. hiện ở mục lịch (nút xem poster) và ở đầu trang khi không còn poster đêm nào.
 const MONTH_POSTERS={"2026-11":"events/lich-thang-11.jpg"};
@@ -1653,6 +1675,7 @@ function eventsLD(){
       location:place,organizer:{"@type":"Organization",name:"BLK46",url:SITE_URL},url:`${SITE_URL}dem/${e.date}/`}; // mỗi đêm có trang riêng, ghi lúc đưa web lên (tools/trang-dem.cjs)
     if(e.poster)o.image=[SITE_URL+e.poster];
     if(e.dj)o.performer={"@type":"Person",name:"DJ "+e.dj};
+    if(e.lineup){o.image.push(SITE_URL+e.lineup.pic);o.performer=e.lineup.names.map(name=>({"@type":"Person",name}))}
     return o});
   document.getElementById("events-ld")?.remove();
   if(!list.length)return;
@@ -1711,12 +1734,15 @@ const ddmm=iso=>iso.slice(8)+"."+iso.slice(5,7);
 function flyHTML(){
   const n=nightInfo(),sel=flySel(n),isNow=sel===n.iso,t=tonightInfo(),h=flyHead(n,sel),dj=h.head,ev=h.ev,dw=dowOfIso(sel),ta=titleOf(ev);
   const po=posterOn(sel),pe=WIDE.matches?po:null,djCap=h.dj&&pe?`<p class="fly-cap">DJ ${esc(h.dj)}</p>`:"";
-  const evLine=ev?`<p class="fly-ev">${esc(ev.line)}${ev.dj?`<span class="x">guest dj: ${esc(ev.dj.toLowerCase())}</span>`:""}${h.dj&&!pe?`<span class="x">dj: ${esc(h.dj.toLowerCase())}</span>`:""}${ev.dress?`<span class="x">dress code: ${esc(ev.dress)}</span>`:""}${ev.poster&&!WIDE.matches?` <button type="button" class="fly-more" data-pst="${ev.date}">xem poster</button>`:""}</p>`:po&&!WIDE.matches?`<p class="fly-ev"><button type="button" class="fly-more" data-pst="${po.date}">xem poster</button></p>`:"";
+  const evLine=ev?`<p class="fly-ev">${esc(ev.line)}${ev.dj?`<span class="x">guest dj: ${esc(ev.dj.toLowerCase())}</span>`:""}${ev.lineup?`<span class="x lu">${esc(luText(ev))}</span>`:""}${h.dj&&!pe?`<span class="x">dj: ${esc(h.dj.toLowerCase())}</span>`:""}${ev.dress?`<span class="x">dress code: ${esc(ev.dress)}</span>`:""}${ev.poster&&!WIDE.matches?` ${ev.lineup?`<button type="button" class="fly-more ml" data-pst="${ev.date}:lu">xem ảnh line up</button>`:""}<button type="button" class="fly-more" data-pst="${ev.date}">xem poster</button>`:""}</p>`:po&&!WIDE.matches?`<p class="fly-ev"><button type="button" class="fly-more" data-pst="${po.date}">xem poster</button></p>`:"";
   let art="";
   if(WIDE.matches){
     /* chỉ poster của chính đêm đó. đêm chưa có poster thì để trống, không lấy poster đêm khác (anh Minh 13/11) */
     const tape=`<span class="tape l" aria-hidden="true"></span><span class="tape r" aria-hidden="true"></span>`;
-    if(pe)art=`<div class="fly-art pst${pe.wide?" wide":""}"><button type="button" class="pic" data-pst="${pe.date}" aria-label="xem to poster ${esc(pe.name)}"><img src="${esc(pe.poster)}" alt="poster ${esc(pe.name)}, ${evDayText(pe)}"${pe.pos?` style="object-position:${esc(pe.pos)} 50%"`:""} onerror="this.closest('.fly-art').remove()"></button>${tape}${djCap}</div>`;
+    if(pe&&pe.lineup){ // đêm có thêm poster line up: dán 2 tấm cạnh nhau, tấm nào bấm cũng xem to được
+      const tam=(key,src,alt,t)=>`<div class="tam"><button type="button" class="pic" data-pst="${key}" aria-label="xem to ${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}, ${evDayText(pe)}" onerror="this.closest('.tam').remove()"></button><span class="tape ${t}" aria-hidden="true"></span></div>`;
+      art=`<div class="fly-art pst duo">${tam(pe.date,pe.poster,"poster "+pe.name,"l")}${tam(pe.date+":lu",pe.lineup.pic,luText(pe),"r")}${djCap}</div>`;
+    }else if(pe)art=`<div class="fly-art pst${pe.wide?" wide":""}"><button type="button" class="pic" data-pst="${pe.date}" aria-label="xem to poster ${esc(pe.name)}"><img src="${esc(pe.poster)}" alt="poster ${esc(pe.name)}, ${evDayText(pe)}"${pe.pos?` style="object-position:${esc(pe.pos)} 50%"`:""} onerror="this.closest('.fly-art').remove()"></button>${tape}${djCap}</div>`;
   }
   return `<div class="fly-main">${inXmas(nightInfo().iso)&&inXmas(sel)?`
       <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
@@ -1853,21 +1879,29 @@ function sheetHTML(r,ghost){
 }
 const DAY_FULL=["CHỦ NHẬT","THỨ 2","THỨ 3","THỨ 4","THỨ 5","THỨ 6","THỨ 7"];
 const evDayText=e=>`${WD_FLY[dowOfIso(e.date)]} ${e.date.slice(8)}.${e.date.slice(5,7)}`;
-/* xem poster to: data-pst = ngày của đêm, hoặc "month" cho poster lịch tháng */
+/* xem poster to: data-pst = ngày của đêm, ngày + ":lu" cho poster line up của đêm đó, hoặc "month" cho poster lịch tháng.
+   đêm có 2 tấm thì thêm nút trái phải (phím mũi tên, vuốt ngang trên điện thoại cũng được) */
 function openPoster(key){
   if(/^promo-\d$/.test(key))return openPromoPoster(+key.slice(6));
-  const up=upcomingEvents(),e=key==="month"?null:posterOn(key);
+  const up=upcomingEvents(),e=key==="month"?null:posterOn(key.slice(0,10));
   if(key!=="month"&&!e)return;
-  const src=e?e.poster:up.length&&MONTH_POSTERS[up[0].date.slice(0,7)];if(!src)return;
-  let d=document.getElementById("pdlg");
-  if(!d){d=document.createElement("dialog");d.id="pdlg";d.className="pdlg";document.body.append(d);
-    d.addEventListener("click",x=>{if(x.target===d)d.close()})}
-  const alt=e?`poster ${e.name}, ${evDayText(e)}`:`poster lịch event tháng ${+up[0].date.slice(5,7)} ở blk46`;
+  const two=!!(e&&e.lineup),lu=two&&key.endsWith(":lu");
+  const src=lu?e.lineup.pic:e?e.poster:up.length&&MONTH_POSTERS[up[0].date.slice(0,7)];if(!src)return;
+  const d=posterDialog();
+  const alt=lu?`${luText(e)}, ${evDayText(e)}`:e?`poster ${e.name}, ${evDayText(e)}`:`poster lịch event tháng ${+up[0].date.slice(5,7)} ở blk46`;
   d.setAttribute("aria-label",alt);d.classList.toggle("wide",!!(e&&e.wide));d.classList.remove("pm-dlg");
-  d.innerHTML=`<button type="button" class="pdlg-x" aria-label="đóng" onclick="this.closest('dialog').close()">×</button><img src="${esc(src)}" alt="${esc(alt)}">
-    ${e?`<div class="pdlg-bar"><p>${esc(evDayText(e))} · ${esc(e.name)}</p><button type="button" class="btn-acid" data-go="book" data-ev="${e.date}">GIỮ BÀN ĐÊM NÀY</button></div>`
+  d.innerHTML=`<button type="button" class="pdlg-x" aria-label="đóng" onclick="this.closest('dialog').close()">×</button><img src="${esc(src)}" alt="${esc(alt)}">${two?["p","n"].map(c=>`<button type="button" class="pm-go ${c}" aria-label="${lu?"xem poster của đêm":"xem ảnh line up"}">${c==="p"?"‹":"›"}</button>`).join(""):""}
+    ${e?`<div class="pdlg-bar"><p>${esc(lu?e.lineup.names.join(", "):evDayText(e)+" · "+e.name)}</p><button type="button" class="btn-acid" data-go="book" data-ev="${e.date}">GIỮ BÀN ĐÊM NÀY</button></div>`
       :`<div class="pdlg-bar"><p>LỊCH THÁNG ${+up[0].date.slice(5,7)}</p><button type="button" class="btn-acid" data-go="events">CHỌN ĐÊM</button></div>`}`;
-  d.showModal();
+  d.onkeydown=null;
+  if(two){
+    const doi=c=>{openPoster(e.date+(lu?"":":lu"));d.querySelector(".pm-go."+c).focus()},im=d.querySelector("img");let x0=null;
+    d.querySelectorAll(".pm-go").forEach(b=>b.onclick=()=>doi(b.classList.contains("p")?"p":"n"));
+    d.onkeydown=k=>{if(k.key==="ArrowLeft")doi("p");else if(k.key==="ArrowRight")doi("n")};
+    im.ontouchstart=t=>{x0=t.touches.length===1?t.touches[0].clientX:null};
+    im.ontouchend=t=>{if(x0===null)return;const dx=t.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)doi(dx>0?"p":"n")};
+  }
+  if(!d.open)d.showModal();
 }
 function posterDialog(){
   let d=document.getElementById("pdlg");
@@ -1880,7 +1914,7 @@ function posterDialog(){
 }
 function openPromoPoster(dow){
   const p=WEEKLY_PROMOS[dow];if(!p||!p.poster)return;
-  const d=posterDialog(),alt=`poster ưu đãi ${p.tag.toLowerCase()} mỗi ${DAY_FULL[dow].toLowerCase()} ở blk46`;
+  const d=posterDialog();d.onkeydown=null;const alt=`poster ưu đãi ${p.tag.toLowerCase()} mỗi ${DAY_FULL[dow].toLowerCase()} ở blk46`;
   d.setAttribute("aria-label",alt);d.classList.remove("wide","pm-dlg");
   d.innerHTML=`<button type="button" class="pdlg-x" aria-label="đóng" onclick="this.closest('dialog').close()">×</button><img src="${esc(p.poster)}" alt="${esc(alt)}">
     <div class="pdlg-bar"><p>MỖI ${esc(DAY_FULL[dow])} · ${esc(p.tag)}</p><a class="btn-acid" href="#voucher-${dow}" onclick="this.closest('dialog').close()">${esc(p.go)}</a></div>`;

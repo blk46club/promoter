@@ -22,7 +22,7 @@ const vm = require("vm");
 
 const CAN = ["OPEN_FROM", "closeOf", "hanoiIso", "SITE_URL", "ART_NOEL", "PST_LDN", "EVENTS", "WD_FLY", "SAT_DEFAULT",
   "SAT_POSTERS", "SUN_DEFAULT", "SUN_POSTERS", "sunPoster", "nightDefault", "eventOn", "upcomingEvents", "pad2", "dowOfIso", "hoursOf", "eventsLD",
-  "nightInfo", "DAY_FULL", "addDaysIso"];
+  "nightInfo", "DAY_FULL", "addDaysIso", "luText"];
 
 const DAU_TRUOC_REGEX = new Set("(,=:[!&|?{};+-*%<>~^");
 
@@ -139,6 +139,7 @@ function dungLich(html, now) {
     const dow = new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay();
     const phan = [`${ev ? ev.name : "HOUSE PARTY"}.`];
     if (ev && ev.dj) phan.push(`guest dj ${String(ev.dj).toLowerCase()}.`);
+    if (ev && ev.lineup) phan.push(`${L.luText(ev)}.`);
     if (ev && ev.line) phan.push(ev.line);
     phan.push(`mở cửa ${L.hoursOf(iso)}.`);
     dong.push(`<li><time datetime="${iso}">${esc(L.DAY_FULL[dow].toLowerCase())}, ${d}.${m}.${y}</time>: ${esc(phan.join(" "))}</li>`);

@@ -87,6 +87,7 @@ h1.art img{display:block;width:100%;max-width:min(540px,calc(var(--ar,9)*240px))
 .fly-row .yr{display:none}
 .fly-ev{margin:0;font-size:var(--fs-md);font-weight:500;max-width:46ch;text-wrap:pretty}
 .fly-ev .x{display:block;margin-top:4px;font-size:var(--fs-body);font-weight:400;color:var(--muted-p)}
+.fly-ev .x.lu{color:var(--ink);font-weight:500}
 .fly-mo{margin:0;max-width:60ch;font-weight:500;text-wrap:pretty}
 .fly-mo b{display:block;font-family:var(--display);font-weight:400;font-size:var(--fs-ui);letter-spacing:.08em}
 .qua-note{margin:0;font-weight:700;display:none}
@@ -105,6 +106,11 @@ body.qua .btn-ink.con{display:none}body.qua .btn-ink.qua{display:inline-flex}bod
 .fly-art .tape{position:absolute;height:28px;background:rgba(0,0,0,.88);z-index:1}
 .fly-art .tape.l{left:-12px;top:10px;width:120px;transform:rotate(-15deg)}
 .fly-art .tape.r{right:-8px;top:38px;width:100px;transform:rotate(18deg)}
+.duo{display:grid;gap:34px}
+.duo .tam{position:relative}
+.duo .tam:first-child .pic{transform:rotate(-2deg)}
+.duo .tape.l{left:-14px;top:-6px}
+.duo .tape.r{right:-12px;top:0}
 .next{padding-block:40px 24px}
 .next h2{margin:0 0 12px;font-family:var(--display);font-weight:400;font-size:var(--fs-d-s);letter-spacing:.02em;line-height:1.1}
 .next ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
@@ -119,6 +125,12 @@ footer a{text-underline-offset:3px}
 @media (min-width:900px){
   .fly{grid-template-columns:minmax(0,1fr) 392px;gap:56px;align-items:start;padding-block:40px 56px}
   .fly-art{padding-top:26px}
+  .fly:has(.duo){grid-template-columns:minmax(0,1fr) min(476px,42vw);gap:clamp(24px,3vw,40px)}
+  .fly-art.duo{display:flex;gap:0;max-width:none;padding:26px 10px 30px 0}
+  .duo .tam{flex:none;width:53%}
+  .duo .tam+.tam{top:28px;margin-left:-6%}
+  .duo .pic{box-shadow:var(--hard) var(--ink)}
+  .duo .tape.l,.duo .tape.r{width:88px}
   .btn-ink{flex:0 0 auto}
   .fly-call{flex:0 0 auto;border:0;padding:0 4px;text-decoration:underline;text-underline-offset:4px;min-height:44px}
   .fly-call:hover{background:none;color:var(--ink)}
@@ -134,14 +146,19 @@ function trangMot(L, ev, now, sapToi, token) {
   const qua = now > het, ngay = `${d}.${m}.${y}`, thu = L.WD_FLY[dow], thuDu = L.DAY_FULL[dow].toLowerCase(), gio = L.hoursOf(iso);
   const dj = ev.dj ? String(ev.dj) : "", mo = L.MOMENTS[iso] || "", ta = L.titleOf(ev);
   const pst = ev.poster || "", w = ev._w || 0, h = ev._h || 0;
-  const moTa = [ev.line || "", dj ? `guest dj ${dj.toLowerCase()}.` : "", `mở cửa ${gio}, tầng 1, 46 mã mây, hà nội.`].filter(Boolean).join(" ");
+  const lu = L.luText(ev);
+  const moTa = [ev.line || "", dj ? `guest dj ${dj.toLowerCase()}.` : "", lu ? `${lu}.` : "", `mở cửa ${gio}, tầng 1, 46 mã mây, hà nội.`].filter(Boolean).join(" ");
   const anh = pst ? { src: L.SITE_URL + (ev._og || pst), w: ev._ogW || w, h: ev._ogH || h, alt: `poster ${ev.name}, ${thuDu} ${ngay} ở BLK46` }
     : { src: `${L.SITE_URL}brand/share-2.jpg`, w: 1200, h: 630, alt: "BLK46, tầng 1, 46 mã mây, hà nội" };
   const ld = ev._ld ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...ev._ld }).replace(/</g, "\\u003c")}</script>` : "";
   const tieuDe = ta
     ? `<h1 class="art"><span class="sr">${esc(ev.name)}</span><img src="/${esc(ta.src)}.webp"${ta.w > 720 ? ` srcset="/${esc(ta.src)}-720.webp 720w, /${esc(ta.src)}.webp ${ta.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)"` : ""} width="${ta.w}" height="${ta.h}" style="--ar:${(ta.w / ta.h).toFixed(3)}" alt=""></h1>`
     : `<h1>${esc(ev.name)}</h1>`;
-  const poster = pst
+  // đêm có poster line up: 2 tấm dán chồng mép như trang chính. điện thoại: tấm line up nằm dưới tấm của đêm, cuộn tới mới tải
+  const tam = (src, w, h, alt, t, tai) => `<div class="tam"><a class="pic" href="/${esc(src)}" aria-label="xem to ${esc(alt)}"><img src="/${esc(src)}"${w ? ` width="${w}" height="${h}"` : ""} alt="${esc(alt)}" ${tai}></a><span class="tape ${t}" aria-hidden="true"></span></div>`;
+  const poster = pst && lu
+    ? `<figure class="fly-art duo">${tam(pst, w, h, anh.alt, "l", 'fetchpriority="high"')}${tam(ev.lineup.pic, ev._luW, ev._luH, `${lu}, ${thuDu} ${ngay} ở BLK46`, "r", 'loading="lazy"')}</figure>`
+    : pst
     ? `<figure class="fly-art${ev.wide ? " wide" : ""}"><span class="tape l" aria-hidden="true"></span><span class="tape r" aria-hidden="true"></span><a class="pic" href="/${esc(pst)}" aria-label="xem poster đầy đủ"><img src="/${esc(pst)}"${w ? ` width="${w}" height="${h}"` : ""} alt="${esc(anh.alt)}"${ev.wide ? ` style="object-position:${esc(ev.pos || "50%")} 50%"` : ""} fetchpriority="high"></a></figure>`
     : "";
   const khac = sapToi.filter(e => e.date !== iso).slice(0, SO_DEM_KHAC).map(e => {
@@ -185,7 +202,7 @@ ${ld}
 <p class="fly-pre">BLK46 PRESENTS · ${esc(thu)} · ${d}.${m}</p>
 ${tieuDe}
 <ul class="fly-row"><li>${esc(gio)}</li><li>${esc(thu)} · ${d}.${m}<span class="yr">.${y}</span></li><li>TẦNG 1, 46 MÃ MÂY</li></ul>
-${ev.line || dj ? `<p class="fly-ev">${esc(ev.line || "")}${dj ? `<span class="x">guest dj: ${esc(dj.toLowerCase())}</span>` : ""}</p>` : ""}
+${ev.line || dj ? `<p class="fly-ev">${esc(ev.line || "")}${dj ? `<span class="x">guest dj: ${esc(dj.toLowerCase())}</span>` : ""}${lu ? `<span class="x lu">${esc(lu)}</span>` : ""}</p>` : ""}
 ${mo ? `<p class="fly-mo"><b>ĐÊM NÀY CÓ</b>${esc(mo)}</p>` : ""}
 <p class="qua-note">đêm này qua rồi. các đêm sắp tới ở bên dưới.</p>
 <div class="fly-btns"><a class="btn-ink con" href="/#dat-${iso}">GIỮ BÀN ĐÊM NÀY${arw}</a><a class="btn-ink qua" href="/#book">ĐẶT BÀN ĐÊM KHÁC${arw}</a><a class="fly-call" href="${esc(L.MENU_URL)}" target="_blank" rel="noopener">xem menu</a><a class="fly-call" href="tel:${esc(L.HOTLINE)}">gọi ${esc(L.HOTLINE_SHOW)}</a></div>
@@ -227,6 +244,12 @@ function dungTrang(dir, now) {
       // poster mới: thêm public/events/og/<tên poster>.jpg (rộng tối đa 1200px). chưa có thì dùng thẳng file poster
       const og = e.poster.replace(/^events\//, "events/og/").replace(/\.\w+$/, ".jpg");
       if (og !== e.poster && fs.existsSync(path.join(dir, og))) { ev._og = og; [ev._ogW, ev._ogH] = coAnh(path.join(dir, og)) || [0, 0] }
+    }
+    if (e.lineup) {
+      const f = path.join(dir, e.lineup.pic);
+      if (!e.poster) throw new Error(`đêm ${e.date} có lineup mà chưa có poster: ghi ảnh line up vào poster`);
+      if (!fs.existsSync(f)) throw new Error(`không thấy ảnh line up ${e.lineup.pic} của đêm ${e.date}`);
+      [ev._luW, ev._luH] = coAnh(f) || [0, 0];
     }
     dem.push(ev);
   }
