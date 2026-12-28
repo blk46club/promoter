@@ -311,7 +311,7 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);padding:
 .done-sum dt{font-size:var(--fs-xs);color:var(--concrete)}
 .done-sum dd{margin:0;font-size:var(--fs-lead);font-weight:500;color:var(--paper);overflow-wrap:anywhere}
 @media (min-width:700px){.done-sum{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.done-tip{margin:0 0 14px;font-size:var(--fs-ui);color:var(--paper-2);max-width:46ch}
+.done-tip{margin:0 0 14px;font-size:var(--fs-ui);color:var(--paper-2);max-width:46ch;text-wrap:pretty}
 .done-tip a{color:var(--acid);font-weight:700;white-space:nowrap}
 /* gửi xong vào đêm có cọc: khung chuyển cọc (số tiền, tài khoản, nội dung, mã QR) */
 .dep-pay{display:grid;gap:12px;margin:6px 0 0;padding-top:16px;border-top:1px solid var(--line)}
@@ -328,8 +328,7 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);padding:
 .dep-acc dt{flex:0 0 96px;font-size:var(--fs-xs);color:var(--concrete)}
 .dep-acc dd{margin:0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:var(--fs-lead);font-weight:500;color:var(--paper);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .dep-acc dd b{color:var(--acid);font-size:var(--fs-xl);font-weight:700}
-.dep-cp{min-height:36px;padding:0 12px;background:none;border:1px solid rgba(240,236,225,.35);color:var(--acid);font:inherit;font-size:var(--fs-sm);font-weight:400;cursor:pointer}
-.dep-cp:hover{border-color:var(--acid)}
+.dep-acc .sel{-webkit-user-select:all;user-select:all} /* không có nút copy (anh Minh 29/12): nhấn giữ là chọn trọn số tài khoản, nội dung */
 .done .dep-pay .hold-note{margin:0}
 @media (max-width:559px){.dep-acc div{display:grid;gap:2px}.dep-acc dt{flex:none}}
 .dep-pay .done-tip{margin:0}
@@ -2520,13 +2519,13 @@ function doneSum(B,who){
 /* chuyển cọc (đêm có cọc, khách đã chọn bàn): số tiền, tài khoản, nội dung có mã đặt bàn, mã QR có sẵn số tiền và nội dung.
    mã QR tạo trong máy khách bằng qr.js (chỉ tải lúc này). */
 function depPayHTML(B){
-  const D=B.doneDep,cp=v=>`<button type="button" class="dep-cp" data-copy="${esc(v)}">copy</button>`;
+  const D=B.doneDep;
   return `<div class="dep-pay"><p class="dep-h">CHUYỂN CỌC ĐỂ GIỮ BÀN ${esc(B.doneTable)}</p>
     <div class="dep-grid"><figure class="dep-qr"><img id="depQr" alt="mã QR chuyển cọc ${esc(vnd(D.amt))} cho bàn ${esc(B.doneTable)}" width="200" height="200" hidden><figcaption id="depQrMsg">đang tạo mã QR…</figcaption></figure>
-    <dl class="dep-acc"><div><dt>số tiền</dt><dd><b>${vnd(D.amt)}</b>${cp(String(D.amt))}</dd></div><div><dt>ngân hàng</dt><dd>${esc(DEP_BANK.name)}</dd></div><div><dt>chủ tài khoản</dt><dd>${esc(DEP_BANK.holder)}</dd></div>
-      <div><dt>số tài khoản</dt><dd>${esc(DEP_BANK.acct)}${cp(DEP_BANK.acct)}</dd></div><div><dt>nội dung</dt><dd>${esc(D.memo)}${cp(D.memo)}</dd></div></dl></div>
+    <dl class="dep-acc"><div><dt>số tiền</dt><dd><b>${vnd(D.amt)}</b></dd></div><div><dt>ngân hàng</dt><dd>${esc(DEP_BANK.name)}</dd></div><div><dt>chủ tài khoản</dt><dd>${esc(DEP_BANK.holder)}</dd></div>
+      <div><dt>số tài khoản</dt><dd><span class="sel">${esc(DEP_BANK.acct)}</span></dd></div><div><dt>nội dung</dt><dd><span class="sel">${esc(D.memo)}</span></dd></div></dl></div>
     ${B.doneUntil?`<p class="hold-note">bàn giữ tạm tới ${fmtHM(B.doneUntil)}. chuyển cọc trước giờ này, quán nhận cọc thì giữ bàn tới ${DEP_BY_SHOW} đêm ${esc(fmtDate(D.date))}, bạn lên trước giờ đó nhé.</p>`:""}
-    <p class="done-tip">đặt trên điện thoại: bấm giữ mã QR để lưu ảnh, rồi mở app ngân hàng chọn quét QR từ ảnh. mã đã có sẵn số tiền và nội dung.</p></div>`;
+    <p class="done-tip">quét mã QR để chuyển cọc</p></div>`;
 }
 let qrLoad=null;
 function loadQr(){
@@ -2537,7 +2536,6 @@ function loadQr(){
 }
 function armDepPay(B){
   const D=B.doneDep;
-  app.querySelectorAll("[data-copy]").forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.copy);x.textContent="đã copy"}catch(_){x.textContent="giữ để copy"}});
   loadQr().then(Q=>{const img=document.getElementById("depQr"),m=document.getElementById("depQrMsg");if(!img||B.doneDep!==D)return;
     img.src=Q.png(Q.vietqr({bin:DEP_BANK.bin,acct:DEP_BANK.acct,amount:D.amt,memo:D.memo}),400);img.hidden=false;if(m)m.textContent="quét bằng app ngân hàng"})
   .catch(()=>{const m=document.getElementById("depQrMsg");if(m)m.textContent="chưa tạo được mã QR. chuyển theo số tài khoản bên cạnh, ghi đúng nội dung."});
@@ -2548,13 +2546,13 @@ function renderBook(idolId){
   if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=bookFrom())B.dateText=isoToDM(S.wantDate)}
   const i=anyone?{id:"",stageName:"BLK46"}:idolById(idolId);
   if(!anyone&&(!i||!isPublic(i))){app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy promoter này.":"đang tải…"}</b></div>`;return}
-  if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1>${B.doneId?`<p class="done-ref"><span>mã đặt bàn</span><b>${esc(bookRef(B.doneId))}</b></p>${doneSum(B,anyone?"":i.stageName)}`:""}<p class="lede">quán sẽ gọi ${esc(B.salutation)} ${esc(capName(B.guestName))} để xác nhận thông tin bàn đặt. xác nhận xong, zalo BLK&nbsp;Hnoi nhắn lại mã đặt bàn và giờ giữ bàn. hẹn gặp quý khách ở quán sớm nhất.</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneDep?depPayHTML(B):depNeed(B.doneDate,B.doneTable)?`<p class="hold-note">đêm ${esc(fmtDate(B.doneDate))} quán chỉ giữ bàn khi đã nhận cọc. lúc gọi xác nhận, quán xếp bàn và báo số tiền cọc.</p>`:B.doneUntil?`<p class="hold-note">${esc(holdNote(B.doneUntil))}</p>`:""}${B.doneId?`<p class="done-tip">chụp lại màn hình này. cần đổi giờ hay huỷ, gọi <a href="tel:${HOTLINE}">${HOTLINE_SHOW}</a> và đọc mã đặt bàn.</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;if(B.doneDep)armDepPay(B);return}
+  if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1>${B.doneId?`<p class="done-ref"><span>mã đặt bàn</span><b>${esc(bookRef(B.doneId))}</b></p>${doneSum(B,anyone?"":i.stageName)}`:""}<p class="lede">quán sẽ gửi mã đặt bàn qua zalo khách hàng. Hẹn gặp quý khách ở quán sớm nhất. Trân trọng!</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneDep?depPayHTML(B):depNeed(B.doneDate,B.doneTable)?`<p class="hold-note">đêm ${esc(fmtDate(B.doneDate))} quán chỉ giữ bàn khi đã nhận cọc. lúc gọi xác nhận, quán xếp bàn và báo số tiền cọc.</p>`:B.doneUntil?`<p class="hold-note">${esc(holdNote(B.doneUntil))}</p>`:""}${B.doneId?`<p class="done-tip">Khách hàng cần đổi giờ hay huỷ bàn, gọi <a href="tel:${HOTLINE}">${HOTLINE_SHOW}</a> và đọc mã bàn</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;if(B.doneDep)armDepPay(B);return}
   const can=!!S.db;
   const br=anyone?null:computeBoard().find(x=>x.idol.id===idolId);
   const tkMeta=br&&br.n?`★ ${fmt1(br.avg)} · ${br.n} lượt · hạng ${grade(br)}`:"chưa có lượt chấm";
   app.innerHTML=`${banner()}<a class="back back-swap" href="#lineup">${anyone?"← về trang chính":"← đổi promoter"}</a>
   <div class="book-wrap${anyone?" solo":""}"><section class="tk" aria-label="${anyone?"đặt bàn ở blk46":`đặt bàn cùng ${esc(i.stageName)}`}">
-    ${anyone?`<div class="tk-head"><div class="tk-who"><p class="tk-pre">ĐẶT BÀN Ở</p><h1 class="tk-name">BLK46</h1><p class="tk-meta">quán xếp promoter takecare bàn của bạn.</p></div></div>`
+    ${anyone?`<div class="tk-head"><div class="tk-who"><p class="tk-pre">ĐẶT BÀN Ở</p><h1 class="tk-name">BLK46</h1></div></div>`
     :`<div class="tk-head"><div class="tk-face" data-face="${esc(i.id)}">${SIL}${faceImg(bookFace(i))}</div>
       <div class="tk-who"><p class="tk-pre">ĐẶT BÀN CÙNG</p><h1 class="tk-name">${esc(i.stageName)}</h1><p class="tk-meta">${tkMeta}</p></div></div>`}
     <div class="tk-row"><p id="tkDay"></p><p id="tkTime"></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
