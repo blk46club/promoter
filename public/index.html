@@ -2611,7 +2611,7 @@ const gaPlace=t=>/^GA[56]$/i.test(t)?"console":"quầy bar";
 const holdKey=(date,table)=>date+"_"+String(table).toUpperCase();
 /* giữ bàn bằng cọc các đêm lễ (anh Minh gửi 21/12/2026, áp dụng 24, 25, 31/12; 22h05 cùng ngày anh thêm 26/12):
    - order tối thiểu theo bàn, số khách theo bàn. web ghi "1 combo" thay "01 combo rượu" (web không quảng cáo rượu từ 15 độ);
-   - cọc bàn ngồi (V, SV) 5 triệu, bàn đứng 2 triệu. D1, D2 tính là bàn đứng. chỗ GA không cần cọc (anh Minh chọn 24/12), giữ như đêm thường, nhận đúng 3 khách, không cộng thêm;
+   - cọc bàn ngồi (V, SV) 5 triệu, bàn đứng 2 triệu. D1, D2 tính là bàn đứng. chỗ GA không cần cọc (anh Minh chọn 24/12), trừ đêm trong GA_DEP: cọc 1 triệu, giữ như bàn cọc (28/12, chỉ đêm 31/12). GA nhận đúng 3 khách, không cộng thêm;
    - khách cọc lên trước DEP_BY (anh Minh đổi 22h30 thành 22h45 cho đêm 31/12, 28/12/2026), quán giữ bàn tới giờ đó. form của khách không nhận giờ muộn hơn,
      form quản lý nhắc một lần rồi vẫn cho lưu (khách ngoại lệ). đổi giờ này thì sửa cả ZNS.giuCoc trong Code.gs;
    - không giữ bàn khi chưa cọc. quá số khách: thêm 500 nghìn/người, tối đa 2 người/bàn.
@@ -2624,12 +2624,13 @@ const DEP_MIN=[["V1, V2",/^V[12]$/,10e6,7],["V3, V4, V5, SV1",/^(V[345]|SV1)$/,1
   ["C2, C3, C4, C7, C8",/^C[23478]$/,8e6,5],["C1, C5, C6, C9 tới C14",/^C/,0,5],["D1, D2",/^D/,0,4],["GA1 tới GA6",/^GA/,0,3,1]];
 const depNight=d=>DEP_NIGHTS.includes(d);
 /* bàn này đêm đó phải cọc không (chưa chọn bàn thì tính là có) */
-const depNeed=(d,t)=>depNight(d)&&!isGA(t);
+const GA_DEP=["2026-12-31"]; // đêm chỗ GA cũng phải cọc: sửa cùng lúc với ZNS.gaCoc trong Code.gs
+const depNeed=(d,t)=>depNight(d)&&(!isGA(t)||GA_DEP.includes(d));
 /* bàn phải cọc mà giờ đến từ DEP_BY trở đi (gồm cả giờ sau 0h) */
 const depLate=(d,t,time)=>!!time&&depNeed(d,t)&&nightKey(time)>=DEP_BY;
 /* quản lý: khách của bàn cọc sắp tới còn ghi giờ muộn hoặc chưa ghi giờ, cần gọi báo lên trước DEP_BY */
 const depCall=b=>(b.status==="requested"||b.status==="confirmed")&&b.date>=nightNow()&&depNeed(b.date,b.table)&&(!b.time||depLate(b.date,b.table,b.time));
-const depAmt=t=>/^S?V\d/.test(String(t||"").toUpperCase())?5e6:2e6;
+const depAmt=t=>isGA(t)?1e6:/^S?V\d/.test(String(t||"").toUpperCase())?5e6:2e6;
 const depMin=t=>DEP_MIN.find(r=>r[1].test(String(t||"").toUpperCase()));
 /* đêm có cọc: mỗi bàn nhận tối đa số khách của bàn + 2 (anh Minh 21/12), chỗ GA không cộng thêm. quá thì form báo khách chọn bàn lớn hơn, không cho gửi (anh chọn 24/12) */
 const depCap=t=>{const r=depMin(t);return r?r[3]+(isGA(t)?0:2):0};
@@ -2731,7 +2732,7 @@ function paintDep(B){
   if(!depNight(d)){el.hidden=true;el.innerHTML="";el.dataset.d="";return}
   if(el.dataset.d!==d){el.dataset.d=d;el.hidden=false;
     el.innerHTML=`<p class="dep-h">ĐÊM ${esc(fmtDate(d))}: GIỮ BÀN BẰNG CỌC</p><p class="dep-t" id="depT"></p>
-    <ul class="dep-l"><li>cọc bàn ngồi (V, SV) ${vnd(5e6)}, bàn đứng (C, D) ${vnd(2e6)}.</li><li>chưa nhận cọc thì quán chưa giữ bàn. đã cọc thì lên <b>trước ${DEP_BY_SHOW}</b>, quán giữ bàn tới giờ đó.</li><li>quá số khách của bàn: thêm ${vnd(5e5)}/người, tối đa 2 người.</li><li>chỗ GA không cần cọc, nhận tối đa 3 người.</li></ul>
+    <ul class="dep-l"><li>cọc bàn ngồi (V, SV) ${vnd(5e6)}, bàn đứng (C, D) ${vnd(2e6)}${depNeed(d,"GA1")?`, chỗ&nbsp;GA&nbsp;${vnd(depAmt("GA1"))}`:""}.</li><li>chưa nhận cọc thì quán chưa giữ bàn. đã cọc thì lên <b>trước ${DEP_BY_SHOW}</b>, quán giữ bàn tới giờ đó.</li><li>quá số khách của bàn: thêm ${vnd(5e5)}/người, tối đa 2 người.</li><li>chỗ GA ${depNeed(d,"GA1")?"":"không cần cọc, "}nhận tối đa 3 người.</li></ul>
     <details class="dep-m"><summary>order tối thiểu từng bàn</summary><table>${DEP_MIN.map(r=>`<tr><th scope="row">${r[0]}</th><td>${depOrder(r)}</td><td>${r[3]} khách</td></tr>`).join("")}</table></details>`}
   const t=B.table,r=t&&depMin(t),dt=document.getElementById("depT");
   if(dt){dt.hidden=!r;dt.innerHTML=r?`bàn <b>${esc(t)}</b>: order tối thiểu ${depOrder(r,true)}, ${r[3]} khách. ${depNeed(d,t)?`cọc <b>${vnd(depAmt(t))}</b>`:"không cần cọc"}.`:""}

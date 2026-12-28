@@ -324,7 +324,7 @@ const dmy_ = (iso) => iso.slice(8) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 
  *
  * Đêm có cọc (thêm 23/12/2026): mẫu tin nói "quán đã giữ bàn", nên đơn của các đêm trong ZNS.demCoc chỉ được
  * nhắn sau khi quán nhận cọc (quản lý bấm "đã nhận cọc", hoặc bàn có số tiền trong sheet cọc). Chỗ GA không cần
- * cọc (24/12/2026): quản lý bấm xác nhận là nhắn, như đêm thường. Giờ giữ bàn của đơn đã cọc
+ * cọc trừ các đêm trong ZNS.gaCoc (24/12/2026): quản lý bấm xác nhận là nhắn, như đêm thường. Giờ giữ bàn của đơn đã cọc
  * trong tin là ZNS.giuCoc theo quy định cọc, không phải mốc 8h sáng mà web dùng để khoá sơ đồ bàn.
  * Đơn nào chưa gửi được thì nhật ký ghi mã đơn và lý do.
  * kiemZaloCoc()   chạy tay, chỉ đọc: từng đơn đã cọc đã được nhắn chưa, chưa thì vì sao. Không gửi gì.
@@ -342,6 +342,7 @@ const ZNS = {
   keepDays: 10,           // xoá dấu "đã gửi" cũ hơn 10 ngày cho gọn Script Properties
   sweepHour: 10,          // quét bù mỗi ngày một lần, lượt đầu tiên sau giờ này (giờ Hà Nội)
   demCoc: ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],   // sửa cùng lúc với DEP_NIGHTS trong public/index.html
+  gaCoc: ["2026-12-31"],  // đêm mà chỗ GA cũng phải cọc (28/12: 1 triệu). sửa cùng lúc với GA_DEP trong public/index.html
   giuCoc: "22:45",        // đã cọc thì quán giữ bàn tới giờ này. sửa cùng lúc với DEP_BY trong public/index.html (28/12: 22:30 → 22:45)
 };
 
@@ -386,8 +387,11 @@ function guiZaloXacNhan() {
   } finally { lock.releaseLock(); }
 }
 
-/* đơn đêm có cọc mà quán chưa nhận cọc. chỗ GA (GA1–GA6) không cần cọc: sửa cùng lúc với depNeed trong public/index.html */
-function choCoc_(b) { return ZNS.demCoc.includes(b.date) && !b.deposit && !/^GA\d/i.test(String(b.table || "")); }
+/* đơn đêm có cọc mà quán chưa nhận cọc. chỗ GA (GA1–GA6) chỉ cần cọc ở các đêm trong ZNS.gaCoc: sửa cùng lúc với depNeed trong public/index.html */
+function choCoc_(b) {
+  if (!ZNS.demCoc.includes(b.date) || b.deposit) return false;
+  return !/^GA\d/i.test(String(b.table || "")) || ZNS.gaCoc.includes(b.date);
+}
 
 /* vì sao đơn này chưa được nhắn ("" = nhắn được ngay) */
 function lyDoCho_(b, now, last) {
