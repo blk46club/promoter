@@ -66,9 +66,9 @@ function luuNgay(iso) {
     b.guestName || "",
     b.phone ? "'" + b.phone : "",                 // giữ số 0 đầu
     b.guests || "",
-    b.table || "",
+    banCua_(b).join("+"),
     (b.idolIds || []).map((id) => idolNames[id] || id).join(", "),
-    STATUS_VI[b.status] || b.status || "",
+    b.merged ? "đã ghép vào đơn khác" : STATUS_VI[b.status] || b.status || "",
     b.code || "",
     t.sum || "",
     Object.entries(t.by).map(([id, v]) => (idolNames[id] || id) + ": " + v.toLocaleString("vi-VN")).join(", "),
@@ -169,7 +169,7 @@ function baoCaoTuan(mon) {
   try { funnel = layKhoang_(token, "funnel", "date", { stringValue: prev }, { stringValue: next }); }
   catch (e) { console.log("chưa đọc được bộ đếm nguồn khách (chưa dán luật Firebase mới?): " + e.message); }
   const visits = layKhoang_(token, "visits", "date", { stringValue: prev }, { stringValue: next });
-  const byNight = layKhoang_(token, "bookings", "date", { stringValue: prev }, { stringValue: next });
+  const byNight = layKhoang_(token, "bookings", "date", { stringValue: prev }, { stringValue: next }).filter((b) => !b.merged);   // đơn đã ghép vào đơn khác: không đếm là đơn huỷ
   const bySent = layKhoang_(token, "bookings", "createdAt", { integerValue: String(ms(mon)) }, { integerValue: String(ms(next)) });
   const inWeek = (iso, a) => iso >= a && iso < isoAdd_(a, 7);
 
@@ -227,7 +227,7 @@ function baoCaoTuan(mon) {
   funnel.filter((x) => inWeek(x.date, mon)).forEach((x) => FX_STEPS.concat(FX_ERRS).forEach(([k]) => { if (x[k]) add(x.src || "khong-ro", k, Number(x[k])); }));
   bySent.forEach((b) => { const v = b.source === "web" ? (b.src || "chua-gan") : "quan-ly";
     add(v, "b_all", 1); if (b.status === "confirmed" || b.status === "seated") add(v, "b_ok", 1);
-    if (b.status === "seated") add(v, "b_came", 1); if (b.status === "cancelled") add(v, "b_huy", 1); });
+    if (b.status === "seated") add(v, "b_came", 1); if (b.status === "cancelled" && !b.merged) add(v, "b_huy", 1); });
   const list = Object.values(rows).sort((a, b) => (b.mo || 0) - (a.mo || 0) || (b.b_all || 0) - (a.b_all || 0));
   const head2 = ["nguồn", "mã"].concat(FX_STEPS.map((x) => x[1]), ["gửi xong / mở web", "bàn đặt trong tuần", "quản lý xác nhận", "khách đã đến", "huỷ"]);
   const line = (r, name, code) => [name, code].concat(FX_STEPS.map(([k]) => r[k] || 0), [pct(r.xong || 0, r.mo || 0), r.b_all || 0, r.b_ok || 0, r.b_came || 0, r.b_huy || 0]);
@@ -587,6 +587,8 @@ function donDauCu_(p, now) {
  *   - khoá bàn đó trên sơ đồ khách tới 8h sáng hôm sau.
  * Xoá số cọc (hoặc xoá dòng) trong sheet: đặt bàn do script tạo chuyển "đã huỷ", bàn mở lại.
  * Đặt bàn khách đã đến (quản lý bấm "khách đã đến") thì script không đụng nữa.
+ * Sửa trên web được giữ: script chỉ ghi lên web ô nào vừa đổi trong sheet kể từ lần đọc trước (trường sh của đơn), không kéo cả dòng về như cũ.
+ * Quản lý ghép bàn trên web (28/12/2026, trường extra): dòng của bàn ghép trong sheet không tạo đơn mới. Đừng xoá số cọc của dòng nào.
  * Bàn đang có khách khác giữ trên web thì script không ghi đè, chỉ ghi vào nhật ký để quản lý xử lý.
  * Chỉ đọc Firestore khi sheet có thay đổi (so dấu vân tay từng tab), để không tốn lượt đọc miễn phí.
  *
@@ -600,6 +602,7 @@ const COC = {
   tables: ["V1", "V2", "V3", "V4", "V5", "V6", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14",
     "D1", "D2", "SV1", "SV2", "SV3", "SV4", "GA1", "GA2", "GA3", "GA4", "GA5", "GA6"],
   source: "sheet cọc",
+  fields: ["guestName", "phone", "time", "guests", "note", "deposit"],   // các ô lấy từ sheet. thứ tự phải khớp sheetBase trên web
   every: 10,              // phút, lịch dự phòng
 };
 
@@ -724,39 +727,57 @@ function dongBoDem_(token, iso, rows) {
   const byId = {};
   all.forEach((b) => { byId[b.id] = b; });
   const want = {};
-  let tao = 0, sua = 0, huy = 0, trung = 0, daCoc = 0;
+  rows.forEach((r) => { want[idOf(r.table)] = 1; });
+  let tao = 0, sua = 0, huy = 0, trung = 0, daCoc = 0, ghep = 0;
+  // huỷ trước: dòng không còn số cọc. đơn đang ghép thì mở hết các bàn của đơn; bàn ghép nào còn dòng cọc riêng được tạo lại ở vòng dưới
+  all.filter((b) => b.source === COC.source && !want[b.id] && b.status === "confirmed").forEach((b) => {
+    fsGhi_(token, "bookings/" + b.id, { status: "cancelled", updatedAt: now }, ["status", "updatedAt"]);
+    b.status = "cancelled";
+    banCua_(b).forEach((t) => { const hk = iso + "_" + t; if (holds[hk] && holds[hk].bookingId === b.id) { fsXoa_(token, "tableHolds/" + hk); delete holds[hk]; } });
+    huy++;
+  });
   rows.forEach((r) => {
-    const id = idOf(r.table), cur = byId[id], hk = iso + "_" + r.table;
-    want[id] = 1;
+    const id = idOf(r.table), cur = byId[id], hk = iso + "_" + r.table, song = !!cur && cur.status !== "cancelled";
     if (cur && cur.status === "seated") return;                       // khách đã đến: không đụng
-    const other = all.find((b) => b.id !== id && String(b.table || "").toUpperCase() === r.table && b.status !== "cancelled" && !b.leftAt &&   // leftAt: khách đã về, bàn trống lại
-      (b.status === "seated" || !b.holdUntil || Number(b.holdUntil) > now));
-    const h = holds[hk];
-    const hOther = h && h.bookingId !== id && (h.seated || !h.until || Number(h.until) > now);
-    if (other || hOther) {
-      if (other && other.deposit) { daCoc++; return; }                 // khách web đã cọc bàn này (quản lý đã bấm "đã nhận cọc"): đúng rồi, không báo
-      if (!cur || cur.status === "cancelled") { trung++; console.log("đêm " + iso + " bàn " + r.table + ": đang có khách khác giữ trên web (" + (other ? "mã " + String(other.id).slice(-6).toUpperCase() : "giữ bàn") + "), chưa khoá theo sheet. quản lý xem lại."); }
-      return;
+    const chinh = cur && !song && cur.merged ? byId[cur.merged.into] : null;
+    if (chinh && chinh.status === "seated") return;                    // đã ghép vào đơn khác và nhóm đó đang ngồi: quản lý tự mở bàn trên web
+    const doiBan = song && banCua_(cur).indexOf(r.table) < 0;         // quản lý đã đổi khách sang bàn khác trên web: không kéo về bàn trong sheet
+    if (!doiBan) {
+      const other = all.find((b) => b.id !== id && banCua_(b).indexOf(r.table) >= 0 && b.status !== "cancelled" && !b.leftAt &&   // leftAt: khách đã về, bàn trống lại
+        (b.status === "seated" || !b.holdUntil || Number(b.holdUntil) > now));
+      const h = holds[hk];
+      const hOther = h && h.bookingId !== id && (h.seated || !h.until || Number(h.until) > now);
+      if (other || hOther) {
+        if (other && other.deposit) { banCua_(other).indexOf(r.table) > 0 ? ghep++ : daCoc++; return; }   // bàn ghép của đơn đã cọc, hoặc khách web đã cọc bàn này: đúng rồi, không báo
+        if (!song) { trung++; console.log("đêm " + iso + " bàn " + r.table + ": đang có khách khác giữ trên web (" + (other ? "mã " + String(other.id).slice(-6).toUpperCase() : "giữ bàn") + "), chưa khoá theo sheet. quản lý xem lại."); }
+        return;
+      }
     }
     const note = ("cọc ghi ở sheet" + (r.sale ? " · sale " + r.sale : "")).slice(0, 160);
     const body = { salutation: "", guestName: r.ten || "khách cọc " + r.table, phone: r.sdt, date: iso, time: r.gio, guests: r.khach,
       table: r.table, idolIds: [], note, status: "confirmed", source: COC.source, code: "", deposit: r.amt,
       depositAt: cur && cur.depositAt ? Number(cur.depositAt) : now, holdUntil: until, createdAt: cur && cur.createdAt ? Number(cur.createdAt) : now, updatedAt: now };
-    const same = cur && cur.status !== "cancelled" && ["guestName", "phone", "time", "guests", "note", "deposit"].every((k) => String(cur[k] == null ? "" : cur[k]) === String(body[k]));
-    if (!same) {
-      fsGhi_(token, "bookings/" + id, body);
-      cur && cur.status !== "cancelled" ? sua++ : tao++;
+    const chu = (o) => COC.fields.map((k) => String(o[k] == null ? "" : o[k])), moi = chu(body);
+    if (!song) {
+      fsGhi_(token, "bookings/" + id, Object.assign({ sh: JSON.stringify(moi) }, body));
+      tao++;
+    } else {
+      // so với lần đọc sheet trước (sh), không so với đơn trên web: ô nào sheet không đổi thì giữ bản quản lý sửa trên web
+      const cu = cur.sh ? JSON.parse(cur.sh) : chu(cur), doi = {};
+      COC.fields.forEach((k, i) => { if (moi[i] !== cu[i]) doi[k] = body[k]; });
+      if ("deposit" in doi && banCua_(cur).length > 1) doi.deposit = Math.max(0, (Number(cur.deposit) || 0) + r.amt - (Number(cu[COC.fields.indexOf("deposit")]) || 0));   // đơn ghép: tiền cọc là tổng nhiều bàn, chỉ cộng phần chênh
+      if (Object.keys(doi).length) {
+        Object.assign(doi, { sh: JSON.stringify(moi), updatedAt: now });
+        fsGhi_(token, "bookings/" + id, doi, Object.keys(doi));
+        sua++;
+      }
     }
+    if (doiBan) return;
+    const h = holds[hk];
     if (!h || h.bookingId !== id || Number(h.until) !== until)
       fsGhi_(token, "tableHolds/" + hk, { date: iso, table: r.table, bookingId: id, createdAt: now, until, seated: false });
   });
-  all.filter((b) => b.source === COC.source && !want[b.id] && b.status === "confirmed").forEach((b) => {
-    fsGhi_(token, "bookings/" + b.id, { status: "cancelled", updatedAt: now }, ["status", "updatedAt"]);
-    const hk = iso + "_" + String(b.table || "").toUpperCase();
-    if (holds[hk] && holds[hk].bookingId === b.id) fsXoa_(token, "tableHolds/" + hk);
-    huy++;
-  });
-  console.log("sheet cọc đêm " + iso + ": " + rows.length + " bàn đã cọc · tạo " + tao + " · sửa " + sua + " · huỷ " + huy + (daCoc ? " · " + daCoc + " bàn đã cọc qua web" : "") + (trung ? " · " + trung + " bàn trùng khách web" : ""));
+  console.log("sheet cọc đêm " + iso + ": " + rows.length + " bàn đã cọc · tạo " + tao + " · sửa " + sua + " · huỷ " + huy + (ghep ? " · " + ghep + " bàn ghép vào đơn khác trên web" : "") + (daCoc ? " · " + daCoc + " bàn đã cọc qua web" : "") + (trung ? " · " + trung + " bàn trùng khách web" : ""));
 }
 
 /* ghi 1 document (PATCH). fields = chỉ ghi các trường này; không có thì ghi đè cả document */
@@ -810,6 +831,9 @@ function fs_(token, path, body) {
   if (r.getResponseCode() !== 200) throw new Error("Firestore " + r.getResponseCode() + ": " + r.getContentText().slice(0, 300));
   return JSON.parse(r.getContentText());
 }
+
+/* mọi bàn của một đơn: bàn chính trước, rồi các bàn ghép thêm trên web */
+const banCua_ = (b) => [b.table].concat(b.extra || []).map((t) => String(t || "").toUpperCase()).filter((t, i, a) => t && a.indexOf(t) === i);
 
 function val_(v) {
   if (!v) return null;

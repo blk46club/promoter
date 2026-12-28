@@ -362,6 +362,13 @@ h1.display.rate-name{font-size:clamp(44px,8vw,80px);line-height:1.25;margin:0 0 
 .bk-time b{font-family:var(--display);font-weight:400;font-size:var(--fs-2xl);line-height:1;font-variant-numeric:tabular-nums}
 .bk-time span{font-size:var(--fs-xs);color:var(--concrete)}
 .bk-main{display:grid;gap:8px;min-width:0}
+/* ghép bàn: chọn bàn ngay trong thẻ đặt bàn */
+.mg{display:grid;grid-column:1/-1;gap:10px;border:1px solid var(--acid);padding:12px;min-width:0}
+.mg .err:empty{display:none}.mg summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--fs-sm)}.mg summary::before{content:"+";margin-right:8px;color:var(--acid)}.mg [open]>summary::before{content:"-"}.mg details{display:grid;gap:8px}
+.mg-z{display:grid;gap:4px}.mg-z>span{font-size:var(--fs-xs);color:var(--concrete)}
+.mg .chip{min-height:44px}.mg .chip small{font-size:var(--fs-xs);opacity:.8}
+.mg .fields{align-items:start}
+.fl.wide{grid-column:span 2}
 .bk-idols{display:flex;gap:6px;flex-wrap:wrap}
 .bk-idol{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:2px 8px 2px 2px;font-size:var(--fs-xs);font-weight:700;text-transform:uppercase}
 .bk-idol img{width:24px;height:24px;object-fit:cover}
@@ -1132,7 +1139,7 @@ const CODE_ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const S={flyDate:"",flyWeek:"",db:null,user:null,assets:null,canEdit:false,canWrite:null,sheetId:null,
   idols:[],reviews:[],vouchers:[],vc:null,mod:{},notes:{},bills:[],redeemed:{},loads:{},visits:[],big:{},th:{},thReq:{},
   loaded:{idols:false,reviews:false,bookings:false,loads:false},stale:false,dbMissing:false,
-  period:"month",adminTab:"bookings",editing:null,bookings:[],bookFilter:"today",bookEdit:null,book:{},
+  period:"month",adminTab:"bookings",editing:null,bookings:[],bookFilter:"today",bookEdit:null,merge:null,book:{},
   tonight:{iso:"",dj:""},djs:{},dj:{text:"",name:"",for:""},
   join:null,ptsForm:{},memberSeen:{},night:null,pq:{phone:"",busy:false,member:undefined,list:[],msg:"",note:"",leave:false,shown:""},
   rate:{code:"",bill:null,idolId:null,stars:0,tags:[],comment:"",pub:"",err:"",busy:false,done:false}};
@@ -2207,7 +2214,7 @@ function renderTable(bid){
   const allDone=!ids.length||ids.every(id=>done.has(id)); // bàn không có promoter: vào thẳng màn cảm ơn
   if(allDone||R.done&&ids.every(id=>done.has(id))){
     const tip=tableTips(b);
-    app.innerHTML=`<section class="done"><div class="eyebrow">bàn ${esc(b.table||"")} · ${esc(guestLabel(b))}</div><h1 class="display">CẢM ƠN<span class="y">.</span></h1>
+    app.innerHTML=`<section class="done"><div class="eyebrow">bàn ${esc(tablesText(b))} · ${esc(guestLabel(b))}</div><h1 class="display">CẢM ƠN<span class="y">.</span></h1>
     <p class="lede">${tip?`tip ${vnd(tip)} sẽ được cộng vào bill khi bạn thanh toán. `:""}keep it loud. see you out there.</p>
     <div class="qrs">${GOOGLE_REVIEW_URL?`<div class="gqr"><img src="${esc(GOOGLE_REVIEW_QR)}" alt="mã qr mở trang đánh giá blk46 trên google" width="148" height="148" onerror="this.closest('.gqr').remove()"><p><b>tối nay thế nào?</b>quét mã bằng điện thoại của bạn, kể cho google nghe.</p></div>`:""}
     ${joinQrFor(b)?`<div class="gqr"><img src="${esc(LOYALTY_QR)}" alt="mã qr mở trang tham gia tích điểm BLK46" width="148" height="148" onerror="this.closest('.gqr').remove()"><p><b>tích điểm</b>quét mã, bấm tham gia. bill tối nay được cộng điểm, lần tới trừ thẳng vào bill.</p></div>`:""}</div>
@@ -2219,7 +2226,7 @@ function renderTable(bid){
   const ready=!R.busy&&R.stars;
   app.innerHTML=`${banner()}
   <section class="rate">
-    <div class="tablebar"><span>bàn <b>${esc(b.table||"—")}</b></span><span>${esc(guestLabel(b))}</span><span class="codelock">mã bàn <b>${esc(b.code)}</b> ✓</span></div>
+    <div class="tablebar"><span>bàn <b>${esc(tablesText(b)||"—")}</b></span><span>${esc(guestLabel(b))}</span><span class="codelock">mã bàn <b>${esc(b.code)}</b> ✓</span></div>
     ${ids.length>1?`<div class="tags" role="group" aria-label="chọn promoter để đánh giá">${ids.map(id=>{const x=idolById(id);return `<button class="chip idolsw" data-id="${esc(id)}" aria-pressed="${id===R.idolId}" ${done.has(id)?"disabled":""}>${done.has(id)?"✓ ":""}${esc(x.stageName)}</button>`}).join("")}</div>`:""}
     <div class="rate-head">
       <div class="rate-face">${cid?`<img src="${esc(cid)}" alt="" onerror="this.remove()">`:`<span>${esc(initials(i.stageName))}</span>`}<b class="g-${g==="?"?"x":g}">${g}</b></div>
@@ -2759,28 +2766,37 @@ document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matche
 /* sơ đồ bàn: danh sách số bàn hợp lệ (venue/tables). chỉ chọn bàn trong danh sách mới tạo được mã */
 const parseTables=t=>[...new Set(String(t||"").split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).map(x=>x.slice(0,10)))];
 const holdExpired=(b,now=Date.now())=>b.status!=="seated"&&!!b.holdUntil&&b.holdUntil<=now;
-const bookedOn=(date,exceptId)=>new Set(S.bookings.filter(b=>b.date===date&&b.id!==exceptId&&b.table&&b.status!=="cancelled"&&!b.leftAt&&!holdExpired(b)).map(b=>String(b.table).toUpperCase()));
+/* ghép bàn (anh Minh 28/12/2026): một đơn ngồi nhiều bàn. table = bàn chính, extra = các bàn ghép thêm.
+   đơn cũ của bàn ghép được nhập vào đơn chính: status "cancelled" + merged {into, was, idols}, để bỏ ghép thì trả lại được. */
+const tablesOf=b=>b&&b.table?[...new Set([b.table,...(b.extra||[])].map(t=>String(t).toUpperCase()))]:[];
+const tablesText=b=>tablesOf(b).join("+");
+const depSum=b=>tablesOf(b).reduce((s,t)=>s+depAmt(t),0);
+/* đổi bàn chính của đơn đang ghép: chọn một bàn trong nhóm thì chỉ đổi vai, chọn bàn ngoài thì thay bàn chính */
+const extraFor=(b,main)=>{const all=tablesOf(b),m=String(main||"").toUpperCase();return all.includes(m)?all.filter(t=>t!==m):all.slice(1)};
+const holdsTable=(b,date,exceptId)=>b.date===date&&b.id!==exceptId&&!!b.table&&b.status!=="cancelled"&&!b.leftAt&&!holdExpired(b);
+const bookedOn=(date,exceptId)=>new Set(S.bookings.filter(b=>holdsTable(b,date,exceptId)).flatMap(tablesOf));
+/* đơn lấy từ sheet cọc: nhớ giá trị sheet lúc chưa ai sửa trên web. script Google so với bản này: dòng trong sheet không đổi thì giữ nguyên bản sửa trên web */
+const SHEET_SRC="sheet cọc";
+const sheetBase=b=>b&&b.source===SHEET_SRC?{sh:b.sh||JSON.stringify([b.guestName,b.phone,b.time,b.guests,b.note,b.deposit].map(x=>x==null?"":String(x)))}:{};
 /* giữ bàn công khai (tableHolds) khớp với đặt bàn: đổi bàn/ngày thì nhả chỗ cũ, huỷ hoặc khách về (leftAt) thì nhả. lỗi ở đây không chặn việc lưu đặt bàn: trả về false khi lỗi mạng hoặc bàn đã có khách khác giữ. */
 async function syncHold(id,prev,next){
-  const key=b=>b&&b.table&&b.date&&b.status!=="cancelled"&&!b.leftAt?holdKey(b.date,b.table):"";
-  const a=key(prev),z=key(next);
+  const keys=b=>b&&b.table&&b.date&&b.status!=="cancelled"&&!b.leftAt?tablesOf(b).map(t=>[holdKey(b.date,t),t]):[];
+  const z=keys(next),stay=new Set(z.map(x=>x[0])),ref=k=>S.db.doc("tableHolds/"+k);
   try{
-    if(a&&a!==z){const h=await S.db.doc("tableHolds/"+a).get();if(h.exists&&(h.data()||{}).bookingId===id)await S.db.doc("tableHolds/"+a).delete()}
-    if(z){
-      const cur=await S.db.doc("tableHolds/"+z).get();const cd=cur.exists?(cur.data()||{}):null;
-      if(cd&&cd.bookingId!==id&&holdActive(cd,Date.now()))return false; // bàn đã có khách khác giữ, không ghi đè
-      const seated=next.status==="seated";
-      await S.db.doc("tableHolds/"+z).set({date:next.date,table:String(next.table).toUpperCase(),bookingId:id,createdAt:Date.now(),until:seated?null:(next.holdUntil||null),seated});
-    }
+    for(const [k] of keys(prev))if(!stay.has(k)){const h=await ref(k).get();if(h.exists&&(h.data()||{}).bookingId===id)await ref(k).delete()}
+    for(const [k] of z){const cur=await ref(k).get(),cd=cur.exists?(cur.data()||{}):null;
+      if(cd&&cd.bookingId!==id&&holdActive(cd,Date.now()))return false} // bàn đã có khách khác giữ, không ghi đè
+    for(const [k,t] of z)await ref(k).set(holdDoc(id,next,t));
     return true;
   }catch(_){return false}
 }
+const holdDoc=(id,b,t)=>{const seated=b.status==="seated";return {date:b.date,table:t,bookingId:id,createdAt:Date.now(),until:seated?null:(b.holdUntil||null),seated}};
 /* bàn đang có khách = đơn đã ngồi của đêm nay (22/12): hết đêm (8h sáng) là bàn trống lại, kể cả bàn có promoter mà khách về không chấm.
    tính theo lúc khách ngồi: khách vãng lai tạo sau 0h (đơn ghi ngày hôm sau) vẫn là đêm nay, hết đêm thì trống.
    đơn ghi ngày đã qua (đơn TEST lúc chạy thử) không giữ bàn của đêm nay.
    trong đêm: quản lý bấm "khách về" thì bàn trống lại ngay (24/12); quên bấm thì giữ tới hết đêm. */
 const seatTonight=b=>{const nt=nightNow();return b.status==="seated"&&!!b.table&&!b.leftAt&&(b.seatedAt?isoOfVN(b.seatedAt-8*3600e3)===nt&&b.date>=nt:b.date===nt)};
-const busyTables=exceptId=>new Set(S.bookings.filter(b=>b.id!==exceptId&&seatTonight(b)).map(b=>String(b.table).toUpperCase()));
+const busyTables=exceptId=>new Set(S.bookings.filter(b=>b.id!==exceptId&&seatTonight(b)).flatMap(tablesOf));
 // Sơ đồ bàn BLK46 (sơ đồ 3D anh Minh gửi 17/12/2026, 26 bàn): V vip sofa hàng trên, C bàn đứng (C11–C14 mới, cạnh quầy bar), D hai bên DJ, SV super vip. GA: quầy bar và console (24/12/2026).
 const DEFAULT_TABLES=["V1","V2","V3","V4","V5","V6","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","D1","D2","SV1","SV2","SV3","SV4","GA1","GA2","GA3","GA4","GA5","GA6"];
 const TABLE_ZONES=[["SV","khu SV"],["V","khu V"],["C","khu C"],["D","khu D"],["GA","GA: quầy bar, console"]];
@@ -2825,12 +2841,15 @@ function adminBookings(p){
     ({left:tableLeft,back:tableBack,come:seatBooking,walk:walkIn})[x.dataset.fl](x,x.dataset.fid)}});
   /* đã nhận cọc (đêm có cọc): bấm 2 lần. ghi số tiền cọc, xác nhận đặt bàn, khoá bàn tới sáng hôm sau */
   p.querySelectorAll("[data-bdep]").forEach(x=>{let armed=false;x.onclick=()=>{const b=S.bookings.find(y=>y.id===x.dataset.bdep);if(!b)return;
-    const t=String(b.table||"").toUpperCase();if(bookedOn(b.date,b.id).has(t)){x.textContent="bàn "+t+" đang có khách khác giữ, đổi bàn trước";return}
-    if(!armed){armed=true;x.textContent="bấm lần nữa: đã nhận "+vnd(depAmt(t));return}
-    const patch={deposit:depAmt(t),depositAt:Date.now(),holdUntil:nightEnd(b.date)};
+    const bk=bookedOn(b.date,b.id),t=tablesOf(b).find(y=>bk.has(y));if(t){x.textContent="bàn "+t+" đang có khách khác giữ, đổi bàn trước";return}
+    if(!armed){armed=true;x.textContent="bấm lần nữa: đã nhận "+vnd(depSum(b));return}
+    const patch={deposit:depSum(b),depositAt:Date.now(),holdUntil:nightEnd(b.date)};
     if(b.status==="requested"&&!fullIdols(b.date,b.idolIds,b.id).length)patch.status="confirmed";
     bookPatch(x,b.id,patch)}});
   armPts(p);
+  p.querySelectorAll("[data-bmerge]").forEach(x=>x.onclick=()=>{const b=S.bookings.find(y=>y.id===x.dataset.bmerge);if(!b)return;
+    S.merge=S.merge&&S.merge.id===b.id?null:{id:b.id,pick:tablesOf(b).slice(1),base:String(b.extra||[]),guests:b.guests||"",dep:null,msg:"",arm:"",busy:false};render()});
+  drawMerge();
   const ts=document.getElementById("tblSave");if(ts)ts.onclick=async()=>{const list=parseTables(document.getElementById("tblList").value);const m=document.getElementById("tblMsg");ts.disabled=true;
     try{await S.db.doc("venue/tables").set({list,updatedAt:Date.now()});m.textContent=`đã lưu ${list.length} bàn`}catch(_){m.textContent="chưa lưu được, thử lại"}ts.disabled=false};
   armDjCfg();
@@ -2846,7 +2865,7 @@ function voucherListHTML(f,td,nt){
   const who=v=>v.mode==="solo"?"đi một mình":v.mode==="group"?`nhóm${v.guests?" "+v.guests:""}`:v.guests?`${v.guests} người`:"";
   return `<details class="tblcfg" id="vcList"${list.length&&f==="today"?" open":""}><summary>voucher khách đăng ký${f==="today"?" hôm nay":f==="upcoming"?" sắp tới":""} · ${list.length}</summary>
     ${list.length?`<table class="vctable"><thead><tr><th>ngày</th><th>khách</th><th>ưu đãi</th></tr></thead><tbody>${list.map(v=>{const bk=S.bookings.find(b=>b.phone===v.phone&&b.date===v.date&&b.status!=="cancelled");
-      return `<tr><td>${esc(fmtDate(v.date))}${v.time?`<br><span class="muted">${esc(v.time)}</span>`:""}</td><td><b>${esc(v.name)}</b><br><span class="muted">${esc(v.phone)}</span></td><td>${esc((v.promo||"").toLowerCase())}${who(v)?`<br><span class="muted">${esc(who(v))}</span>`:""}${bk?`<br><span class="pill warn">có đặt bàn${bk.table?" · "+esc(bk.table):""}</span>`:""}</td></tr>`}).join("")}</tbody></table>`
+      return `<tr><td>${esc(fmtDate(v.date))}${v.time?`<br><span class="muted">${esc(v.time)}</span>`:""}</td><td><b>${esc(v.name)}</b><br><span class="muted">${esc(v.phone)}</span></td><td>${esc((v.promo||"").toLowerCase())}${who(v)?`<br><span class="muted">${esc(who(v))}</span>`:""}${bk?`<br><span class="pill warn">có đặt bàn${bk.table?" · "+esc(tablesText(bk)):""}</span>`:""}</td></tr>`}).join("")}</tbody></table>`
     :`<p class="note" style="margin:6px 0">chưa có khách đăng ký voucher${f==="today"?" cho hôm nay":""}.</p>`}</details>`;
 }
 /* tên DJ trên đầu trang (tonight/{ngày}): mỗi đêm một tên, để trống = HOUSE PARTY */
@@ -2889,13 +2908,15 @@ const allRated=b=>!!b.code&&(b.idolIds||[]).length>0&&b.idolIds.every(id=>ratedS
 const leftArm=b=>(b.idolIds||[]).length&&!allRated(b)?"chưa đánh giá, vẫn mở bàn?":"bấm lần nữa";
 function floorHTML(){
   const nt=nightNow(),up=b=>String(b.table).toUpperCase(),sat={},due={};
-  S.bookings.forEach(b=>{if(seatTonight(b))sat[up(b)]=b;else if(b.date===nt&&b.table&&(b.status==="requested"||b.status==="confirmed")&&!holdExpired(b))due[up(b)]=b});
-  const ga=(S.tables||[]).filter(isGA),rest=Object.keys(sat).filter(x=>!ga.includes(x)).sort((a,b)=>a.localeCompare(b,"vi",{numeric:true}));
+  S.bookings.forEach(b=>{if(seatTonight(b))tablesOf(b).forEach(t=>sat[t]=b);else if(b.date===nt&&b.table&&(b.status==="requested"||b.status==="confirmed")&&!holdExpired(b))tablesOf(b).forEach(t=>due[t]=b)});
+  // đơn ghép nhiều bàn: một ô ở bàn chính, ghi đủ các bàn
+  const main=x=>{const b=sat[x]||due[x];return !b||up(b)===x},ga=(S.tables||[]).filter(x=>isGA(x)&&main(x)),rest=Object.keys(sat).filter(x=>!ga.includes(x)&&main(x)).sort((a,b)=>a.localeCompare(b,"vi",{numeric:true}));
   if(!ga.length&&!rest.length)return "";
   const tile=x=>{const b=sat[x],d=b?null:due[x],n=b||d;
     const [k,id,lb,arm]=b?["left",b.id,"khách về",leftArm(b)]:d?["come",d.id,"khách đến",""]:["walk",x,"khách vào",""];
-    return `<div class="fl${b?" on":""}"><div class="fl-h"><b>${esc(x)}</b><span>${b?`vào ${fmtHM(b.seatedAt||b.updatedAt)}${allRated(b)?" · đã đánh giá":""}`:d?`đặt ${esc(d.time||"")}${depNeed(d.date,x)&&!d.deposit?" · chờ cọc":""}`:"trống"}</span><span>${n&&n.guestName?esc(guestLabel(n)):""}</span></div>
-      <button type="button" class="ghostbtn" data-fl="${k}" data-fid="${esc(id)}" data-arm="${esc(arm)}" aria-label="${lb}, bàn ${esc(x)}">${lb}</button></div>`};
+    const name=n?tablesText(n):x;
+    return `<div class="fl${b?" on":""}${name!==x?" wide":""}"><div class="fl-h"><b>${esc(name)}</b><span>${b?`vào ${fmtHM(b.seatedAt||b.updatedAt)}${allRated(b)?" · đã đánh giá":""}`:d?`đặt ${esc(d.time||"")}${depNeed(d.date,x)&&!d.deposit?" · chờ cọc":""}`:"trống"}</span><span>${n&&n.guestName?esc(guestLabel(n)):""}</span></div>
+      <button type="button" class="ghostbtn" data-fl="${k}" data-fid="${esc(id)}" data-arm="${esc(arm)}" aria-label="${lb}, bàn ${esc(name)}">${lb}</button></div>`};
   return `<details class="tblcfg" id="floor"${S.floorShut?"":" open"}><summary>đêm nay · ${Object.keys(sat).length} bàn đang có khách</summary>
     <p class="note" style="margin:6px 0">khách về thì bấm "khách về", bàn mở lại ngay trên web cho khách sau. khách vãng lai vào chỗ GA thì bấm "khách vào" để web khoá ô đó. nút nào cũng bấm 2 lần.</p>
     <div class="floor">${[...ga,...rest].map(tile).join("")}</div></details>`;
@@ -2911,8 +2932,8 @@ async function tableLeft(btn,id){
 /* bấm nhầm "khách về": khoá lại, nếu chưa có khách khác giữ */
 async function tableBack(btn,id){
   const b=S.bookings.find(x=>x.id===id);if(!b)return;
-  const t=String(b.table||"").toUpperCase(),next={...b,leftAt:null},taken="bàn "+t+" đã có khách khác giữ";
-  if(busyTables(id).has(t)||bookedOn(b.date,id).has(t)){btn.textContent=taken;return}
+  const next={...b,leftAt:null},busy=new Set([...busyTables(id),...bookedOn(b.date,id)]),t=tablesOf(b).find(x=>busy.has(x)),taken="bàn "+(t||tablesText(b))+" đã có khách khác giữ";
+  if(t){btn.textContent=taken;return}
   btn.disabled=true;
   try{if(!await syncHold(id,b,next)){btn.disabled=false;btn.textContent=taken+" hoặc mạng lỗi, thử lại";return}await S.db.doc("bookings/"+id).update({leftAt:null,updatedAt:Date.now()})}
   catch(_){btn.disabled=false;btn.textContent="chưa lưu được, thử lại"}
@@ -2934,11 +2955,13 @@ function bookingCard(b){
   const idols=(b.idolIds||[]).map(id=>idolById(id)).filter(Boolean);
   const done=b.code?ratedSet(b):new Set();const tip=b.code?tableTips(b):0;
   const rated=b.code&&idols.length&&idols.every(i=>done.has(i.id));
+  const into=b.merged&&b.status==="cancelled"?S.bookings.find(x=>x.id===b.merged.into):null;
+  const canMerge=b.table&&(b.status==="requested"||b.status==="confirmed"||seatTonight(b))&&(S.tables||[]).length;
   return `<div class="bk">
     <div class="bk-time"><b>${esc(b.time||"--:--")}</b><span>${lateHour(b.time)?"đêm ":""}${esc(fmtDate(b.date))}</span></div>
     <div class="bk-main">
-      <div class="rowbtns"><b>${b.guestName?esc(guestLabel(b)):"(chưa có tên)"}</b><span class="muted">${esc(b.phone||"")}${b.guests?` · ${esc(b.guests)} người`:""}${b.table?` · bàn ${esc(b.table)}`:""} · mã&nbsp;${esc(bookRef(b.id))}</span>
-        <span class="pill ${b.leftAt?"off":cls}">${b.leftAt?`đã về ${fmtHM(b.leftAt)}`:rated?"đã đánh giá":st}</span>${b.source==="web"?`<span class="pill off">từ web</span>`:""}${voucherOf(b)?`<span class="pill warn">voucher ${esc(String(voucherOf(b).promo||"").toLowerCase())}</span>`:""}${depNight(b.date)&&b.table&&b.status!=="cancelled"?(b.deposit?`<span class="pill">đã cọc ${vnd(b.deposit)}${b.status==="seated"?"":" · khoá bàn cả đêm"}</span>`:b.status==="seated"||!depNeed(b.date,b.table)?"":`<span class="pill warn">chờ cọc ${vnd(depAmt(b.table))}</span>`):""}${b.status!=="seated"&&b.status!=="cancelled"&&b.holdUntil&&!b.deposit?(depNeed(b.date,b.table)&&b.table?(holdExpired(b)?`<span class="pill bad">hết giờ chờ cọc · bàn đã mở lại</span>`:`<span class="pill warn">giữ bàn chờ cọc đến ${fmtHM(b.holdUntil)}</span>`):holdExpired(b)?`<span class="pill bad">quá giờ giữ bàn${b.table?" · bàn đã mở lại":""}</span>`:`<span class="pill warn">giữ đến ${fmtHM(b.holdUntil)}</span>`):""}${depCall(b)?`<span class="pill bad">${b.time?"":"chưa ghi giờ · "}gọi khách: lên trước ${DEP_BY_SHOW}</span>`:""}</div>
+      <div class="rowbtns"><b>${b.guestName?esc(guestLabel(b)):"(chưa có tên)"}</b><span class="muted">${esc(b.phone||"")}${b.guests?` · ${esc(b.guests)} người`:""}${b.table?` · bàn ${esc(tablesText(b))}`:""} · mã&nbsp;${esc(bookRef(b.id))}</span>
+        <span class="pill ${b.leftAt?"off":cls}">${b.leftAt?`đã về ${fmtHM(b.leftAt)}`:rated?"đã đánh giá":into?`đã nhập vào đơn bàn ${esc(tablesText(into))}`:st}</span>${b.source==="web"?`<span class="pill off">từ web</span>`:""}${voucherOf(b)?`<span class="pill warn">voucher ${esc(String(voucherOf(b).promo||"").toLowerCase())}</span>`:""}${depNight(b.date)&&b.table&&b.status!=="cancelled"?(b.deposit?`<span class="pill">đã cọc ${vnd(b.deposit)}${b.status==="seated"?"":" · khoá bàn cả đêm"}</span>`:b.status==="seated"||!depNeed(b.date,b.table)?"":`<span class="pill warn">chờ cọc ${vnd(depSum(b))}</span>`):""}${b.status!=="seated"&&b.status!=="cancelled"&&b.holdUntil&&!b.deposit?(depNeed(b.date,b.table)&&b.table?(holdExpired(b)?`<span class="pill bad">hết giờ chờ cọc · bàn đã mở lại</span>`:`<span class="pill warn">giữ bàn chờ cọc đến ${fmtHM(b.holdUntil)}</span>`):holdExpired(b)?`<span class="pill bad">quá giờ giữ bàn${b.table?" · bàn đã mở lại":""}</span>`:`<span class="pill warn">giữ đến ${fmtHM(b.holdUntil)}</span>`):""}${depCall(b)?`<span class="pill bad">${b.time?"":"chưa ghi giờ · "}gọi khách: lên trước ${DEP_BY_SHOW}</span>`:""}</div>
       <div class="bk-idols">${idols.map(i=>`<span class="bk-idol${done.has(i.id)?" ok":""}">${coverId(i)?`<img src="${esc(coverId(i))}" alt="" onerror="this.remove()">`:""}${esc(i.stageName)}${done.has(i.id)?" ✓":""}</span>`).join("")||`<span class="muted">${b.noIdol?"khách không cần promoter":"khách để quán xếp promoter"}</span>`}</div>
       ${b.note?`<div class="muted">${esc(b.note)}</div>`:""}
       ${b.code?`<div class="rowbtns"><span class="bk-code">mã bàn <b>${esc(b.code)}</b></span>${tip?`<span class="pill warn">tip ${vnd(tip)}</span>`:""}</div>`:""}
@@ -2950,17 +2973,87 @@ function bookingCard(b){
         ${b.status==="seated"&&!rated&&!b.leftAt?`<a class="cta" href="#table-${esc(b.id)}">${idols.length?"mở màn đánh giá":"mở màn cảm ơn"}</a>`:""}
         ${b.status!=="cancelled"&&b.status!=="seated"?`<button class="ghostbtn" data-bedit="${esc(b.id)}">sửa</button><button class="ghostbtn danger" data-bcancel="${esc(b.id)}">huỷ</button>`:""}
         ${b.status==="seated"?`<button class="ghostbtn" data-bedit="${esc(b.id)}">đổi promoter, bàn</button>`:""}
+        ${canMerge?`<button class="ghostbtn" data-bmerge="${esc(b.id)}" aria-expanded="${!!S.merge&&S.merge.id===b.id}">${tablesOf(b).length>1?"sửa bàn ghép":"ghép bàn"}</button>`:""}
         ${seatTonight(b)?`<button class="ghostbtn" data-fl="left" data-fid="${esc(b.id)}" data-arm="${leftArm(b)}">khách về · mở lại bàn</button>`:b.leftAt&&b.date>=nightNow()?`<button class="ghostbtn" data-fl="back" data-fid="${esc(b.id)}">bấm nhầm, khách còn ngồi</button>`:""}
       </div>
-    </div></div>`;
+    </div>${canMerge&&S.merge&&S.merge.id===b.id?`<div class="mg" id="mgBox" role="group" aria-label="ghép bàn"></div>`:""}</div>`;
+}
+/* khung ghép bàn trong thẻ. bấm bàn để thêm hoặc bớt. bàn đang là đơn khác (chưa tới) thì đơn đó nhập vào đơn này, tiền cọc cộng dồn, promoter gộp.
+   bớt bàn lúc khách chưa tới: đơn cũ của bàn đó sống lại kèm tiền cọc. bớt lúc khách đang ngồi: bàn mở lại cho khách sau, tiền cọc vẫn của khách này. */
+function mergePlan(b){
+  const M=S.merge,cur=tablesOf(b).slice(1),order=t=>{const i=(S.tables||[]).indexOf(t);return i<0?999:i};
+  const extra=M.pick.slice().sort((x,y)=>order(x)-order(y)),added=extra.filter(t=>!cur.includes(t)),gone=cur.filter(t=>!extra.includes(t));
+  const absorb=added.map(t=>tableOwner(b,t)).filter(Boolean);
+  const back=b.status==="seated"?[]:S.bookings.filter(x=>x.merged&&x.merged.into===b.id&&x.status==="cancelled"&&gone.includes(String(x.table||"").toUpperCase()));
+  const sum=Math.max(0,(b.deposit||0)+absorb.reduce((s,x)=>s+(x.deposit||0),0)-back.reduce((s,x)=>s+(x.deposit||0),0));
+  return {extra,added,gone,absorb,back,dep:M.dep==null?sum:M.dep};
+}
+const tableOwner=(b,t)=>S.bookings.find(x=>holdsTable(x,b.date,b.id)&&tablesOf(x).includes(t));
+function drawMerge(){
+  const box=document.getElementById("mgBox"),M=S.merge,b=M&&S.bookings.find(x=>x.id===M.id);if(!box||!b)return;
+  const main=tablesOf(b)[0],sat=b.date===nightNow()?busyTables(b.id):new Set(),P=mergePlan(b),all=[main,...P.extra];
+  const chip=t=>{const on=M.pick.includes(t),o=on&&!P.added.includes(t)?null:tableOwner(b,t);
+    // đang có khách, hoặc đã ghép với đơn khác: không lấy được từ đây
+    const no=sat.has(t)||o&&o.status==="seated"?"đang có khách":o&&(o.extra||[]).length?"đang ghép "+tablesText(o):"";
+    return `<button type="button" class="chip" data-mt="${esc(t)}" aria-pressed="${on}" ${no?"disabled":""}>${esc(t)}${no||o?` <small>${esc(no||(guestLabel(o)||"đơn khác")+(o.deposit?" · cọc "+(o.deposit%1e6?vnd(o.deposit):o.deposit/1e6+"tr"):""))}</small>`:""}</button>`};
+  const zones=[];(S.tables||[]).filter(t=>t!==main).forEach(t=>{const z=tableZone(t);let g=zones.find(x=>x[0]===z);if(!g)zones.push(g=[z,[]]);g[1].push(t)});
+  // khu của bàn chính và khu đang có bàn được chọn hiện sẵn, khu khác gập lại cho gọn trên điện thoại
+  const near=([z,ts])=>z===tableZone(main)||ts.some(t=>M.pick.includes(t)),zone=([z,ts])=>`<div class="mg-z"><span>${esc(z)}</span><div class="tags">${ts.map(chip).join("")}</div></div>`,far=zones.filter(z=>!near(z));
+  const seats=all.reduce((s,t)=>s+((depMin(t)||[])[3]||0),0),showDep=depNight(b.date)||P.dep>0;
+  box.innerHTML=`<p class="note" style="margin:0">bấm mọi bàn ngồi chung với <b>bàn ${esc(main)}</b>. bàn đang là đơn khác thì đơn đó nhập vào đơn này, tiền cọc cộng dồn.</p>
+    ${zones.filter(near).map(zone).join("")}
+    ${far.length?`<details id="mgFar"${M.far?" open":""}><summary>bàn khu khác</summary>${far.map(zone).join("")}</details>`:""}
+    <div class="fields"><label class="f">tổng số người<input id="mgGuests" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(M.guests)}"><small class="dhint">${seats?`${all.length} bàn: ${seats} khách theo bảng bàn`:""}</small></label>
+      ${showDep?`<label class="f">tổng cọc đã nhận<input id="mgDep" inputmode="numeric" maxlength="12" autocomplete="off" value="${P.dep||""}"><small class="dhint" id="mgDepV">${vnd(P.dep)}</small></label>`:""}</div>
+    <div class="err" id="mgErr" role="alert">${esc(M.msg)}</div>
+    <div class="rowbtns"><button type="button" class="cta" id="mgSave" ${M.busy?"disabled":""}>${M.busy?"đang lưu…":M.arm?"bấm lần nữa để lưu":`lưu: ${all.length>1?"ghép ":"chỉ còn "}${esc(all.join("+"))}`}</button><button type="button" class="ghostbtn" id="mgClose">đóng</button></div>`;
+  box.querySelectorAll("[data-mt]").forEach(x=>x.onclick=()=>{const t=x.dataset.mt,k=M.pick.indexOf(t);if(k>=0)M.pick.splice(k,1);else M.pick.push(t);M.dep=null;M.arm=M.msg="";drawMerge();const f=box.querySelector(`[data-mt="${t}"]`);if(f)f.focus()});
+  const g=document.getElementById("mgGuests"),d=document.getElementById("mgDep");
+  g.oninput=()=>{M.guests=g.value.replace(/\D/g,"")};
+  if(d)d.oninput=()=>{M.dep=digits(d.value);document.getElementById("mgDepV").textContent=vnd(M.dep)};
+  const fr=document.getElementById("mgFar");if(fr)fr.ontoggle=()=>{M.far=fr.open};
+  document.getElementById("mgClose").onclick=()=>{S.merge=null;render()};
+  document.getElementById("mgSave").onclick=()=>saveMerge(b.id);
+}
+async function saveMerge(id){
+  const M=S.merge,b=S.bookings.find(x=>x.id===id);if(!M||!b)return;
+  const P=mergePlan(b),now=Date.now(),who=l=>l.map(x=>`${tablesText(x)} (${guestLabel(x)||"chưa có tên"})`).join(", ");
+  const say=m=>{M.msg=m;drawMerge()};
+  const lost=P.added.find(t=>{const o=tableOwner(b,t);return busyTables(id).has(t)&&b.date===nightNow()||o&&(o.status==="seated"||(o.extra||[]).length)});
+  if(lost)return say("bàn "+lost+" vừa có khách khác, bỏ chọn bàn này.");
+  // đụng tới đơn khác, hoặc mở bàn khi khách đang ngồi: nói rõ rồi mới cho lưu
+  const ask=[P.absorb.length?`nhập vào đơn này: ${who(P.absorb)}`:"",P.back.length?`trả về đơn cũ: ${who(P.back)}`:"",b.status==="seated"&&P.gone.length?`mở lại cho khách khác: ${P.gone.join(", ")}`:""].filter(Boolean).join(". ");
+  if(ask&&M.arm!==ask){M.arm=ask;return say(ask+". đúng thì bấm lần nữa.")}
+  const patch={extra:P.extra,guests:M.guests,updatedAt:now,...sheetBase(b)},ids=[id,...P.absorb.map(x=>x.id)],docs={[id]:patch};
+  if(P.dep!==(b.deposit||0)){patch.deposit=P.dep;if(P.dep)patch.depositAt=b.depositAt||now}
+  if(P.dep&&b.status==="requested")patch.status="confirmed";
+  if(b.status!=="seated"&&!!P.dep!==!!b.deposit)patch.holdUntil=P.dep?nightEnd(b.date):holdUntilFor(b.date,b.time||"",now);
+  if(M.base!==String(b.extra||[]))return say("đơn này vừa đổi ở máy khác. bấm đóng rồi mở lại.");
+  let idols=(b.idolIds||[]).slice();
+  P.absorb.forEach(x=>{const add=(x.idolIds||[]).filter(i=>!idols.includes(i)).slice(0,6-idols.length);idols=idols.concat(add);
+    docs[x.id]={status:"cancelled",merged:{into:id,was:x.status,idols:add},updatedAt:now}});
+  const take={};
+  P.back.forEach(x=>{idols=idols.filter(i=>!(x.merged.idols||[]).includes(i));
+    const d={status:x.merged.was||"confirmed",merged:null,date:b.date,holdUntil:x.deposit?nightEnd(b.date):holdUntilFor(b.date,x.time||"",now),updatedAt:now};
+    docs[x.id]=d;take[holdKey(b.date,x.table)]=holdDoc(x.id,{...x,...d},String(x.table).toUpperCase())});
+  if(String(idols)!==String(b.idolIds||[])){patch.idolIds=idols;if(idols.length)patch.noIdol=false}
+  if(loadCounted({status:patch.status||b.status})&&(patch.idolIds||patch.status)){ // promoter gộp vào không được vượt số khách một đêm; đơn được nhập đã tính rồi thì trừ ra
+    const f=idols.filter(i=>loadOf(b.date,i,id)-P.absorb.filter(x=>loadCounted(x)&&(x.idolIds||[]).includes(i)).length>=LOAD_MAX);
+    if(f.length)return say(loadFullMsg(f.map(i=>(idolById(i)||{}).stageName||"promoter"),b.date)+" đổi promoter trước.")}
+  const next={...b,...patch};tablesOf(next).forEach(t=>{take[holdKey(b.date,t)]=holdDoc(id,next,t)});
+  const free=P.gone.map(t=>holdKey(b.date,t)).filter(k=>!take[k]);
+  M.busy=true;M.msg="";drawMerge();
+  try{await S.db.regroup({ids,docs,take,free});S.merge=null;render()}
+  catch(e){M.busy=false;M.arm="";say(e&&e.code==="taken"?`bàn ${e.table} vừa có khách khác giữ, bỏ chọn bàn này.`:"chưa lưu được, thử lại.")}
 }
 async function bookPatch(btn,id,patch){btn.disabled=true;const prev=S.bookings.find(x=>x.id===id);try{await S.db.doc("bookings/"+id).update({...patch,updatedAt:Date.now()});await syncHold(id,prev,{...prev,...patch})}catch(_){btn.disabled=false;btn.textContent="chưa lưu được, thử lại"}}
 async function seatBooking(btn,id){
   const b=S.bookings.find(x=>x.id===id);if(!b)return;
   const table=((document.getElementById("seat_"+id)||{}).value||"").toUpperCase();
   if(!(S.tables||[]).includes(table)){btn.textContent="chọn số bàn trên sơ đồ trước";return}
-  if(busyTables(id).has(table)){btn.textContent="bàn "+table+" đang có khách. khách đã về thì bấm \"khách về\" trước";return}
-  if(bookedOn(b.date,id).has(table)){btn.textContent="bàn "+table+" đã có khách khác đặt ngày này";return}
+  const extra=extraFor(b,table),all=[table,...extra],sat=busyTables(id),bk=bookedOn(b.date,id),t1=all.find(t=>sat.has(t)),t2=all.find(t=>bk.has(t));
+  if(t1){btn.textContent="bàn "+t1+" đang có khách. khách đã về thì bấm \"khách về\" trước";return}
+  if(t2){btn.textContent="bàn "+t2+" đã có khách khác đặt ngày này";return}
   const noIdol=!(b.idolIds||[]).length&&(b.noIdol||isGA(table)); // chỗ GA: khách không chọn promoter thì vẫn vào bàn được
   if(!(b.idolIds||[]).length&&!noIdol){btn.textContent="chọn promoter cho bàn trước";return}
   if(!loadCounted(b)){const f=fullIdols(b.date,b.idolIds,b.id);if(f.length){btn.textContent=loadFullMsg(f,b.date)+" đổi promoter trước";return}}
@@ -2968,8 +3061,8 @@ async function seatBooking(btn,id){
   try{
     const c=newCode();
     await S.db.doc("bills/"+c).set({code:c,bookingId:id,createdAt:Date.now()});
-    await S.db.doc("bookings/"+id).update({status:"seated",code:c,table:String(table).trim().slice(0,10),seatedAt:Date.now(),updatedAt:Date.now(),...(noIdol?{noIdol:true}:{})});
-    await syncHold(id,b,{...b,status:"seated",table});
+    await S.db.doc("bookings/"+id).update({status:"seated",code:c,table:String(table).trim().slice(0,10),seatedAt:Date.now(),updatedAt:Date.now(),...(noIdol?{noIdol:true}:{}),...(b.extra?{extra}:{})});
+    await syncHold(id,b,{...b,status:"seated",table,extra});
   }catch(_){btn.disabled=false;btn.textContent="chưa tạo được, thử lại"}
 }
 function drawBookForm(){
@@ -2985,7 +3078,7 @@ function drawBookForm(){
       <label class="f">ngày *<input id="k_date" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="vd 08/11" data-date required value="${esc(isoToDM(e.date||todayStr()))}"><small class="dhint">${esc(dateHint(isoToDM(e.date||todayStr())))}</small></label>
       <label class="f">giờ đến<input id="k_time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="vd 22:30" data-time value="${esc(e.time||"")}"></label>
       <label class="f">số người<input id="k_guests" inputmode="numeric" maxlength="3" value="${esc(e.guests||"")}"></label>
-      <label class="f">bàn${tableSelect("k_table",e.table,e.id,true,e.date)}</label>
+      <label class="f">bàn${tableSelect("k_table",e.table,e.id,true,e.date)}${(e.extra||[]).length?`<small class="dhint">đang ghép ${esc(tablesText(e))}. thêm, bớt bàn ở nút "sửa bàn ghép"</small>`:""}</label>
     </div>
     <div class="checks"><span class="muted">promoter đặt trước cho bàn *</span>
       <div class="tags">${e.status==="seated"?"":`<button type="button" class="chip klater" aria-pressed="${!!e.pickLater}">xếp promoter lúc khách tới</button>`}<button type="button" class="chip knoidol" aria-pressed="${!!e.noIdol}">khách không cần promoter</button></div>
@@ -3014,7 +3107,9 @@ function drawBookForm(){
     {const he=e.status!=="seated"&&hoursErr(kdate,val("k_time"));if(he){err.textContent=he;return}}
     if(e.status!=="seated"&&depLate(kdate,val("k_table"),val("k_time"))&&e.lateOk!==val("k_time")){e.lateOk=val("k_time");err.textContent=`đêm ${fmtDate(kdate)} khách đặt cọc lên trước ${DEP_BY_SHOW}. khách này được ngoại lệ thì bấm lần nữa để lưu.`;return}
     if(e.status==="seated"&&!(S.tables||[]).includes(val("k_table").toUpperCase())){err.textContent="bàn đang ngồi phải là số bàn trên sơ đồ.";return}
-    {const kt=val("k_table").toUpperCase();if(kt&&bookedOn(kdate,e.id).has(kt)){err.textContent="bàn "+kt+" ngày này đã có khách khác đặt.";return}}
+    const extra=(e.extra||[]).length?extraFor(e,val("k_table")):[];
+    if(extra.length&&!val("k_table")){err.textContent="đơn đang ghép bàn: chọn bàn chính, hoặc bỏ ghép trước.";return}
+    {const bk=bookedOn(kdate,e.id),kt=[val("k_table").toUpperCase(),...extra].find(t=>t&&bk.has(t));if(kt){err.textContent="bàn "+kt+" ngày này đã có khách khác đặt.";return}}
     {const st=e.status==="requested"?"confirmed":(e.status||"confirmed");if(loadCounted({status:st})){const f=fullIdols(kdate,e.idolIds,e.id);if(f.length){err.textContent=loadFullMsg(f,kdate)+" chọn promoter khác.";return}}}
     btn.disabled=true;btn.textContent="đang lưu…";
     const id=e.id||("b"+rid(12));
@@ -3022,6 +3117,7 @@ function drawBookForm(){
       status:e.status==="requested"?"confirmed":(e.status||"confirmed"),source:e.source||"admin",code:e.code||"",createdAt:e.createdAt||Date.now(),updatedAt:Date.now()};
     if(e.seatedAt)body.seatedAt=e.seatedAt;
     ["leftAt","src","pts","ptsPhone","ptsHold"].forEach(k=>{if(e[k]!=null)body[k]=e[k]}); // form không có các ô này, lưu đè thì mất
+    if(e.extra)body.extra=extra;Object.assign(body,sheetBase(e));
     if(e.salutation)body.salutation=e.salutation;
     if((e.noIdol||(body.status==="seated"&&isGA(body.table)))&&!body.idolIds.length)body.noIdol=true;
     if(e.deposit){body.deposit=e.deposit;body.depositAt=e.depositAt||Date.now()}
@@ -3088,7 +3184,7 @@ async function earnFor(id){
       await S.db.doc("bookings/"+id).update({ptsHold:hold,updatedAt:at});
       F.busy=false;F.hold=hold;return render();
     }
-    await S.db.earnPoints(id,{kind:"earn",phone,amount,points:n,bookingId:id,code:b.code||"",table:b.table||"",at,exp:addMonths(at,PTS_MONTHS),by:S.authEmail||""});
+    await S.db.earnPoints(id,{kind:"earn",phone,amount,points:n,bookingId:id,code:b.code||"",table:tablesText(b),at,exp:addMonths(at,PTS_MONTHS),by:S.authEmail||""});
     F.busy=false;F.done={points:n,phone,amount};S.memberSeen[phone]=true;render();
   }catch(e){F.busy=false;say(e&&e.code==="used"?"bàn này đã cộng điểm rồi.":"chưa cộng được. nếu lần đầu dùng, cần dán luật tích điểm vào Firebase trước.")}
 }
@@ -3252,11 +3348,12 @@ async function nightOpen(file){
     N.rows=nightBookings(r.bizDate).map(b=>{const raw=String(b.ptsPhone||b.phone||"");return {key:b.id,b,raw,phone:normPhone(raw)}});
     // file có cột số bàn: ghép sẵn phiếu đúng bàn. bàn ngồi nhiều lượt: mốc chia hai lượt là lúc lượt trước về, không có thì lúc lượt sau vào
     const cut=(a,b)=>Math.min(a.b.leftAt||Infinity,b.b.seatedAt||Infinity);
-    if(r.bills.some(x=>x.table))N.rows.forEach((row,i)=>{
-      const t=tableKey(row.b.table),same=o=>tableKey(o.b.table)===t,prev=N.rows.slice(0,i).reverse().find(same),next=N.rows.slice(i+1).find(same);
-      const from=Math.max((row.b.seatedAt||0)-NIGHT_SLACK,prev&&isFinite(cut(prev,row))?cut(prev,row):0),to=next?cut(row,next):Infinity;
-      N.pick[row.key]=r.bills.filter(x=>x.table&&tableKey(x.table)===t&&vnMs(x.close)>=from&&vnMs(x.close)<to).map(x=>x.no);
-    });
+    // đơn ghép nhiều bàn: lấy phiếu của mọi bàn trong nhóm, mỗi bàn so lượt trước, lượt sau của chính bàn đó
+    if(r.bills.some(x=>x.table)){const byTime=N.rows.slice().sort((a,b)=>(a.b.seatedAt||0)-(b.b.seatedAt||0)),keys=o=>tablesOf(o.b).map(tableKey);
+      N.rows.forEach(row=>{N.pick[row.key]=keys(row).flatMap(t=>{
+        const same=byTime.filter(o=>keys(o).includes(t)),i=same.indexOf(row),prev=same[i-1],next=same[i+1];
+        const from=Math.max((row.b.seatedAt||0)-NIGHT_SLACK,prev&&isFinite(cut(prev,row))?cut(prev,row):0),to=next?cut(row,next):Infinity;
+        return r.bills.filter(x=>x.table&&tableKey(x.table)===t&&vnMs(x.close)>=from&&vnMs(x.close)<to).map(x=>x.no)})})}
     N.rows.forEach(row=>nightCheck(row.phone));
   }catch(e){N.err=e&&e.message?e.message:"chưa đọc được file."}
   N.busy=false;render();
@@ -3271,18 +3368,18 @@ function nightRowHtml(row){
   const N=S.night,picks=N.pick[row.key]||[],taken=nightTaken(row.key),c=nightCalc(row);
   let cands=[];
   if(row.b&&!row.b.pts){
-    const area=areaOfTable(row.b.table),from=(row.b.seatedAt||0)-NIGHT_SLACK;
-    cands=N.r.bills.filter(x=>area&&lc(x.area)===area&&vnMs(x.close)>=from&&(!row.b.leftAt||vnMs(x.close)<=row.b.leftAt+NIGHT_SLACK)&&!taken.has(x.no)).map(x=>x.no);
+    const areas=tablesOf(row.b).map(areaOfTable).filter(Boolean),from=(row.b.seatedAt||0)-NIGHT_SLACK;
+    cands=N.r.bills.filter(x=>areas.includes(lc(x.area))&&vnMs(x.close)>=from&&(!row.b.leftAt||vnMs(x.close)<=row.b.leftAt+NIGHT_SLACK)&&!taken.has(x.no)).map(x=>x.no);
     if(row.b.ptsHold&&!row.b.pts)cands.unshift("~tay");
   }
   const shown=[...new Set([...picks,...cands])];
   const others=N.r.bills.filter(x=>!taken.has(x.no)&&!shown.includes(x.no));
-  const head=row.b?`<b>bàn ${esc(row.b.table||"?")}</b><span class="muted">vào ${row.b.seatedAt?esc(fmtHM(row.b.seatedAt)):"?"}${row.b.leftAt?" · về "+esc(fmtHM(row.b.leftAt)):""}${row.b.guestName?" · "+esc(guestLabel(row.b)):""}</span>`
+  const head=row.b?`<b>bàn ${esc(tablesText(row.b)||"?")}</b><span class="muted">vào ${row.b.seatedAt?esc(fmtHM(row.b.seatedAt)):"?"}${row.b.leftAt?" · về "+esc(fmtHM(row.b.leftAt)):""}${row.b.guestName?" · "+esc(guestLabel(row.b)):""}</span>`
     :`<b>khách không đặt bàn</b><button type="button" class="linkbtn" data-nx="${esc(row.key)}">bỏ dòng này</button>`;
   return `<div class="nrow${c.points?" on":""}">
     <div class="nrow-h">${head}</div>
     <label class="f">số tích điểm<input inputmode="tel" maxlength="18" autocomplete="off" data-nph="${esc(row.key)}" value="${esc(row.raw)}"></label>
-    <div class="nchips" role="group" aria-label="phiếu của ${row.b?"bàn "+esc(row.b.table||""):"khách này"}">${shown.map(n=>nightChip(row.key,n,picks.includes(n))).join("")||`<span class="muted">${row.b&&row.b.pts?"bàn này đã cộng tay. phiếu của bàn chọn ở ô bên dưới để khỏi nằm trong phiếu chưa gán.":row.b?"không có phiếu khu này đóng sau giờ vào bàn":"chọn phiếu ở ô bên dưới"}</span>`}</div>
+    <div class="nchips" role="group" aria-label="phiếu của ${row.b?"bàn "+esc(tablesText(row.b)):"khách này"}">${shown.map(n=>nightChip(row.key,n,picks.includes(n))).join("")||`<span class="muted">${row.b&&row.b.pts?"bàn này đã cộng tay. phiếu của bàn chọn ở ô bên dưới để khỏi nằm trong phiếu chưa gán.":row.b?"không có phiếu khu này đóng sau giờ vào bàn":"chọn phiếu ở ô bên dưới"}</span>`}</div>
     ${others.length?`<label class="f nadd">thêm phiếu khác<select data-nadd="${esc(row.key)}"><option value="">chọn phiếu…</option>${others.map(x=>`<option value="${esc(x.no)}">${esc(x.seq||x.no)} · ${esc(x.area)} · ${esc(hmOf(x.close))} · ${vnd(x.base)}</option>`).join("")}</select></label>`:""}
     <div class="nsum">${c.amount?vnd(c.amount):"chưa chọn phiếu"}${c.points?` → <b>+${c.points} điểm</b>`:c.amount&&!c.why?" → dưới 100.000đ, chưa có điểm":""}${c.why?`<span class="muted">${esc(c.why)}</span>`:""}</div>
   </div>`;
@@ -3345,7 +3442,7 @@ async function nightCommit(){
     if(!c.points)continue;
     const last=Math.max(0,...c.bills.map(x=>vnMs(x.close)),c.hand?Number(row.b.ptsHold.at)||0:0)||at;
     const id=row.b?"earn_"+row.b.id:"earn_"+N.date.replace(/-/g,"")+"_"+String(c.bills[0].seq||c.bills[0].no).replace(/[^0-9A-Za-z]/g,"");
-    const entry={kind:"earn",phone:row.phone,amount:c.amount,points:c.points,bookingId:row.b?row.b.id:"",code:row.b&&row.b.code||"",table:row.b&&row.b.table||"",
+    const entry={kind:"earn",phone:row.phone,amount:c.amount,points:c.points,bookingId:row.b?row.b.id:"",code:row.b&&row.b.code||"",table:tablesText(row.b),
       at:last,exp:addMonths(last,PTS_MONTHS),by,src:"file",night:N.date,bills:c.bills.map(x=>x.no)};
     if(c.hand)entry.hand=c.hand;
     entries.push({id,entry});earned.push({id,table:entry.table,tail:phoneTail(row.phone),amount:c.amount,points:c.points});
