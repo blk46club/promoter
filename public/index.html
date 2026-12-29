@@ -2393,8 +2393,8 @@ const VC_SIZES={4:["2","3","4+"],0:["1","2","3","4","5","6+"]};
    - điểm của mỗi bill hết hạn sau 6 tháng tính từ đêm tới quán (bill đóng 2h sáng 2/1 vẫn là đêm 1/1, hết hạn 1/7), dùng được tới hết đêm ghi trên hạn.
    members/{sđt}: khách tự bấm tham gia. points/{id}: sổ điểm, chỉ quản lý đọc ghi, không sửa dòng cũ (sai thì ghi dòng sửa). */
 const PTS_PER=100000,PTS_GAIN=3,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
-/* câu khách thấy ngay trên nút tham gia (v2: anh Minh rút gọn 29/12). không sửa câu của bản đã dùng: đổi câu thì thêm bản mới và sửa luật firebase cho nhận bản đó */
-const JOIN_V="v2",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo.",v2:"bấm tham gia là bạn xác nhận đủ 18 tuổi."};
+/* câu khách thấy ngay trên nút tham gia (v2: anh Minh chốt 29/12, quán lưu gì ghi ở cuối trang /diem/). không sửa câu của bản đã dùng: đổi câu thì thêm bản mới và sửa luật firebase cho nhận bản đó */
+const JOIN_V="v2",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo.",v2:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý thể lệ."};
 /* đổi link thì chạy lại: python3 tools/tao-qr.py */
 const LOYALTY_JOIN_URL="https://blk46.com/#tham-gia",LOYALTY_QR="brand/tham-gia-qr.svg";
 /* số điện thoại về một dạng: 10 số bắt đầu bằng 0 (gõ 84… hay thiếu số 0 đầu vẫn nhận). sai dạng trả "" */
