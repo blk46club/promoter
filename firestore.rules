@@ -110,7 +110,7 @@ service cloud.firestore {
     // Chỉ quản lý đọc và xoá: đối thủ không xem được quán đông khách từ nguồn nào.
     // nguồn khách gắn vào đặt bàn / voucher (không bắt buộc): chữ thường, số, gạch ngang, tối đa 24 ký tự.
     function srcOk() { return !('src' in request.resource.data) || (request.resource.data.src is string && request.resource.data.src.matches('^[a-z0-9-]{1,24}$')); }
-    function fxSteps() { return ['mo','form','dien','gui','xong','vform','vc','goi','e_dx','e_ngay','e_gio','e_sdt','e_ban','e_full','e_mang']; }
+    function fxSteps() { return ['mo','t10','t30','t60','t180','prof','form','dien','gui','xong','vform','vc','goi','e_dx','e_ngay','e_gio','e_sdt','e_ban','e_full','e_mang']; }
     function fxOk(k) {
       return !(k in request.resource.data) ||
         (k in resource.data && (request.resource.data[k] == resource.data[k] || request.resource.data[k] == resource.data[k] + 1)) ||
@@ -124,7 +124,7 @@ service cloud.firestore {
         request.resource.data.keys().size() == 3 && 1 in request.resource.data.values();
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(fxSteps()) &&
         request.resource.data.diff(resource.data).affectedKeys().size() == 1 &&
-        fxOk('mo') && fxOk('form') && fxOk('dien') && fxOk('gui') && fxOk('xong') && fxOk('vform') && fxOk('vc') && fxOk('goi') &&
+        fxOk('mo') && fxOk('t10') && fxOk('t30') && fxOk('t60') && fxOk('t180') && fxOk('prof') && fxOk('form') && fxOk('dien') && fxOk('gui') && fxOk('xong') && fxOk('vform') && fxOk('vc') && fxOk('goi') &&
         fxOk('e_dx') && fxOk('e_ngay') && fxOk('e_gio') && fxOk('e_sdt') && fxOk('e_ban') && fxOk('e_full') && fxOk('e_mang');
     }
 
