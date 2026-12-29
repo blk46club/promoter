@@ -1082,6 +1082,7 @@ body.paper .prv-item .tag{border-color:var(--ink);border-radius:0}
 body.paper .done{background:var(--ink);color:var(--paper);padding:28px 20px 32px;margin-top:24px;box-shadow:inset 0 0 0 3px var(--ink)}
 body.paper .done .lede{color:var(--paper)}
 body.paper .done .eyebrow{color:var(--concrete)}
+body.paper .done .tk-row{border:3px solid var(--paper);margin:8px 0}body.paper .done .tk-row p{border-color:var(--paper)}
 @media (min-width:700px){body.paper .done{padding:40px 40px 44px;max-width:760px}}
 /* ảnh WELCOME TO BLK ở nền trống cạnh vé "GIỮ CHỖ." (anh Minh 14/11): chỉ máy tính và máy tính bảng, điện thoại không vẽ, không tải */
 .done-pic{display:none}
@@ -2387,26 +2388,28 @@ const addDaysIso=(iso,n)=>{const [y,m,d]=iso.split("-").map(Number);const t=new 
 const nextDowIso=dow=>{let d=nightInfo().iso;for(let k=0;k<7&&dowOfIso(d)!==dow;k++)d=addDaysIso(d,1);return d};
 const VC_SIZES={4:["2","3","4+"],0:["1","2","3","4","5","6+"]};
 /* ---------- tích điểm (anh Minh 16–17/11). giai đoạn 1: chưa có tin zalo, khách hỏi điểm ở quầy ----------
-   - 100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 1 điểm, làm tròn xuống.
-   - 1 điểm = 1.000đ trừ thẳng vào bill, chỉ dùng điểm của những lần tới trước: điểm bill tối nay dùng từ lần sau.
+   - 100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 3 điểm, làm tròn xuống từng 100.000đ (tới 29/12/2026 là 1 điểm; điểm đã cộng giữ nguyên).
+   - 1 điểm = 1.000đ trừ thẳng vào bill hoặc đổi quà, dùng một phần cũng được, phần còn lại giữ nguyên. chỉ dùng điểm của những lần tới trước: điểm bill tối nay dùng từ lần sau.
    - bill có dùng điểm thì tích theo số tiền sau khi trừ điểm.
-   - điểm của mỗi bill hết hạn sau 6 tháng tính từ ngày bill đó.
+   - điểm của mỗi bill hết hạn sau 6 tháng tính từ đêm tới quán (bill đóng 2h sáng 2/1 vẫn là đêm 1/1, hết hạn 1/7), dùng được tới hết đêm ghi trên hạn.
    members/{sđt}: khách tự bấm tham gia. points/{id}: sổ điểm, chỉ quản lý đọc ghi, không sửa dòng cũ (sai thì ghi dòng sửa). */
-const PTS_PER=100000,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
-/* câu đồng ý khách thấy ngay trên nút tham gia. không sửa câu của bản đã dùng: đổi câu thì thêm bản mới (v2) và sửa luật firebase cho nhận v2 */
-const JOIN_V="v1",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo."};
+const PTS_PER=100000,PTS_GAIN=3,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
+/* câu khách thấy ngay trên nút tham gia (v2: anh Minh chốt 29/12, quán lưu gì ghi ở cuối trang /diem/). không sửa câu của bản đã dùng: đổi câu thì thêm bản mới và sửa luật firebase cho nhận bản đó */
+const JOIN_V="v2",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo.",v2:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý thể lệ."};
 /* đổi link thì chạy lại: python3 tools/tao-qr.py */
 const LOYALTY_JOIN_URL="https://blk46.com/#tham-gia",LOYALTY_QR="brand/tham-gia-qr.svg";
 /* số điện thoại về một dạng: 10 số bắt đầu bằng 0 (gõ 84… hay thiếu số 0 đầu vẫn nhận). sai dạng trả "" */
 const normPhone=v=>{let d=String(v||"").replace(/\D/g,"");if(/^84\d{9}$/.test(d))d="0"+d.slice(2);else if(/^[1-9]\d{8}$/.test(d))d="0"+d;return /^0\d{9}$/.test(d)?d:""};
 const phoneTail=p=>String(p||"").slice(-3);
 const digits=v=>Number(String(v||"").replace(/\D/g,"")||0);
-const ptsOf=amount=>Math.floor(Math.max(0,amount)/PTS_PER);
+const ptsOf=amount=>Math.floor(Math.max(0,amount)/PTS_PER)*PTS_GAIN;
 /* cộng tháng theo lịch Hà Nội; ngày 31 sang tháng ít ngày hơn thì lấy ngày cuối tháng */
 function addMonths(ms,n){
   const d=vnDate(ms),y=d.getUTCFullYear(),m=d.getUTCMonth()+n,last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
   return Date.UTC(y,m,Math.min(d.getUTCDate(),last),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds())-VN_MS;
 }
+/* hạn của điểm: đêm tới quán (12h trưa tới 12h trưa hôm sau) cộng 6 tháng. ptsEnd = lúc thật sự hết: 12h trưa hôm sau ngày ghi trên hạn */
+const vnMidnight=ms=>Math.floor((ms+VN_MS)/864e5)*864e5-VN_MS,ptsExp=at=>addMonths(vnMidnight(at-432e5)+864e5-1e3,PTS_MONTHS),ptsEnd=exp=>vnMidnight(exp)+1296e5;
 const fmtDay=ms=>{if(!ms)return "";const s=isoOfVN(ms);return s.slice(8)+"/"+s.slice(5,7)+"/"+s.slice(0,4)};
 /* số dư theo từng lô điểm (mỗi bill một lô, hết hạn riêng). trừ điểm thì trừ lô sắp hết hạn trước.
    điểm của bill trong 12 giờ qua là "chờ": chưa dùng được tối nay. dòng dùng điểm chỉ trừ lô đã dùng được lúc đó;
@@ -2415,20 +2418,20 @@ function ptsBalance(list,now=Date.now()){
   const wait=PTS_WAIT_H*3600e3,lots=[];
   list.slice().sort((a,b)=>(a.at||0)-(b.at||0)).forEach(e=>{
     const n=Math.round(Number(e.points)||0);
-    if(n>0){lots.push({at:e.at,exp:e.exp||addMonths(e.at,PTS_MONTHS),left:n});return}
+    if(n>0){lots.push({at:e.at,exp:e.exp||ptsExp(e.at),left:n});return}
     let need=-n;
     lots.slice().sort((a,b)=>a.exp-b.exp).forEach(l=>{
-      if(!need||!l.left||l.exp<=e.at||l.at>(e.kind==="use"?e.at-wait:e.at))return;
+      if(!need||!l.left||ptsEnd(l.exp)<=e.at||l.at>(e.kind==="use"?e.at-wait:e.at))return;
       const t=Math.min(l.left,need);l.left-=t;need-=t;
     });
   });
-  let usable=0,pending=0,next=null;
+  let usable=0,pending=0,next=null;const lo=[];
   lots.sort((a,b)=>a.exp-b.exp).forEach(l=>{
-    if(!l.left||l.exp<=now)return;
-    if(l.at>now-wait)pending+=l.left;else usable+=l.left;
+    if(!l.left||ptsEnd(l.exp)<=now)return;
+    lo.push([l.left,l.exp]);if(l.at>now-wait)pending+=l.left;else usable+=l.left;
     if(!next)next={exp:l.exp,n:l.left};else if(isoOfVN(l.exp)===isoOfVN(next.exp))next.n+=l.left;
   });
-  return {usable,pending,next};
+  return {usable,pending,next,lo};
 }
 /* màn cảm ơn trên tablet: hiện mã tham gia khi số trên đặt bàn chưa là thành viên (hỏi một lần mỗi số) */
 function joinQrFor(b){
@@ -2437,19 +2440,21 @@ function joinQrFor(b){
   if(!(ph in S.memberSeen)){S.memberSeen[ph]=null;S.db.memberOf(ph).then(m=>{S.memberSeen[ph]=!!m},()=>{S.memberSeen[ph]=false}).then(()=>{if(route().view==="table")render()})}
   return S.memberSeen[ph]===false;
 }
+const PTS_ROW=`<div class="tk-row"><p>100K = ${PTS_GAIN} ĐIỂM</p><p>1 ĐIỂM = 1.000Đ</p><p>CỘNG DỒN 6 THÁNG</p></div>`;
 function renderJoin(){
   if(!S.join)S.join={phone:"",err:"",busy:false,done:false,tail:""};
   const J=S.join;
   if(J.done){
     app.innerHTML=`<section class="done"><div class="eyebrow">đã vào sổ điểm · số đuôi ${esc(J.tail)}</div><h1 class="display done-hold">ĐÃ THAM GIA<span class="y">.</span></h1>
-      <p class="lede">bill hôm nay được cộng điểm khi thanh toán: đọc số này cho thu ngân. muốn biết mình có bao nhiêu điểm, hỏi quầy thu ngân.</p>
-      <div class="rowbtns"><a class="cta" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
+      <p class="lede">bill tối nay được cộng điểm sau khi hết đêm. bàn đặt bằng số khác thì đọc số này cho quản lý.</p>
+      ${PTS_ROW}
+      <div class="rowbtns"><a class="cta" href="diem/">xem thể lệ</a><a class="cta cta-line" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
     document.getElementById("joinAgain").onclick=()=>{S.join=null;render()};return}
   const can=!!(S.db&&S.db.joinLoyalty);
   app.innerHTML=`${banner()}<a class="back" href="#lineup">← về trang chính</a>
   <div class="book-wrap solo"><section class="tk vc join" aria-label="tham gia tích điểm BLK46">
-    <div class="tk-head"><div class="tk-who"><p class="tk-pre">THAM GIA</p><h1 class="tk-name">TÍCH ĐIỂM</h1><p class="tk-meta">mỗi 100.000đ trên bill được 1 điểm. từ lần tới quán sau, mỗi điểm trừ 1.000đ vào bill.</p></div></div>
-    <div class="tk-row"><p>100K = 1 ĐIỂM</p><p>1 ĐIỂM = 1.000Đ</p><p>ĐIỂM GIỮ 6 THÁNG</p></div>
+    <div class="tk-head"><div class="tk-who"><p class="tk-pre">THAM GIA</p><h1 class="tk-name">TÍCH ĐIỂM</h1><p class="tk-meta">mỗi 100.000đ trên bill được 3 điểm, cộng dồn qua từng lần tới. từ lần sau, mỗi điểm trừ 1.000đ vào bill.</p></div></div>
+    ${PTS_ROW}
     <form class="idol" id="joinForm">
       <div class="fields vf">
         <label class="f wide">số điện thoại có zalo *<input id="j_phone" required inputmode="tel" maxlength="18" autocomplete="tel" placeholder="vd 09xx xxx xxx" value="${esc(J.phone)}"></label>
@@ -2457,7 +2462,7 @@ function renderJoin(){
       <div class="err" id="jErr" role="alert">${esc(J.err)}</div>
       <p class="join-ok" id="joinOk">${esc(JOIN_TEXT[JOIN_V])}</p>
       <button class="cta" type="submit" aria-describedby="joinOk" ${!can||J.busy?"disabled":""}>${J.busy?"ĐANG GỬI…":"THAM GIA"}</button>
-      <p class="tk-after">không cần tài khoản, không mật khẩu. muốn rời chương trình và xoá số, báo quầy thu ngân hoặc gọi <a class="call-nu" href="tel:${HOTLINE}">${HOTLINE_SHOW}</a>.</p>
+      <p class="tk-after"><a href="diem/">xem thể lệ và cách dùng điểm</a></p>
     </form>
   </section></div>`;
   const ph=document.getElementById("j_phone");ph.oninput=()=>{J.phone=ph.value};
@@ -3263,7 +3268,7 @@ async function earnFor(id){
       await S.db.doc("bookings/"+id).update({ptsHold:hold,updatedAt:at});
       F.busy=false;F.hold=hold;return render();
     }
-    await S.db.earnPoints(id,{kind:"earn",phone,amount,points:n,bookingId:id,code:b.code||"",table:tablesText(b),at,exp:addMonths(at,PTS_MONTHS),by:S.authEmail||""});
+    await S.db.earnPoints(id,{kind:"earn",phone,amount,points:n,bookingId:id,code:b.code||"",table:tablesText(b),at,exp:ptsExp(at),by:S.authEmail||""});
     F.busy=false;F.done={points:n,phone,amount};S.memberSeen[phone]=true;render();
   }catch(e){F.busy=false;say(e&&e.code==="used"?"bàn này đã cộng điểm rồi.":"chưa cộng được. nếu lần đầu dùng, cần dán luật tích điểm vào Firebase trước.")}
 }
@@ -3289,7 +3294,7 @@ function adminPoints(p){
   <form class="idol" id="pqForm">
     <div class="ptsrow" style="border:0;padding:0"><label class="f">số điện thoại khách<input id="pq_phone" inputmode="tel" maxlength="18" autocomplete="off" placeholder="vd 09xx xxx xxx" value="${esc(Q.phone)}"></label>
       <div class="f"><button class="cta" type="submit" ${Q.busy?"disabled":""}>${Q.busy?"đang tra…":"tra điểm"}</button></div></div>
-    <p class="note" style="margin:0">100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 1 điểm. 1 điểm = 1.000đ trừ vào bill, chỉ dùng điểm của những lần tới trước. điểm mỗi bill giữ 6 tháng. mã cho khách tham gia: <a href="${esc(LOYALTY_QR)}" target="_blank" rel="noopener">mở ảnh mã qr để in</a>.</p>
+    <p class="note" style="margin:0">100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 3 điểm, cộng dồn. 1 điểm = 1.000đ trừ vào bill, dùng một phần cũng được, chỉ dùng điểm của những lần tới trước. điểm mỗi bill giữ 6 tháng. mã cho khách tham gia: <a href="${esc(LOYALTY_QR)}" target="_blank" rel="noopener">mở ảnh mã qr để in</a>.</p>
   </form>
   ${Q.note?`<p class="ok-msg" role="status">${esc(Q.note)}</p>`:""}
   ${pointsOut()}`;
@@ -3307,15 +3312,16 @@ function adminPoints(p){
   if(Q.auto){Q.auto=false;look();return}
   const add=async(kind,pts,extra,btn)=>{
     btn.disabled=true;const at=Date.now();
-    try{await S.db.addPointsEntry(kind+"_"+rid(12),{kind,phone:Q.shown,points:pts,at,by:S.authEmail||"",...(pts>0?{exp:addMonths(at,PTS_MONTHS)}:{}),...extra});
-      await look();Q.note=kind==="use"?`đã trừ ${-pts} điểm: giảm ${vnd(-pts*PTS_VND)} trên bill.`:`đã ghi dòng sửa ${pts>0?"+":""}${pts} điểm.`;render()}
+    try{await S.db.addPointsEntry(kind+"_"+rid(12),{kind,phone:Q.shown,points:pts,at,by:S.authEmail||"",...(pts>0?{exp:ptsExp(at)}:{}),...extra});
+      await look();if(Q.member&&Q.member.ma)S.db.setCard(Q.member.ma,{lo:JSON.stringify(ptsBalance(Q.list).lo),at}).catch(()=>{}); // trang điểm riêng của khách (diem/{mã}) hiện số mới ngay
+      Q.note=kind==="use"?`đã trừ ${-pts} điểm: ${extra.reason||`giảm ${vnd(-pts*PTS_VND)} trên bill`}. khách còn ${ptsBalance(Q.list).usable} điểm dùng được.`:`đã ghi dòng sửa ${pts>0?"+":""}${pts} điểm.`;render()}
     catch(_){btn.disabled=false;Q.msg="chưa ghi được, thử lại.";render()}
   };
   const uf=document.getElementById("useForm");if(uf)uf.onsubmit=ev=>{ev.preventDefault();
     const n=digits(val("u_n")),B=ptsBalance(Q.list);
     if(!n){Q.msg="gõ số điểm khách muốn dùng.";return render()}
     if(n>B.usable){Q.msg=`khách chỉ có ${B.usable} điểm dùng được tối nay.`;return render()}
-    add("use",-n,{},uf.querySelector("button"))};
+    const q=val("u_q").slice(0,60);add("use",-n,q?{reason:"đổi quà: "+q}:{},uf.querySelector("button"))};
   const ff=document.getElementById("fixForm");if(ff)ff.querySelectorAll("[data-fx]").forEach(btn=>btn.onclick=()=>{
     const n=digits(val("f_n")),why=val("f_why").slice(0,120);
     if(!n){Q.msg="gõ số điểm cần sửa.";return render()}
@@ -3340,12 +3346,13 @@ function pointsOut(){
       <div><span class="muted">đang chờ</span><b>${B.pending}</b><span>dùng từ lần sau</span></div>
       <div><span class="muted">sắp hết hạn</span><b>${B.next?B.next.n:0}</b><span>${B.next?esc(fmtDay(B.next.exp)):"chưa có"}</span></div>
     </div>
-    <p class="note" style="margin:0">số ${esc(m.phone||Q.shown)} · tham gia ${esc(fmtDay(m.joinedAt))} · đồng ý bản ${esc(m.consent||"—")}. điểm "đang chờ" là bill trong ${PTS_WAIT_H} giờ qua, chưa dùng được tối nay.</p>
+    <p class="note" style="margin:0">số ${esc(m.phone||Q.shown)} · tham gia ${esc(fmtDay(m.joinedAt))} · câu xác nhận bản ${esc(m.consent||"—")}. điểm "đang chờ" là bill trong ${PTS_WAIT_H} giờ qua, chưa dùng được tối nay.</p>
     <div class="ptsforms">
       <form class="idol" id="useForm"><b>khách dùng điểm</b>
         <label class="f">số điểm trừ (tối đa ${B.usable})<input id="u_n" inputmode="numeric" maxlength="7" autocomplete="off"></label>
+        <label class="f">đổi quà gì (để trống nếu trừ vào bill)<input id="u_q" maxlength="60" autocomplete="off"></label>
         <div class="rowbtns"><button class="cta" type="submit" ${B.usable?"":"disabled"}>trừ điểm</button></div>
-        <small class="muted">trừ xong, giảm đúng số tiền đó trên bill ở máy tính tiền.</small></form>
+        <small class="muted">không đổi quà thì giảm đúng số tiền đó trên bill ở máy tính tiền. đổi quà thì đưa quà, bill giữ nguyên. điểm chưa dùng vẫn còn trong sổ.</small></form>
       <form class="idol" id="fixForm" onsubmit="return false"><b>sửa điểm (gõ nhầm, quên cộng)</b>
         <label class="f">số điểm<input id="f_n" inputmode="numeric" maxlength="7" autocomplete="off"></label>
         <label class="f">lý do *<input id="f_why" maxlength="120" autocomplete="off"></label>
@@ -3355,7 +3362,7 @@ function pointsOut(){
     ${rows.length?`<div class="table"><table class="ptstable"><thead><tr><th>ngày</th><th>loại</th><th class="num">điểm</th><th>bill, lý do</th><th>hết hạn</th><th>người ghi</th></tr></thead><tbody>${rows.map(e=>`<tr>
       <td data-l="ngày">${esc(fmtDay(e.at))}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${esc(e.points)}</td>
       <td class="wide${e.amount||e.reason?"":" empty-m"}" data-l="bill, lý do">${e.amount?vnd(e.amount):""}${e.table?" · bàn "+esc(e.table):""}${e.reason?esc(e.reason):""}</td>
-      <td class="${e.points>0?"":"empty-m"}" data-l="hết hạn">${e.points>0?esc(fmtDay(e.exp||addMonths(e.at,PTS_MONTHS))):""}</td><td class="muted" data-l="người ghi">${esc(e.by||"")}</td></tr>`).join("")}</tbody></table></div>`
+      <td class="${e.points>0?"":"empty-m"}" data-l="hết hạn">${e.points>0?esc(fmtDay(e.exp||ptsExp(e.at))):""}</td><td class="muted" data-l="người ghi">${esc(e.by||"")}</td></tr>`).join("")}</tbody></table></div>`
       :`<p class="note">chưa có dòng điểm nào.</p>`}
     <div class="rowbtns"><button type="button" class="ghostbtn danger" id="pqLeave">${Q.leave?"bấm lần nữa: xoá số và toàn bộ điểm":"khách xin rời chương trình"}</button></div>`;
 }
@@ -3522,7 +3529,7 @@ async function nightCommit(){
     const last=Math.max(0,...c.bills.map(x=>vnMs(x.close)),c.hand?Number(row.b.ptsHold.at)||0:0)||at;
     const id=row.b?"earn_"+row.b.id:"earn_"+N.date.replace(/-/g,"")+"_"+String(c.bills[0].seq||c.bills[0].no).replace(/[^0-9A-Za-z]/g,"");
     const entry={kind:"earn",phone:row.phone,amount:c.amount,points:c.points,bookingId:row.b?row.b.id:"",code:row.b&&row.b.code||"",table:tablesText(row.b),
-      at:last,exp:addMonths(last,PTS_MONTHS),by,src:"file",night:N.date,bills:c.bills.map(x=>x.no)};
+      at:last,exp:ptsExp(last),by,src:"file",night:N.date,bills:c.bills.map(x=>x.no)};
     if(c.hand)entry.hand=c.hand;
     entries.push({id,entry});earned.push({id,table:entry.table,tail:phoneTail(row.phone),amount:c.amount,points:c.points});
   }

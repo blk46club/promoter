@@ -30,6 +30,7 @@ jobs:
           cp tools/github-io-chuyen.html _site/index.html
           cp tools/github-io-chuyen.html _site/404.html
           rm -f _site/robots.txt _site/sitemap.xml
+          rm -rf _site/diem
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

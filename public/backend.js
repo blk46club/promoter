@@ -231,6 +231,8 @@ function makeDb(staff) {
     }),
     // dùng điểm, sửa điểm: thêm một dòng, không sửa dòng cũ
     addPointsEntry: (id, entry) => setDoc(doc(fs, "points/" + id), entry),
+    // trang điểm riêng của khách (blk46.com/diem/{mã}): chỉ số điểm và hạn dùng, không có số điện thoại
+    setCard: (ma, d) => setDoc(doc(fs, "diem/" + ma), d),
     // chốt sổ đêm (19/11): nights/{ngày} khoá đêm đó. ghi mọi dòng cộng điểm của đêm cùng một lúc;
     // đặt bàn nào đã có dòng cộng (cộng tay, hoặc chốt trước đó) thì bỏ qua, không cộng lần hai.
     nightOf: async (date) => { const s = await getDoc(doc(fs, "nights/" + date)); return s.exists() ? s.data() : null; },
@@ -253,8 +255,10 @@ function makeDb(staff) {
     // khách rời chương trình: xoá hồ sơ và mọi dòng điểm của số đó
     leaveLoyalty: async (phone) => {
       const s = await getDocs(query(collection(fs, "points"), where("phone", "==", phone)));
+      const m = await getDoc(doc(fs, "members/" + phone)), ma = m.exists() && m.data().ma;
       const b = writeBatch(fs);
       s.docs.forEach((d) => b.delete(doc(fs, "points/" + d.id)));
+      if (ma) b.delete(doc(fs, "diem/" + ma));
       b.delete(doc(fs, "members/" + phone));
       await b.commit();
     },

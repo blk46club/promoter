@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tích điểm BLK46 · thể lệ và cách dùng điểm</title>
+<meta name="description" content="Mỗi 100.000đ trên bill tại BLK46 được 3 điểm, cộng dồn qua từng lần tới, mỗi điểm trừ 1.000đ vào bill. Thể lệ và cách dùng điểm.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
+<!-- trang khách xem thể lệ tích điểm: blk46.com/diem/ (thể lệ chung) và blk46.com/diem/<mã riêng> (điểm của một khách, link nằm trong nút của tin zalo).
+     mã riêng là 32 ký tự ngẫu nhiên do Apps Script tạo (tools/apps-script/Code.gs). dữ liệu đọc từ diem/{mã}: chỉ có số điểm và ngày hết hạn,
+     không có tên, số điện thoại, tiền bill. đổi điểm chỉ làm tại quán nên có link cũng không dùng được điểm.
+     firebase.json chuyển mọi địa chỉ /diem/... về trang này. màu và cỡ chữ chép từ :root của index.html, tools/kiem-token.cjs kiểm hai bên khớp nhau. -->
+<style>
+:root{
+  --ink:#000000;--paper:#F0ECE1;--acid:#EDD029;--concrete:#8a8880;--line:rgba(240,236,225,.14);--paper-2:#d8d4c9;
+  --display:"Anton","BT Brik","Impact","Arial Narrow",sans-serif;
+  --body:"Be Vietnam Pro","Helvetica Now Text","Helvetica Neue",Arial,sans-serif;
+  --fs-ui:14px;--fs-body:15px;--fs-md:18px;--fs-lg:20px;--fs-xl:24px;--fs-d-xs:22px;--fs-d-s:30px;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:var(--body);font-size:var(--fs-body);line-height:1.55;overflow-x:clip}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acid);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
+.mark{display:inline-flex;padding:10px 0}
+.mark img{height:18px;width:auto;display:block}
+.hbook{display:inline-flex;align-items:center;background:var(--acid);color:var(--ink);font-family:var(--display);letter-spacing:.06em;padding:0 14px;min-height:38px;text-decoration:none}
+.hbook:hover{background:var(--paper)}
+.fly{background:var(--acid);color:var(--ink)}
+.fly .wrap{display:grid;gap:14px;padding-block:28px 40px;justify-items:start}
+.fly :focus-visible{outline-color:var(--ink)}
+.pre{margin:0;font-family:var(--display);letter-spacing:.22em}
+h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(60px,17vw,132px);line-height:1.12;text-transform:uppercase}
+.pre:not([hidden])+h1{padding-top:.1em}
+.lead{margin:0;font-size:var(--fs-md);font-weight:500;max-width:44ch;text-wrap:pretty}
+.sub{margin:0;max-width:56ch}
+.go{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:var(--acid);text-decoration:none;font-family:var(--display);font-size:var(--fs-d-xs);letter-spacing:.06em;padding:0 28px;min-height:56px;margin-top:6px}
+.go:hover{background:var(--paper);color:var(--ink)}
+.low{display:grid;gap:44px;padding-block:44px 48px}
+h2{margin:0 0 14px;font-family:var(--display);font-weight:400;font-size:var(--fs-d-s);letter-spacing:.02em;line-height:1.2;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--concrete);font-size:var(--fs-ui);text-align:right;padding:0 0 8px}
+td{border-top:1px solid var(--line);padding:12px 0;text-align:right;font-size:var(--fs-body)}
+th:first-child,td:first-child{text-align:left}
+td b{font-family:var(--display);font-weight:400;font-size:var(--fs-xl);line-height:1.1;color:var(--acid)}
+.note{margin:12px 0 0;color:var(--paper-2);font-size:var(--fs-ui);max-width:60ch}
+ol,.tl{margin:0;padding:0;list-style:none}
+ol{counter-reset:b}
+ol li{counter-increment:b;display:grid;grid-template-columns:36px minmax(0,1fr);padding:12px 0;border-top:1px solid var(--line)}
+ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-xl);line-height:1;color:var(--acid)}
+.tl li{padding:12px 0;border-top:1px solid var(--line);max-width:72ch}
+.all{border-top:1px solid var(--line);color:var(--concrete);font-size:var(--fs-ui)}
+.all p{margin:0;padding-block:20px 28px}
+@media (min-width:900px){
+  .fly .wrap{padding-block:48px 60px}
+  .low{grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 72px;padding-block:60px 72px}
+  #tl{grid-column:2}
+  #han:not([hidden])~#tl{grid-row:1/span 2}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="mark" href="/" aria-label="BLK46, về trang chính"><img src="/brand/blk46.svg" alt="BLK46" width="128" height="18"></a><a class="hbook" href="/#book">ĐẶT BÀN</a></div></header>
+<main>
+  <section class="fly" aria-live="polite"><div class="wrap">
+    <p class="pre" id="pre" hidden></p>
+    <h1 id="to">tích điểm</h1>
+    <p class="lead" id="lead">mỗi 100.000đ trên bill được 3 điểm. điểm cộng dồn qua từng lần tới, dùng hết hay một phần đều được.</p>
+    <p class="sub" id="sub" hidden></p>
+    <a class="go" id="go" href="/#tham-gia">THAM GIA</a>
+  </div></section>
+  <div class="wrap low">
+    <section id="han" hidden>
+      <h2>hạn từng phần điểm</h2>
+      <table><thead><tr><th scope="col">hết hạn</th><th scope="col">điểm</th></tr></thead><tbody id="hanb"></tbody></table>
+      <p class="note">phần hết hạn trước được trừ trước.</p>
+    </section>
+    <section>
+      <h2>dùng điểm thế nào</h2>
+      <ol>
+        <li>tới quán, nói với quản lý là bạn muốn dùng điểm trước khi tính tiền.</li>
+        <li>đọc số điện thoại đã tham gia. quản lý xem bạn đang có bao nhiêu điểm.</li>
+        <li>chọn số điểm muốn dùng, hết hay một phần. mỗi điểm giảm 1.000đ trên bill.</li>
+      </ol>
+    </section>
+    <section id="tl">
+      <h2>thể lệ</h2>
+      <ul class="tl">
+        <li id="tyle" hidden>mỗi 100.000đ trên bill được 3 điểm.</li>
+        <li>1 điểm = 1.000đ, tính trên tiền món, trước VAT và phí dịch vụ.</li>
+        <li>quét mã ở quán, gõ số có zalo, bấm tham gia. chỉ làm một lần.</li>
+        <li>điểm tính cho số bạn điền khi quét mã tham gia.</li>
+        <li>một bill cộng điểm cho một số, không chia cho nhiều người.</li>
+        <li>điểm được cộng sau khi hết đêm, dùng được từ lần tới sau.</li>
+        <li>điểm của mỗi bill giữ 6 tháng tính từ đêm tới quán.</li>
+        <li>bill có dùng điểm thì cộng điểm mới theo số tiền còn lại.</li>
+      </ul>
+      <p class="note" id="luu">quán lưu số điện thoại và số tiền chi để tính điểm, báo điểm qua zalo.</p>
+    </section>
+  </div>
+</main>
+<footer class="all"><div class="wrap"><p>BLK46, tầng 1, 46 Mã Mây, Hà Nội. <a href="/">lineup và đặt bàn</a></p></div></footer>
+<script type="module">
+const $=i=>document.getElementById(i),so=n=>String(n).replace(/\B(?=(\d{3})+$)/g,"."),DIEM=1000;
+const vn=ms=>new Date(ms+7*36e5).toISOString(),ngay=ms=>{const s=vn(ms);return s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4)},gio=ms=>{const s=vn(ms);return s.slice(11,13)+"h"+s.slice(14,16)};
+/* điểm dùng được tới 12h trưa hôm sau ngày ghi trên hạn, giống ptsEnd trong index.html */
+const het=ms=>Math.floor((ms+252e5)/864e5)*864e5-252e5+1296e5;
+const ghi=(pre,to,lead,sub,go,href)=>{$("tyle").hidden=false;$("pre").textContent=pre;$("pre").hidden=false;$("to").textContent=to;$("lead").textContent=lead;$("sub").textContent=sub;$("sub").hidden=!sub;$("go").textContent=go;$("go").href=href};
+/* lo = các phần điểm còn lại [[số điểm, hết hạn], …], xếp theo ngày hết hạn. phần đã hết hạn lúc mở trang thì không tính */
+function hien(lo,at,thu){
+  const now=Date.now(),con=lo.filter(l=>l[0]>0&&het(l[1])>now).sort((a,b)=>a[1]-b[1]),tong=con.reduce((t,l)=>t+l[0],0);
+  const theo={};con.forEach(l=>{const k=ngay(l[1]);theo[k]=(theo[k]||0)+l[0]});const cac=Object.entries(theo);
+  $("hanb").innerHTML=cac.map(([k,n])=>`<tr><td>${k}</td><td><b>${so(n)}</b></td></tr>`).join("");$("han").hidden=!tong;
+  ghi(thu?"BẢN XEM THỬ":"ĐIỂM CỦA BẠN",so(tong)+" điểm",
+    tong?`bằng ${so(tong*DIEM)}đ trừ vào bill. dùng hết hay một phần đều được.`:"chưa có điểm nào còn hạn. bill lần tới lại được cộng.",
+    (tong?`${so(cac[0][1])} điểm hết hạn ngày ${cac[0][0]}. `:"")+`tính tới ${gio(at)} ngày ${ngay(at)}.`,"ĐẶT BÀN","/#book");
+}
+const ma=decodeURIComponent(location.pathname.replace(/^\/diem\/?/,"").replace(/(index\.html)?\/?$/,""));
+if(ma==="thu"){const n=Date.now();hien([[90,n+61*864e5],[150,n+182*864e5]],n,true)}
+else if(ma){
+  ghi("ĐIỂM CỦA BẠN","…","đang tải số điểm.","","ĐẶT BÀN","/#book");
+  const hong=()=>ghi("ĐIỂM CỦA BẠN","hỏi quầy","link này không còn dùng được. đọc số điện thoại cho quầy thu ngân để xem điểm.","","ĐẶT BÀN","/#book");
+  if(!/^[0-9a-f]{32}$/.test(ma))hong();
+  else try{
+    const {firebaseConfig:c}=await import("/firebase-config.js");
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${c.projectId}/databases/(default)/documents/diem/${ma}?key=${c.apiKey}`);
+    if(r.status===404||r.status===403)hong();
+    else{const f=(await r.json()).fields;hien(JSON.parse(f.lo.stringValue),Number(f.at.integerValue||f.at.doubleValue))}
+  }catch(_){ghi("ĐIỂM CỦA BẠN","chưa tải được","kiểm tra mạng rồi mở lại link này.","","ĐẶT BÀN","/#book")}
+}
+</script>
+</body>
+</html>
