@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tích điểm BLK46 · thể lệ và cách dùng điểm</title>
-<meta name="description" content="Mỗi 100.000đ trên bill tại BLK46 được 1 điểm, từ lần tới sau mỗi điểm trừ 1.000đ vào bill. Thể lệ, bảng quy đổi và cách dùng điểm.">
+<meta name="description" content="Mỗi 100.000đ trên bill tại BLK46 được 3 điểm, cộng dồn qua từng lần tới, mỗi điểm trừ 1.000đ vào bill. Thể lệ, bảng quy đổi và cách dùng điểm.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
@@ -66,8 +66,6 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
 @media (min-width:900px){
   .fly .wrap{padding-block:48px 60px}
   .low{grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 72px;padding-block:60px 72px}
-  .wide{grid-column:1/-1}
-  .wide .tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:72px}
 }
 </style>
 </head>
@@ -77,25 +75,30 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
   <section class="fly" aria-live="polite"><div class="wrap">
     <p class="pre" id="pre" hidden></p>
     <h1 id="to">tích điểm</h1>
-    <p class="lead" id="lead">mỗi 100.000đ trên bill được 1 điểm. từ lần tới quán sau, mỗi điểm trừ 1.000đ vào bill.</p>
+    <p class="lead" id="lead">mỗi 100.000đ trên bill được 3 điểm. điểm cộng dồn qua từng lần tới, dùng hết hay một phần đều được.</p>
     <p class="sub" id="sub" hidden></p>
     <a class="go" id="go" href="/#tham-gia">THAM GIA</a>
   </div></section>
   <div class="wrap low">
     <section>
       <h2>bảng quy đổi</h2>
-      <table><thead><tr><th scope="col">bill</th><th scope="col">điểm</th><th scope="col">lần sau trừ</th></tr></thead><tbody id="bang"></tbody></table>
-      <p class="note">tính trên tiền món, trước VAT và phí dịch vụ, không tính tip. làm tròn xuống từng 100.000đ.</p>
+      <table><thead><tr><th scope="col">bill</th><th scope="col">điểm</th><th scope="col">bằng tiền</th></tr></thead><tbody id="bang"></tbody></table>
+      <p class="note">1 điểm = 1.000đ. tính trên tiền món, trước VAT và phí dịch vụ, không tính tip. làm tròn xuống từng 100.000đ.</p>
+    </section>
+    <section>
+      <h2>điểm cộng dồn</h2>
+      <table><thead><tr><th scope="col">ví dụ</th><th scope="col">điểm</th><th scope="col">đang có</th></tr></thead><tbody id="don"></tbody></table>
+      <p class="note">phần chưa dùng vẫn nằm trong sổ, lần sau cộng tiếp.</p>
     </section>
     <section>
       <h2>dùng điểm thế nào</h2>
       <ol>
         <li>tới quán, nói với quản lý là bạn muốn dùng điểm trước khi tính tiền.</li>
         <li>đọc số điện thoại đã tham gia. quản lý xem bạn đang có bao nhiêu điểm.</li>
-        <li>quản lý trừ điểm, bill giảm đúng số tiền đó.</li>
+        <li>chọn số điểm muốn dùng, hết hay một phần. mỗi điểm giảm 1.000đ trên bill.</li>
       </ol>
     </section>
-    <section class="wide">
+    <section>
       <h2>thể lệ</h2>
       <ul class="tl">
         <li>từ đủ 18 tuổi. quét mã ở quán, gõ số có zalo, bấm tham gia. chỉ làm một lần.</li>
@@ -112,8 +115,9 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
 </main>
 <footer class="all"><div class="wrap"><p>BLK46, tầng 1, 46 Mã Mây, Hà Nội. <a href="/">lineup và đặt bàn</a></p></div></footer>
 <script type="module">
-const $=i=>document.getElementById(i),so=n=>String(n).replace(/\B(?=(\d{3})+$)/g,"."),DIEM=1000,TIEN=100000;
-$("bang").innerHTML=[1,3,5,10,20].map(t=>{const d=t*1e6/TIEN;return `<tr><td>${t} triệu</td><td><b>${d}</b></td><td>${so(d*DIEM)}đ</td></tr>`}).join("");
+const $=i=>document.getElementById(i),so=n=>String(n).replace(/\B(?=(\d{3})+$)/g,"."),DIEM=1000,TIEN=100000,CONG=3;
+$("bang").innerHTML=[1,3,5,10].map(t=>{const d=t*1e6/TIEN*CONG;return `<tr><td>${t} triệu</td><td><b>${d}</b></td><td>${so(d*DIEM)}đ</td></tr>`}).join("");
+{let co=0;$("don").innerHTML=[["lần 1, bill 3 triệu",3],["lần 2, bill 5 triệu",5],["lần 3, dùng 100 điểm trừ bill",-100]].map(([t,n])=>{const d=n>0?n*1e6/TIEN*CONG:n;co+=d;return `<tr><td>${t}</td><td>${d>0?"+":"−"}${Math.abs(d)}</td><td><b>${co}</b></td></tr>`}).join("")}
 const vn=ms=>new Date(ms+7*36e5).toISOString(),ngay=ms=>{const s=vn(ms);return s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4)},gio=ms=>{const s=vn(ms);return s.slice(11,13)+"h"+s.slice(14,16)};
 const ghi=(pre,to,lead,sub,go,href)=>{$("pre").textContent=pre;$("pre").hidden=false;$("to").textContent=to;$("lead").textContent=lead;$("sub").textContent=sub;$("sub").hidden=!sub;$("go").textContent=go;$("go").href=href};
 /* lo = các phần điểm còn lại [[số điểm, hết hạn], …], xếp theo ngày hết hạn. phần đã hết hạn lúc mở trang thì không tính */
@@ -121,11 +125,11 @@ function hien(lo,at,thu){
   const now=Date.now(),con=lo.filter(l=>l[0]>0&&l[1]>now).sort((a,b)=>a[1]-b[1]),tong=con.reduce((t,l)=>t+l[0],0);
   const dau=con.filter(l=>ngay(l[1])===ngay(con[0][1])).reduce((t,l)=>t+l[0],0);
   ghi(thu?"BẢN XEM THỬ":"ĐIỂM CỦA BẠN",so(tong)+" điểm",
-    tong?`bằng ${so(tong*DIEM)}đ trừ vào bill lần tới.`:"chưa có điểm nào còn hạn. bill lần tới lại được cộng.",
+    tong?`bằng ${so(tong*DIEM)}đ trừ vào bill. dùng hết hay một phần đều được.`:"chưa có điểm nào còn hạn. bill lần tới lại được cộng.",
     (tong?`${so(dau)} điểm hết hạn ngày ${ngay(con[0][1])}. `:"")+`tính tới ${gio(at)} ngày ${ngay(at)}.`,"ĐẶT BÀN","/#book");
 }
 const ma=decodeURIComponent(location.pathname.replace(/^\/diem\/?/,"").replace(/(index\.html)?\/?$/,""));
-if(ma==="thu"){const n=Date.now();hien([[35,n+61*864e5],[85,n+182*864e5]],n,true)}
+if(ma==="thu"){const n=Date.now();hien([[90,n+61*864e5],[150,n+182*864e5]],n,true)}
 else if(ma){
   ghi("ĐIỂM CỦA BẠN","…","đang tải số điểm.","","ĐẶT BÀN","/#book");
   const hong=()=>ghi("ĐIỂM CỦA BẠN","hỏi quầy","link này không còn dùng được. đọc số điện thoại cho quầy thu ngân để xem điểm.","","ĐẶT BÀN","/#book");

@@ -2387,12 +2387,12 @@ const addDaysIso=(iso,n)=>{const [y,m,d]=iso.split("-").map(Number);const t=new 
 const nextDowIso=dow=>{let d=nightInfo().iso;for(let k=0;k<7&&dowOfIso(d)!==dow;k++)d=addDaysIso(d,1);return d};
 const VC_SIZES={4:["2","3","4+"],0:["1","2","3","4","5","6+"]};
 /* ---------- tích điểm (anh Minh 16–17/11). giai đoạn 1: chưa có tin zalo, khách hỏi điểm ở quầy ----------
-   - 100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 1 điểm, làm tròn xuống.
-   - 1 điểm = 1.000đ trừ thẳng vào bill, chỉ dùng điểm của những lần tới trước: điểm bill tối nay dùng từ lần sau.
+   - 100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 3 điểm, làm tròn xuống từng 100.000đ (tới 29/12/2026 là 1 điểm; điểm đã cộng giữ nguyên).
+   - 1 điểm = 1.000đ trừ thẳng vào bill hoặc đổi quà, dùng một phần cũng được, phần còn lại giữ nguyên. chỉ dùng điểm của những lần tới trước: điểm bill tối nay dùng từ lần sau.
    - bill có dùng điểm thì tích theo số tiền sau khi trừ điểm.
    - điểm của mỗi bill hết hạn sau 6 tháng tính từ ngày bill đó.
    members/{sđt}: khách tự bấm tham gia. points/{id}: sổ điểm, chỉ quản lý đọc ghi, không sửa dòng cũ (sai thì ghi dòng sửa). */
-const PTS_PER=100000,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
+const PTS_PER=100000,PTS_GAIN=3,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
 /* câu đồng ý khách thấy ngay trên nút tham gia. không sửa câu của bản đã dùng: đổi câu thì thêm bản mới (v2) và sửa luật firebase cho nhận v2 */
 const JOIN_V="v1",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo."};
 /* đổi link thì chạy lại: python3 tools/tao-qr.py */
@@ -2401,7 +2401,7 @@ const LOYALTY_JOIN_URL="https://blk46.com/#tham-gia",LOYALTY_QR="brand/tham-gia-
 const normPhone=v=>{let d=String(v||"").replace(/\D/g,"");if(/^84\d{9}$/.test(d))d="0"+d.slice(2);else if(/^[1-9]\d{8}$/.test(d))d="0"+d;return /^0\d{9}$/.test(d)?d:""};
 const phoneTail=p=>String(p||"").slice(-3);
 const digits=v=>Number(String(v||"").replace(/\D/g,"")||0);
-const ptsOf=amount=>Math.floor(Math.max(0,amount)/PTS_PER);
+const ptsOf=amount=>Math.floor(Math.max(0,amount)/PTS_PER)*PTS_GAIN;
 /* cộng tháng theo lịch Hà Nội; ngày 31 sang tháng ít ngày hơn thì lấy ngày cuối tháng */
 function addMonths(ms,n){
   const d=vnDate(ms),y=d.getUTCFullYear(),m=d.getUTCMonth()+n,last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
@@ -2437,7 +2437,7 @@ function joinQrFor(b){
   if(!(ph in S.memberSeen)){S.memberSeen[ph]=null;S.db.memberOf(ph).then(m=>{S.memberSeen[ph]=!!m},()=>{S.memberSeen[ph]=false}).then(()=>{if(route().view==="table")render()})}
   return S.memberSeen[ph]===false;
 }
-const PTS_ROW=`<div class="tk-row"><p>100K = 1 ĐIỂM</p><p>1 ĐIỂM = 1.000Đ</p><p>ĐIỂM GIỮ 6 THÁNG</p></div>`;
+const PTS_ROW=`<div class="tk-row"><p>100K = ${PTS_GAIN} ĐIỂM</p><p>1 ĐIỂM = 1.000Đ</p><p>CỘNG DỒN 6 THÁNG</p></div>`;
 function renderJoin(){
   if(!S.join)S.join={phone:"",err:"",busy:false,done:false,tail:""};
   const J=S.join;
@@ -2445,13 +2445,13 @@ function renderJoin(){
     app.innerHTML=`<section class="done"><div class="eyebrow">đã vào sổ điểm · số đuôi ${esc(J.tail)}</div><h1 class="display done-hold">ĐÃ THAM GIA<span class="y">.</span></h1>
       <p class="lede">bill tối nay được cộng điểm sau khi hết đêm. bàn đặt bằng số khác thì đọc số này cho quản lý.</p>
       ${PTS_ROW}
-      <p class="lede">ví dụ bill 5 triệu được 50 điểm, lần sau tới trừ 50.000đ.</p>
+      <p class="lede">ví dụ bill 5 triệu được 150 điểm, bằng 150.000đ. tới nhiều lần thì điểm cộng dồn, dùng hết hay một phần đều được.</p>
       <div class="rowbtns"><a class="cta" href="diem/">xem thể lệ</a><a class="cta cta-line" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
     document.getElementById("joinAgain").onclick=()=>{S.join=null;render()};return}
   const can=!!(S.db&&S.db.joinLoyalty);
   app.innerHTML=`${banner()}<a class="back" href="#lineup">← về trang chính</a>
   <div class="book-wrap solo"><section class="tk vc join" aria-label="tham gia tích điểm BLK46">
-    <div class="tk-head"><div class="tk-who"><p class="tk-pre">THAM GIA</p><h1 class="tk-name">TÍCH ĐIỂM</h1><p class="tk-meta">mỗi 100.000đ trên bill được 1 điểm. từ lần tới quán sau, mỗi điểm trừ 1.000đ vào bill.</p></div></div>
+    <div class="tk-head"><div class="tk-who"><p class="tk-pre">THAM GIA</p><h1 class="tk-name">TÍCH ĐIỂM</h1><p class="tk-meta">mỗi 100.000đ trên bill được 3 điểm, cộng dồn qua từng lần tới. từ lần sau, mỗi điểm trừ 1.000đ vào bill.</p></div></div>
     ${PTS_ROW}
     <form class="idol" id="joinForm">
       <div class="fields vf">
@@ -3292,7 +3292,7 @@ function adminPoints(p){
   <form class="idol" id="pqForm">
     <div class="ptsrow" style="border:0;padding:0"><label class="f">số điện thoại khách<input id="pq_phone" inputmode="tel" maxlength="18" autocomplete="off" placeholder="vd 09xx xxx xxx" value="${esc(Q.phone)}"></label>
       <div class="f"><button class="cta" type="submit" ${Q.busy?"disabled":""}>${Q.busy?"đang tra…":"tra điểm"}</button></div></div>
-    <p class="note" style="margin:0">100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 1 điểm. 1 điểm = 1.000đ trừ vào bill, chỉ dùng điểm của những lần tới trước. điểm mỗi bill giữ 6 tháng. mã cho khách tham gia: <a href="${esc(LOYALTY_QR)}" target="_blank" rel="noopener">mở ảnh mã qr để in</a>.</p>
+    <p class="note" style="margin:0">100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 3 điểm, cộng dồn. 1 điểm = 1.000đ trừ vào bill, dùng một phần cũng được, chỉ dùng điểm của những lần tới trước. điểm mỗi bill giữ 6 tháng. mã cho khách tham gia: <a href="${esc(LOYALTY_QR)}" target="_blank" rel="noopener">mở ảnh mã qr để in</a>.</p>
   </form>
   ${Q.note?`<p class="ok-msg" role="status">${esc(Q.note)}</p>`:""}
   ${pointsOut()}`;
@@ -3312,14 +3312,14 @@ function adminPoints(p){
     btn.disabled=true;const at=Date.now();
     try{await S.db.addPointsEntry(kind+"_"+rid(12),{kind,phone:Q.shown,points:pts,at,by:S.authEmail||"",...(pts>0?{exp:addMonths(at,PTS_MONTHS)}:{}),...extra});
       await look();if(Q.member&&Q.member.ma)S.db.setCard(Q.member.ma,{lo:JSON.stringify(ptsBalance(Q.list).lo),at}).catch(()=>{}); // trang điểm riêng của khách (diem/{mã}) hiện số mới ngay
-      Q.note=kind==="use"?`đã trừ ${-pts} điểm: giảm ${vnd(-pts*PTS_VND)} trên bill.`:`đã ghi dòng sửa ${pts>0?"+":""}${pts} điểm.`;render()}
+      Q.note=kind==="use"?`đã trừ ${-pts} điểm: ${extra.reason||`giảm ${vnd(-pts*PTS_VND)} trên bill`}. khách còn ${ptsBalance(Q.list).usable} điểm dùng được.`:`đã ghi dòng sửa ${pts>0?"+":""}${pts} điểm.`;render()}
     catch(_){btn.disabled=false;Q.msg="chưa ghi được, thử lại.";render()}
   };
   const uf=document.getElementById("useForm");if(uf)uf.onsubmit=ev=>{ev.preventDefault();
     const n=digits(val("u_n")),B=ptsBalance(Q.list);
     if(!n){Q.msg="gõ số điểm khách muốn dùng.";return render()}
     if(n>B.usable){Q.msg=`khách chỉ có ${B.usable} điểm dùng được tối nay.`;return render()}
-    add("use",-n,{},uf.querySelector("button"))};
+    const q=val("u_q").slice(0,60);add("use",-n,q?{reason:"đổi quà: "+q}:{},uf.querySelector("button"))};
   const ff=document.getElementById("fixForm");if(ff)ff.querySelectorAll("[data-fx]").forEach(btn=>btn.onclick=()=>{
     const n=digits(val("f_n")),why=val("f_why").slice(0,120);
     if(!n){Q.msg="gõ số điểm cần sửa.";return render()}
@@ -3348,8 +3348,9 @@ function pointsOut(){
     <div class="ptsforms">
       <form class="idol" id="useForm"><b>khách dùng điểm</b>
         <label class="f">số điểm trừ (tối đa ${B.usable})<input id="u_n" inputmode="numeric" maxlength="7" autocomplete="off"></label>
+        <label class="f">đổi quà gì (để trống nếu trừ vào bill)<input id="u_q" maxlength="60" autocomplete="off"></label>
         <div class="rowbtns"><button class="cta" type="submit" ${B.usable?"":"disabled"}>trừ điểm</button></div>
-        <small class="muted">trừ xong, giảm đúng số tiền đó trên bill ở máy tính tiền.</small></form>
+        <small class="muted">không đổi quà thì giảm đúng số tiền đó trên bill ở máy tính tiền. đổi quà thì đưa quà, bill giữ nguyên. điểm chưa dùng vẫn còn trong sổ.</small></form>
       <form class="idol" id="fixForm" onsubmit="return false"><b>sửa điểm (gõ nhầm, quên cộng)</b>
         <label class="f">số điểm<input id="f_n" inputmode="numeric" maxlength="7" autocomplete="off"></label>
         <label class="f">lý do *<input id="f_why" maxlength="120" autocomplete="off"></label>

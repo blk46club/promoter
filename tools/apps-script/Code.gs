@@ -853,7 +853,7 @@ function thuZaloDiem() {
   const p = PropertiesService.getScriptProperties(), c = diemCfg_(p, znsCfg_(p));
   if (!c) throw new Error("chưa có DIEM_MAU_ID trong Script Properties");
   if (!c.only.length) throw new Error("điền số của anh vào ZNS_CHI_GUI trước, ví dụ 0912345678");
-  const now = Date.now(), mau = mauDiem_(isoAdd_(todayVN_(), -1), { cong: 85, dung: 0 }, { tong: 120, next: { exp: congThang_(now, 2), n: 35 } }, "thu");
+  const now = Date.now(), mau = mauDiem_(isoAdd_(todayVN_(), -1), { cong: 150, dung: 0 }, { tong: 240, next: { exp: congThang_(now, 2), n: 90 } }, "thu");
   const r = guiMau_(p, c, c.only[0], mau, "diemthu" + now);
   console.log(r.ok ? "đã gửi tin báo điểm thử tới " + an_(c.only[0]) + ". mở Zalo trên máy đó để xem." : "chưa gửi được: " + r.err);
 }
