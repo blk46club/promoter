@@ -26,6 +26,7 @@ Cách tự kiểm: chạy `node tools/kiem-token.cjs`. Lệnh này không cần 
 | `--bad` | #E20810 | Viền lỗi (Vibrant Red) |
 | `--concrete` | #8a8880 | Chữ phụ trên nền tối |
 | `--idol-pink` | #FF5FA2 | Riêng chữ "promoter" cạnh logo |
+| `--nye-*` | 8 màu nền than hồng, vàng nến | Chỉ dùng trong theme năm mới (`html.nye`, 29/12/2026 đến 3/1/2027), lấy theo trang menu và poster 31/12 |
 | `--white` | #fff | Chỉ dùng ở 3 chỗ hiện có, không dùng thêm |
 | `--card`, `--card-2` | #0e0e0c, #171713 | Thẻ trên nền tối |
 | `--frame`, `--frame-mark` | #1c1c19, #2e2d29 | Khung ảnh trống trên nền tối |

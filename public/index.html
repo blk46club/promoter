@@ -38,6 +38,8 @@
   --acid:#EDD029;       /* Acid Street Yellow: hành động chính, điểm nhấn */
   --bad:#E20810;        /* Vibrant Red: viền lỗi */
   --red:#E20810;        /* Vibrant Red làm điểm nhấn dịp đặc biệt (theme giáng sinh): dấu, băng keo. không dùng làm màu thường ngày */
+/* nền năm mới 29/12 đến 3/1, lấy theo trang menu của quán và poster 31/12. chỉ dùng trong theme nye */
+  --nye-dem:#0d0402;--nye-than:#160905;--nye-chay:#4a1606;--nye-hong:#8a2c0a;--nye-cam:#e86a17;--nye-vang:#ffd27d;--nye-vien:rgba(255,210,125,.28);--nye-mo:rgba(16,6,3,.68);
   --concrete:#8a8880;   /* Concrete Gray: chữ phụ trên nền tối (guideline #888888, web giữ #8a8880) */
   --idol-pink:#FF5FA2;  /* riêng chữ "promoter" cạnh logo */
   --white:#fff;         /* chỉ 4 chỗ: tiêu đề quản lý, nút đổi người, nút ưu đãi khi rê chuột, nền mã QR chuyển cọc */
@@ -667,6 +669,31 @@ html.xmas .fly{container-type:inline-size}
 @media (min-width:900px){.xm-lane{height:62px;margin:-12px 0 -6px}.xm-sleigh{width:196px}}
 @keyframes xsleigh{from{transform:translateX(100vw) scaleX(-1)}}
 @media (prefers-reduced-motion:reduce){.xm-sleigh{animation:none}}
+/* THEME NĂM MỚI (anh Minh 29/12): tự bật theo ngày (NYE_FROM..NYE_TO), html có class nye.
+   cùng nền than hồng với trang menu và poster 31/12: nền cam cháy tan vào đen, chữ giấy, nút đặt bàn giữ vàng BLK. pháo hoa (phao-hoa.js) nằm sau chữ.
+   hết ngày thì về tờ rơi vàng như cũ. cách đổi màu: trong .fly đổi vai 3 màu gốc, nên không phải viết lại từng dòng */
+html.nye{overflow-x:clip;--k-ink:var(--ink);--k-acid:var(--acid);--k-paper:var(--paper)}
+html.nye header.top{background:var(--nye-than);border-bottom-color:var(--nye-vien)}
+html.nye .fly{--ink:var(--k-paper);--acid:var(--k-ink);--paper:var(--k-ink);--muted-p:var(--paper-2);background:var(--nye-dem);box-shadow:0 0 0 100vmax var(--nye-dem)}
+html.nye .fly>*{position:relative;z-index:1}
+html.nye .fly::before{content:"";position:absolute;z-index:0;inset:0 calc(50% - 50vw);background:radial-gradient(ellipse 62% 88% at 68% 40%,var(--nye-hong),var(--nye-chay) 40%,transparent 100%)}
+html.nye .fly::after{content:"";position:absolute;z-index:0;inset:auto calc(50% - 50vw) 0;height:4px;background:linear-gradient(90deg,var(--nye-chay),var(--nye-cam) 28%,var(--nye-vang) 50%,var(--nye-cam) 72%,var(--nye-chay))}
+html.nye .fly>.nye-cv{position:absolute;z-index:0;top:0;left:calc(50% - 50vw);width:100vw;height:100%;pointer-events:none}
+html.nye .fly-mo b,html.nye .fly-pre{color:var(--nye-vang)}
+html.nye .fly .btn-ink{background:var(--k-acid);color:var(--k-ink)}
+html.nye .fly .btn-ink:hover{background:var(--k-paper)}
+html.nye .fly .btn-line:hover{color:var(--k-ink)}
+html.nye .fly :focus-visible{outline-color:var(--nye-vang)}
+html.nye .fly-art .pic{background:var(--frame);box-shadow:var(--hard-lg) var(--nye-dem)}
+html.nye .duo .pic{box-shadow:var(--hard) var(--nye-dem)}
+html.nye .fly-art .tape{background:var(--nye-vang)}
+html.nye .fly .promo{--ink:var(--k-ink);--acid:var(--k-acid);--paper:var(--k-paper);box-shadow:none}
+.nye-top{display:flex;flex-wrap:wrap-reverse;align-items:center;gap:12px 24px}
+.nye-top+h1:not(.fly-dj){padding-top:10px} /* trang riêng từng đêm: dấu của chữ hoa không chạm khung đếm ngược */
+.nye-cd{display:inline-flex;align-items:baseline;gap:.5em;margin:0;border:1px solid var(--nye-vien);background:var(--nye-mo);color:var(--k-paper);font-family:var(--display);font-size:var(--fs-lead);letter-spacing:.1em;line-height:1.2;padding:6px 12px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nye-cd b{font-weight:400;color:var(--nye-vang)}
+@media (min-width:900px){.nye-cd{font-size:var(--fs-md)}}
+@media (max-width:899px){html.nye .fly::before{background:radial-gradient(ellipse 120% 60% at 50% 30%,var(--nye-hong),var(--nye-chay) 42%,transparent 100%)}}
 /* poster event: giữ đúng tỉ lệ poster, bấm vào xem to */
 .fly-art.pst .pic{display:block;width:100%;padding:0;border:0;aspect-ratio:auto;background:var(--ink);cursor:zoom-in;color:inherit}
 .fly-art.pst .pic>img{height:auto}
@@ -1338,6 +1365,7 @@ function setTabs(v){
 function render(){
   const r=route();setTabs(r.view);
   document.documentElement.classList.toggle("xmas",inXmas(nightInfo().iso));
+  document.documentElement.classList.toggle("nye",inNye(nightInfo().iso));
   if(r.view!=="lineup"){const d=document.getElementById("sdlg");if(d&&d.open){d._nav=true;d.close()}} // rời lineup thì đóng khung hồ sơ
   if(r.view!=="photo"){const d=document.getElementById("pdlg");if(d&&d.open&&d.classList.contains("pm-dlg"))d.close()} // rời trang photo moment thì đóng ảnh to
   if(r.date)S.wantDate=r.date;
@@ -1620,6 +1648,11 @@ const MONTH_POSTERS={"2026-11":"events/lich-thang-11.jpg"};
    năm sau chỉ cần đổi 2 ngày này. để trống = tắt */
 const XMAS_FROM="2026-12-21",XMAS_TO="2026-12-27";
 const inXmas=iso=>!!XMAS_FROM&&iso>=XMAS_FROM&&iso<=XMAS_TO;
+/* theme năm mới (anh Minh 29/12: "từ hôm nay đến hết 3/1/2027"), tính theo đêm như theme giáng sinh, nên đêm 3/1 giữ tới giờ đóng cửa.
+   năm sau đổi 3 dòng này (và số năm trong phao-hoa.js). để trống = tắt, khách không tải phao-hoa.js */
+const NYE_FROM="2026-12-29",NYE_TO="2027-01-03",NYE_0H=Date.parse("2027-01-01T00:00:00+07:00");
+const inNye=iso=>!!NYE_FROM&&iso>=NYE_FROM&&iso<=NYE_TO;
+const nyeFx=()=>{if(inNye(nightInfo().iso)&&document.getElementById("fly"))import("./phao-hoa.js").then(m=>m.gan(NYE_0H)).catch(()=>{})}; // không tải được thì chỉ thiếu pháo hoa
 // bóng xe trượt ông già noel kéo bởi 2 tuần lộc (vẽ tay, một màu theo chữ). chỉ hiện trong tuần giáng sinh
 let XM_T0=null; // lần đầu vẽ xe trượt: mốc cho đường bay
 const XM_SLEIGH=`<svg viewBox="0 -4 216 66" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M9 33C6 22 12 14 18 15C24 16 25 24 22 33ZM22 34C21 24 26 20 31 20C37 20 41 25 41 34ZM26 12C27 6 33 3 38 5L42 9C38 8 35 9 35 12ZM5 46C4 38 7 31 12 31L50 32C56 32 60 27 64 22C66 30 63 41 56 46Z"/><circle stroke="none" cx="31" cy="15" r="5"/><circle stroke="none" cx="42.5" cy="9.5" r="2.4"/><path fill="none" stroke-width="2.6" d="M3 55H58C66 55 69 49 65 45M3 55C0 55-.5 51 2 49M15 46V55M46 46V55"/><path fill="none" stroke-width="1.2" d="M40 26Q90 36 137 26M139 25L160 22"/><g transform="translate(92 4)"><path stroke="none" d="M10 26C10 21 18 19 30 19C40 19 47 21 48 25C49 30 44 33 36 33C26 34 15 34 11 32C9 31 9 28 10 26ZM45 13C46 11 50 10 52 11L59 14C60 15 59 17 57 17L52 17L49 26L42 24ZM46 12L41 9.5L45 14.5ZM11 25L4.5 21.5L9 29Z"/><path fill="none" stroke-width="1.6" d="M48 12L44 3M46 7.5L40.5 5.5M44.6 4.2L45 .3M51 12L52.5 3M52 7.5L56.5 4.5M52.6 4L55.5 .4"/><path fill="none" stroke-width="2.4" d="M42 31L50 35.5L54.5 33.5M37 33L43.5 39L49 39M17 31L9 37.5L2.5 37.5M21 33L14.5 40L8.5 41"/></g><g transform="translate(150 -2)"><path stroke="none" d="M10 26C10 21 18 19 30 19C40 19 47 21 48 25C49 30 44 33 36 33C26 34 15 34 11 32C9 31 9 28 10 26ZM45 13C46 11 50 10 52 11L59 14C60 15 59 17 57 17L52 17L49 26L42 24ZM46 12L41 9.5L45 14.5ZM11 25L4.5 21.5L9 29Z"/><path fill="none" stroke-width="1.6" d="M48 12L44 3M46 7.5L40.5 5.5M44.6 4.2L45 .3M51 12L52.5 3M52 7.5L56.5 4.5M52.6 4L55.5 .4"/><path fill="none" stroke-width="2.4" d="M42 31L50 35.5L54.5 33.5M37 33L43.5 39L49 39M17 31L9 37.5L2.5 37.5M21 33L14.5 40L8.5 41"/></g></svg>`;
@@ -1732,7 +1765,7 @@ const flyW=t=>[...t.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""
 /* --f = bề rộng (tính theo cỡ chữ) của dòng dài nhất khi ngắt tên làm 2 dòng đều nhất, cộng 3% cho chắc */
 const flyFit=t=>{const w=t.trim().split(/\s+/);let b=flyW(w.join(" "));for(let i=1;i<w.length;i++)b=Math.min(b,Math.max(flyW(w.slice(0,i).join(" ")),flyW(w.slice(i).join(" "))));return Math.max(1.6,+(b*1.03).toFixed(3))};
 const flyVN=t=>/[^\x00-\x7f]/.test(t);
-function paintFly(){const el=document.getElementById("fly");if(el)el.innerHTML=flyHTML()}
+function paintFly(){const el=document.getElementById("fly");if(el){el.innerHTML=flyHTML();nyeFx()}}
 const SIL=`<svg viewBox="0 0 100 120" aria-hidden="true"><circle cx="50" cy="38" r="20" fill="currentColor"/><path d="M10 120c2-32 19-48 40-48s38 16 40 48z" fill="currentColor"/></svg>`;
 /* hình vẽ dùng chung: mũi tên và ống nghe, cùng nét (thay cho ký tự mũi tên, theo bản soi impeccable 10/11) */
 const ICO_DN=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
@@ -1756,7 +1789,7 @@ function flyHTML(){
   }
   return `<div class="fly-main">${inXmas(nightInfo().iso)&&inXmas(sel)?`
       <p class="xm-stamp" aria-hidden="true">CHRISTMAS WEEK · ${ddmm(XMAS_FROM).slice(0,2)}–${ddmm(XMAS_TO)}</p>`:""}
-      <p class="fly-pre" id="flyPre">${esc(h.pre)}</p>
+      ${inNye(n.iso)?`<div class="nye-top"><p class="fly-pre" id="flyPre">${esc(h.pre)}</p><p class="nye-cd" id="nyeCd" aria-hidden="true">HAPPY NEW YEAR 2027</p></div>`:`<p class="fly-pre" id="flyPre">${esc(h.pre)}</p>`}
       ${ta?`<h1 class="fly-dj art" id="flyDj"><img src="${esc(ta.src)}.webp"${ta.w>720?` srcset="${esc(ta.src)}-720.webp 720w, ${esc(ta.src)}.webp ${ta.w}w" sizes="(min-width:900px) 540px, calc(100vw - 32px)"`:""} width="${ta.w}" height="${ta.h}" style="--ar:${(ta.w/ta.h).toFixed(3)}" alt="${esc(ta.alt||dj)}"></h1>`:`<h1 class="fly-dj${flyVN(dj)?" vn":""}" id="flyDj" style="--f:${flyFit(dj)}">${esc(dj)}</h1>`}
       ${inXmas(n.iso)?`<div class="xm-lane" aria-hidden="true"><div class="xm-sky"><span class="xm-sleigh" style="animation-delay:${(1-(performance.now()-(XM_T0??=performance.now()))/1000).toFixed(2)}s">${XM_SLEIGH}</span></div></div>`:""}
       <div class="fly-row"><p>${esc(hoursOf(sel))}</p><p>${WD_FLY[dw]} · ${ddmm(sel)}<span class="yr">.${sel.slice(0,4)}</span></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
@@ -2091,6 +2124,7 @@ function renderLineup(){
     };
   });
   reshowSheet(rows);
+  nyeFx();
 }
 WIDE.addEventListener("change",()=>{if(route().view==="lineup")render()});
 DONE_PIC.addEventListener("change",()=>{if(route().view==="book"&&S.book.done)render()});

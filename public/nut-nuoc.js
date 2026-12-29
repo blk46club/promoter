@@ -50,7 +50,7 @@ export function batDau({an,cho=0}){
         const khoi=/^(img|svg|button|a|input|video)$/i.test(e.tagName)||(r.width*r.height<lon&&(!/, 0\)$|^transparent$/.test(c.backgroundColor)||parseFloat(c.borderLeftWidth)>0));
         if(khoi&&e!==goc)ghi(r.left,r.top,r.right,r.bottom);
         else{if(parseFloat(c.borderTopWidth)>0)ghi(r.left,r.top,r.right,r.top+1);if(parseFloat(c.borderBottomWidth)>0)ghi(r.left,r.bottom-1,r.right,r.bottom)}}}
-    const f=app.querySelector(".fly");if(f){const r=f.getBoundingClientRect();vang=[r.top+sy,r.bottom+sy]}else vang=[0,0];
+    const f=app.querySelector(".fly");if(f&&!document.documentElement.classList.contains("nye")){const r=f.getBoundingClientRect();vang=[r.top+sy,r.bottom+sy]}else vang=[0,0];
     const w=cot+1;tong=new Uint32Array(w*(hang+1)); // tổng dồn, để hỏi "ô này trống không" chỉ mất 4 phép tính
     for(let y=0;y<hang;y++)for(let x=0,s=0;x<cot;x++){s+=g[y*cot+x];tong[(y+1)*w+x+1]=tong[y*w+x+1]+s}
   }
