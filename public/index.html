@@ -2393,8 +2393,8 @@ const VC_SIZES={4:["2","3","4+"],0:["1","2","3","4","5","6+"]};
    - điểm của mỗi bill hết hạn sau 6 tháng tính từ đêm tới quán (bill đóng 2h sáng 2/1 vẫn là đêm 1/1, hết hạn 1/7), dùng được tới hết đêm ghi trên hạn.
    members/{sđt}: khách tự bấm tham gia. points/{id}: sổ điểm, chỉ quản lý đọc ghi, không sửa dòng cũ (sai thì ghi dòng sửa). */
 const PTS_PER=100000,PTS_GAIN=3,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
-/* câu đồng ý khách thấy ngay trên nút tham gia. không sửa câu của bản đã dùng: đổi câu thì thêm bản mới (v2) và sửa luật firebase cho nhận v2 */
-const JOIN_V="v1",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo."};
+/* câu khách thấy ngay trên nút tham gia (v2: anh Minh rút gọn 29/12). không sửa câu của bản đã dùng: đổi câu thì thêm bản mới và sửa luật firebase cho nhận bản đó */
+const JOIN_V="v2",JOIN_TEXT={v1:"bấm tham gia là bạn xác nhận đủ 18 tuổi và đồng ý cho BLK46 lưu số điện thoại, số tiền chi để tích điểm và báo điểm qua zalo.",v2:"bấm tham gia là bạn xác nhận đủ 18 tuổi."};
 /* đổi link thì chạy lại: python3 tools/tao-qr.py */
 const LOYALTY_JOIN_URL="https://blk46.com/#tham-gia",LOYALTY_QR="brand/tham-gia-qr.svg";
 /* số điện thoại về một dạng: 10 số bắt đầu bằng 0 (gõ 84… hay thiếu số 0 đầu vẫn nhận). sai dạng trả "" */
@@ -2447,7 +2447,6 @@ function renderJoin(){
     app.innerHTML=`<section class="done"><div class="eyebrow">đã vào sổ điểm · số đuôi ${esc(J.tail)}</div><h1 class="display done-hold">ĐÃ THAM GIA<span class="y">.</span></h1>
       <p class="lede">bill tối nay được cộng điểm sau khi hết đêm. bàn đặt bằng số khác thì đọc số này cho quản lý.</p>
       ${PTS_ROW}
-      <p class="lede">ví dụ bill 5 triệu được 150 điểm, bằng 150.000đ. tới nhiều lần thì điểm cộng dồn, dùng hết hay một phần đều được.</p>
       <div class="rowbtns"><a class="cta" href="diem/">xem thể lệ</a><a class="cta cta-line" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
     document.getElementById("joinAgain").onclick=()=>{S.join=null;render()};return}
   const can=!!(S.db&&S.db.joinLoyalty);
@@ -2462,7 +2461,7 @@ function renderJoin(){
       <div class="err" id="jErr" role="alert">${esc(J.err)}</div>
       <p class="join-ok" id="joinOk">${esc(JOIN_TEXT[JOIN_V])}</p>
       <button class="cta" type="submit" aria-describedby="joinOk" ${!can||J.busy?"disabled":""}>${J.busy?"ĐANG GỬI…":"THAM GIA"}</button>
-      <p class="tk-after"><a href="diem/">xem thể lệ và cách dùng điểm</a>. không cần tài khoản, không mật khẩu. muốn rời chương trình và xoá số, báo quầy thu ngân hoặc gọi <a class="call-nu" href="tel:${HOTLINE}">${HOTLINE_SHOW}</a>.</p>
+      <p class="tk-after"><a href="diem/">xem thể lệ và cách dùng điểm</a></p>
     </form>
   </section></div>`;
   const ph=document.getElementById("j_phone");ph.oninput=()=>{J.phone=ph.value};
@@ -3346,7 +3345,7 @@ function pointsOut(){
       <div><span class="muted">đang chờ</span><b>${B.pending}</b><span>dùng từ lần sau</span></div>
       <div><span class="muted">sắp hết hạn</span><b>${B.next?B.next.n:0}</b><span>${B.next?esc(fmtDay(B.next.exp)):"chưa có"}</span></div>
     </div>
-    <p class="note" style="margin:0">số ${esc(m.phone||Q.shown)} · tham gia ${esc(fmtDay(m.joinedAt))} · đồng ý bản ${esc(m.consent||"—")}. điểm "đang chờ" là bill trong ${PTS_WAIT_H} giờ qua, chưa dùng được tối nay.</p>
+    <p class="note" style="margin:0">số ${esc(m.phone||Q.shown)} · tham gia ${esc(fmtDay(m.joinedAt))} · câu xác nhận bản ${esc(m.consent||"—")}. điểm "đang chờ" là bill trong ${PTS_WAIT_H} giờ qua, chưa dùng được tối nay.</p>
     <div class="ptsforms">
       <form class="idol" id="useForm"><b>khách dùng điểm</b>
         <label class="f">số điểm trừ (tối đa ${B.usable})<input id="u_n" inputmode="numeric" maxlength="7" autocomplete="off"></label>

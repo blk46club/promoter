@@ -155,7 +155,7 @@ service cloud.firestore {
 
     // Tích điểm (anh Minh 16–17/11).
     // members/{sđt} { phone, joinedAt, consent, src? }: khách tự bấm "tham gia" trên web, chỉ được tạo mới, đúng khuôn,
-    // số 10 chữ số bắt đầu bằng 0, consent = bản câu đồng ý khách đã thấy, giờ bấm lệch giờ máy chủ tối đa 10 phút.
+    // số 10 chữ số bắt đầu bằng 0, consent = bản câu xác nhận khách đã thấy (v2 từ 29/12), giờ bấm lệch giờ máy chủ tối đa 10 phút.
     // Khách không đọc được (kể cả số của mình), không sửa, không ghi đè: người ngoài không dò được số nào là thành viên.
     // Chỉ quản lý đọc, sửa, xoá (xoá khi khách xin rời chương trình).
     match /members/{id} {
@@ -165,7 +165,7 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(['phone', 'joinedAt', 'consent', 'src']) &&
         srcOk() &&
         request.resource.data.phone == id &&
-        request.resource.data.consent == 'v1' &&
+        request.resource.data.consent in ['v1', 'v2'] &&
         request.resource.data.joinedAt is number &&
         request.resource.data.joinedAt > request.time.toMillis() - 600000 &&
         request.resource.data.joinedAt < request.time.toMillis() + 600000
