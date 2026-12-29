@@ -156,6 +156,7 @@ function makeDb(staff) {
       save(); notify("points"); notify("bookings");
     },
     addPointsEntry: async (id, entry) => { col("points")[id] = JSON.parse(JSON.stringify(entry)); save(); notify("points"); },
+    setCard: async (ma, d) => { col("diem")[ma] = d; save(); },
     nightOf: async (date) => col("nights")[date] || null,
     closeNight: async (date, night, entries) => {
       const n = col("nights"), c = col("points");
@@ -174,6 +175,7 @@ function makeDb(staff) {
     leaveLoyalty: async (phone) => {
       const c = col("points");
       Object.keys(c).forEach((id) => { if (c[id].phone === phone) delete c[id]; });
+      const m = col("members")[phone]; if (m && m.ma) delete col("diem")[m.ma];
       delete col("members")[phone]; save(); notify("points"); notify("members");
     },
     submitReview: async (redeemedId, reviewId, note, review) => {

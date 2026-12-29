@@ -49,5 +49,17 @@ for (const [kUrl, kImg] of [["GOOGLE_REVIEW_URL", "GOOGLE_REVIEW_QR"], ["LOYALTY
   else if (!u || unesc(u) !== gq[1]) errs.push(`ảnh ${gq[2]} không khớp ${kUrl}. chạy: python3 tools/tao-qr.py`);
 }
 
+// 6. trang thể lệ tích điểm có :root riêng (trang rời, không tải index.html): giá trị phải khớp :root ở đây, không gõ mã màu ngoài :root
+{
+  const d = fs.readFileSync(path.join(__dirname, "..", "public", "diem", "index.html"), "utf8");
+  const rt = d.slice(d.indexOf(":root{") + 6, d.indexOf("}", d.indexOf(":root{")));
+  const lay = s => Object.fromEntries([...s.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  const goc = lay(root + ";");
+  for (const [k, v] of Object.entries(lay(rt))) if (goc[k] !== v) errs.push(`diem/index.html: ${k} là ${v}, index.html là ${goc[k] || "chưa có"}`);
+  const css2 = d.slice(d.indexOf(rt) + rt.length, d.indexOf("</style>"));
+  if (/#[0-9a-fA-F]{3,6}\b|font-size:\d+px/.test(css2)) errs.push("diem/index.html: có mã màu hay cỡ chữ px gõ thẳng ngoài :root");
+  for (const m of css2.matchAll(/var\((--[\w-]+)/g)) if (!rt.includes(m[1] + ":")) errs.push(`diem/index.html: var(${m[1]}) chưa có trong :root`);
+}
+
 if (errs.length) { console.error("Lệch bộ thiết kế:\n- " + [...new Set(errs)].join("\n- ")); process.exit(1); }
 console.log(`ổn: không có mã màu gõ thẳng, ${defined.size} biến, ${left}/${FS_LEFT_MAX} chỗ cỡ chữ ngoài thang.`);

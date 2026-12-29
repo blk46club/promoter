@@ -1082,6 +1082,7 @@ body.paper .prv-item .tag{border-color:var(--ink);border-radius:0}
 body.paper .done{background:var(--ink);color:var(--paper);padding:28px 20px 32px;margin-top:24px;box-shadow:inset 0 0 0 3px var(--ink)}
 body.paper .done .lede{color:var(--paper)}
 body.paper .done .eyebrow{color:var(--concrete)}
+body.paper .done .tk-row{border:3px solid var(--paper);margin:8px 0}body.paper .done .tk-row p{border-color:var(--paper)}
 @media (min-width:700px){body.paper .done{padding:40px 40px 44px;max-width:760px}}
 /* ảnh WELCOME TO BLK ở nền trống cạnh vé "GIỮ CHỖ." (anh Minh 14/11): chỉ máy tính và máy tính bảng, điện thoại không vẽ, không tải */
 .done-pic{display:none}
@@ -2421,13 +2422,13 @@ function ptsBalance(list,now=Date.now()){
       const t=Math.min(l.left,need);l.left-=t;need-=t;
     });
   });
-  let usable=0,pending=0,next=null;
+  let usable=0,pending=0,next=null;const lo=[];
   lots.sort((a,b)=>a.exp-b.exp).forEach(l=>{
     if(!l.left||l.exp<=now)return;
-    if(l.at>now-wait)pending+=l.left;else usable+=l.left;
+    lo.push([l.left,l.exp]);if(l.at>now-wait)pending+=l.left;else usable+=l.left;
     if(!next)next={exp:l.exp,n:l.left};else if(isoOfVN(l.exp)===isoOfVN(next.exp))next.n+=l.left;
   });
-  return {usable,pending,next};
+  return {usable,pending,next,lo};
 }
 /* màn cảm ơn trên tablet: hiện mã tham gia khi số trên đặt bàn chưa là thành viên (hỏi một lần mỗi số) */
 function joinQrFor(b){
@@ -2436,19 +2437,22 @@ function joinQrFor(b){
   if(!(ph in S.memberSeen)){S.memberSeen[ph]=null;S.db.memberOf(ph).then(m=>{S.memberSeen[ph]=!!m},()=>{S.memberSeen[ph]=false}).then(()=>{if(route().view==="table")render()})}
   return S.memberSeen[ph]===false;
 }
+const PTS_ROW=`<div class="tk-row"><p>100K = 1 ĐIỂM</p><p>1 ĐIỂM = 1.000Đ</p><p>ĐIỂM GIỮ 6 THÁNG</p></div>`;
 function renderJoin(){
   if(!S.join)S.join={phone:"",err:"",busy:false,done:false,tail:""};
   const J=S.join;
   if(J.done){
     app.innerHTML=`<section class="done"><div class="eyebrow">đã vào sổ điểm · số đuôi ${esc(J.tail)}</div><h1 class="display done-hold">ĐÃ THAM GIA<span class="y">.</span></h1>
-      <p class="lede">bill hôm nay được cộng điểm khi thanh toán: đọc số này cho thu ngân. muốn biết mình có bao nhiêu điểm, hỏi quầy thu ngân.</p>
-      <div class="rowbtns"><a class="cta" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
+      <p class="lede">bill tối nay được cộng điểm sau khi hết đêm. bàn đặt bằng số khác thì đọc số này cho quản lý.</p>
+      ${PTS_ROW}
+      <p class="lede">ví dụ bill 5 triệu được 50 điểm, lần sau tới trừ 50.000đ.</p>
+      <div class="rowbtns"><a class="cta" href="diem/">xem thể lệ</a><a class="cta cta-line" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
     document.getElementById("joinAgain").onclick=()=>{S.join=null;render()};return}
   const can=!!(S.db&&S.db.joinLoyalty);
   app.innerHTML=`${banner()}<a class="back" href="#lineup">← về trang chính</a>
   <div class="book-wrap solo"><section class="tk vc join" aria-label="tham gia tích điểm BLK46">
     <div class="tk-head"><div class="tk-who"><p class="tk-pre">THAM GIA</p><h1 class="tk-name">TÍCH ĐIỂM</h1><p class="tk-meta">mỗi 100.000đ trên bill được 1 điểm. từ lần tới quán sau, mỗi điểm trừ 1.000đ vào bill.</p></div></div>
-    <div class="tk-row"><p>100K = 1 ĐIỂM</p><p>1 ĐIỂM = 1.000Đ</p><p>ĐIỂM GIỮ 6 THÁNG</p></div>
+    ${PTS_ROW}
     <form class="idol" id="joinForm">
       <div class="fields vf">
         <label class="f wide">số điện thoại có zalo *<input id="j_phone" required inputmode="tel" maxlength="18" autocomplete="tel" placeholder="vd 09xx xxx xxx" value="${esc(J.phone)}"></label>
@@ -2456,7 +2460,7 @@ function renderJoin(){
       <div class="err" id="jErr" role="alert">${esc(J.err)}</div>
       <p class="join-ok" id="joinOk">${esc(JOIN_TEXT[JOIN_V])}</p>
       <button class="cta" type="submit" aria-describedby="joinOk" ${!can||J.busy?"disabled":""}>${J.busy?"ĐANG GỬI…":"THAM GIA"}</button>
-      <p class="tk-after">không cần tài khoản, không mật khẩu. muốn rời chương trình và xoá số, báo quầy thu ngân hoặc gọi <a class="call-nu" href="tel:${HOTLINE}">${HOTLINE_SHOW}</a>.</p>
+      <p class="tk-after"><a href="diem/">xem thể lệ và cách dùng điểm</a>. không cần tài khoản, không mật khẩu. muốn rời chương trình và xoá số, báo quầy thu ngân hoặc gọi <a class="call-nu" href="tel:${HOTLINE}">${HOTLINE_SHOW}</a>.</p>
     </form>
   </section></div>`;
   const ph=document.getElementById("j_phone");ph.oninput=()=>{J.phone=ph.value};
@@ -3307,7 +3311,8 @@ function adminPoints(p){
   const add=async(kind,pts,extra,btn)=>{
     btn.disabled=true;const at=Date.now();
     try{await S.db.addPointsEntry(kind+"_"+rid(12),{kind,phone:Q.shown,points:pts,at,by:S.authEmail||"",...(pts>0?{exp:addMonths(at,PTS_MONTHS)}:{}),...extra});
-      await look();Q.note=kind==="use"?`đã trừ ${-pts} điểm: giảm ${vnd(-pts*PTS_VND)} trên bill.`:`đã ghi dòng sửa ${pts>0?"+":""}${pts} điểm.`;render()}
+      await look();if(Q.member&&Q.member.ma)S.db.setCard(Q.member.ma,{lo:JSON.stringify(ptsBalance(Q.list).lo),at}).catch(()=>{}); // trang điểm riêng của khách (diem/{mã}) hiện số mới ngay
+      Q.note=kind==="use"?`đã trừ ${-pts} điểm: giảm ${vnd(-pts*PTS_VND)} trên bill.`:`đã ghi dòng sửa ${pts>0?"+":""}${pts} điểm.`;render()}
     catch(_){btn.disabled=false;Q.msg="chưa ghi được, thử lại.";render()}
   };
   const uf=document.getElementById("useForm");if(uf)uf.onsubmit=ev=>{ev.preventDefault();

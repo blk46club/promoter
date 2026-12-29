@@ -178,6 +178,13 @@ service cloud.firestore {
       allow read, create, delete: if isStaff();
       allow update: if false;
     }
+    // Trang điểm riêng của khách: diem/{mã 32 ký tự ngẫu nhiên} { lo, at }. Chỉ có số điểm và ngày hết hạn, không có số điện thoại.
+    // Ai có đúng mã thì xem được một trang, không liệt kê được các mã khác. Chỉ quản lý (và script) ghi.
+    match /diem/{id} {
+      allow get: if id.matches('^[0-9a-f]{32}$');
+      allow list: if false;
+      allow write: if isStaff();
+    }
     // Chốt sổ đêm: nights/{ngày} { status: closed, bills: {số phiếu: mã đặt bàn}, earned, sendAt, sent }. Chỉ quản lý.
     // Chốt rồi là khoá: không chốt lại, không xoá (sai thì ghi dòng sửa điểm). Chỉ được đánh dấu đã gửi tin.
     match /nights/{id} {

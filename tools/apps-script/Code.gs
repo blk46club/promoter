@@ -717,6 +717,7 @@ function donDauCu_(p, now) {
 /* ---------- Zalo: nhắn điểm cho khách sau mỗi đêm (thêm 29/12/2026) ----------
  * Quy trình anh Minh duyệt 17/11 và 19/11: quản lý bấm "chốt sổ đêm" trên web, 10h sáng hôm sau mỗi khách đã tham gia
  * tích điểm nhận đúng 1 tin (cộng và dùng trong đêm gộp chung). Chốt sau 10h thì gửi ngay lượt chạy tới.
+ * Nút trong tin mở trang riêng blk46.com/diem/<mã>: số điểm, hạn dùng, thể lệ. Không cần mật khẩu.
  * Tin chỉ có số điểm: không tên, không số tiền, phòng khi khách gõ nhầm số người khác. Sửa điểm sau khi đã gửi thì không nhắn đính chính.
  * Chạy chung lịch 5 phút của guiZaloXacNhan(), không phải đặt lịch mới. Mặc định TẮT.
  *
@@ -791,18 +792,25 @@ function diemDem_(token, date) {
 /* nội dung tin của một số, tính lại từ cả sổ điểm ngay trước khi gửi. null = không gửi */
 function tinDiem_(token, date, phone, d, now) {
   const den = { stringValue: phone + "~" }, tu = { stringValue: phone };
-  if ((d.cong <= 0 && d.dung <= 0) || !layKhoang_(token, "members", "phone", tu, den).length) return null;
-  return mauDiem_(date, d, soDu_(layKhoang_(token, "points", "phone", tu, den), now));
+  const m = d.cong > 0 || d.dung > 0 ? layKhoang_(token, "members", "phone", tu, den)[0] : null;
+  if (!m) return null;
+  const s = soDu_(layKhoang_(token, "points", "phone", tu, den), now);
+  // trang điểm riêng của khách: mã ngẫu nhiên tạo một lần, giữ trong hồ sơ thành viên. ghi trang trước rồi mới gửi tin, để bấm nút là có số
+  const ma = m.ma || Utilities.getUuid().replace(/-/g, "").toLowerCase();
+  if (!m.ma) fsGhi_(token, "members/" + phone, { ma }, ["ma"]);
+  fsGhi_(token, "diem/" + ma, { lo: JSON.stringify(s.lo), at: now });
+  return mauDiem_(date, d, s, ma);
 }
 
-/* tên tham số phải trùng đúng tên trong mẫu đăng ký với Zalo */
-function mauDiem_(date, d, s) {
+/* tên tham số phải trùng đúng tên trong mẫu đăng ký với Zalo. ma_xem nằm trong link của nút: https://blk46.com/diem/<ma_xem> */
+function mauDiem_(date, d, s, ma) {
   return {
     ngay_den: dmy_(date).replace(/-/g, "/"),
     diem_cong: String(Math.max(0, d.cong)),
     diem_dung: String(Math.max(0, d.dung)),
     tong_diem: String(s.tong),
     diem_het_han: s.next ? s.next.n + " điểm, ngày " + Utilities.formatDate(new Date(s.next.exp), CFG.tz, "dd/MM/yyyy") : "chưa có",
+    ma_xem: ma,
   };
 }
 
@@ -820,12 +828,13 @@ function soDu_(list, now) {
     });
   });
   let tong = 0, next = null;
+  const lo = [];
   lots.sort((a, b) => a.exp - b.exp).forEach((l) => {
     if (!l.left || l.exp <= now) return;
-    tong += l.left;
+    tong += l.left; lo.push([l.left, l.exp]);
     if (!next) next = { exp: l.exp, n: l.left }; else if (ngay(l.exp) === ngay(next.exp)) next.n += l.left;
   });
-  return { tong, next };
+  return { tong, next, lo };
 }
 
 /* cộng tháng theo lịch Hà Nội; ngày 31 sang tháng ít ngày hơn thì lấy ngày cuối tháng */
@@ -844,7 +853,7 @@ function thuZaloDiem() {
   const p = PropertiesService.getScriptProperties(), c = diemCfg_(p, znsCfg_(p));
   if (!c) throw new Error("chưa có DIEM_MAU_ID trong Script Properties");
   if (!c.only.length) throw new Error("điền số của anh vào ZNS_CHI_GUI trước, ví dụ 0912345678");
-  const now = Date.now(), mau = mauDiem_(isoAdd_(todayVN_(), -1), { cong: 85, dung: 0 }, { tong: 120, next: { exp: congThang_(now, 2), n: 35 } });
+  const now = Date.now(), mau = mauDiem_(isoAdd_(todayVN_(), -1), { cong: 85, dung: 0 }, { tong: 120, next: { exp: congThang_(now, 2), n: 35 } }, "thu");
   const r = guiMau_(p, c, c.only[0], mau, "diemthu" + now);
   console.log(r.ok ? "đã gửi tin báo điểm thử tới " + an_(c.only[0]) + ". mở Zalo trên máy đó để xem." : "chưa gửi được: " + r.err);
 }
