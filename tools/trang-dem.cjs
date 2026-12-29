@@ -22,8 +22,8 @@ const fs = require("fs");
 const path = require("path");
 const { napLich, esc } = require("./ghi-san-lich.cjs");
 
-const THEM = ["MOMENTS", "TITLE_ART", "titleOf", "HOTLINE", "MAP_URL", "ICO_ARW"];
-const KEM = ["HOTLINE_SHOW", "MENU_URL"]; // khai báo chung dòng với HOTLINE, MAP_URL
+const THEM = ["MOMENTS", "TITLE_ART", "titleOf", "HOTLINE", "MAP_URL", "ICO_ARW", "NYE_FROM", "inNye"];
+const KEM = ["HOTLINE_SHOW", "MENU_URL", "NYE_TO", "NYE_0H"]; // khai báo chung dòng với HOTLINE, MAP_URL, NYE_FROM
 const SO_DEM_KHAC = 6; // số đêm sắp tới liệt kê cuối trang
 
 // kích thước ảnh (rộng, cao) đọc thẳng từ đầu file webp / jpg / png, không cần thư viện. không đọc được thì null
@@ -140,7 +140,11 @@ footer a{text-underline-offset:3px}
 }
 @media (min-width:1024px) and (max-width:1179px){.fly-row li{padding:10px 16px}.fly-row .yr{display:none}}`;
 
-function trangMot(L, ev, now, sapToi, token) {
+// theme năm mới: lấy thẳng các dòng css html.nye, .nye- của index.html, để trang đêm luôn giống trang chính. mỗi luật một dòng
+const cssNye = html => (html.slice(html.indexOf("<style>"), html.indexOf("</style>")).match(/^(?:html\.nye|\.nye-|@media[^{\n]*\{(?:html)?\.nye).*$/gm) || []).join("\n");
+
+function trangMot(L, ev, now, sapToi, token, nyeCss) {
+  const nye = !!nyeCss && L.inNye(ev.date);
   const iso = ev.date, [y, m, d] = iso.split("-"), dow = L.dowOfIso(iso), c = L.closeOf(iso);
   const url = `${L.SITE_URL}dem/${iso}/`, het = Date.UTC(+y, +m - 1, +d + 1, c - 7);
   const qua = now > het, ngay = `${d}.${m}.${y}`, thu = L.WD_FLY[dow], thuDu = L.DAY_FULL[dow].toLowerCase(), gio = L.hoursOf(iso);
@@ -167,7 +171,7 @@ function trangMot(L, ev, now, sapToi, token) {
   }).join("");
   const arw = L.ICO_ARW;
   return `<!doctype html>
-<html lang="vi">
+<html lang="vi"${nye ? ' class="nye"' : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -191,15 +195,15 @@ ${anh.w ? `<meta property="og:image:width" content="${anh.w}">\n<meta property="
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;700&family=Yellowtail&display=swap">
 <style>${token}
-${CSS}</style>
+${CSS}${nye ? `\n${nyeCss}` : ""}</style>
 ${ld}
 </head>
 <body${qua ? ' class="qua"' : ""}>
 <header class="top"><div class="wrap"><a class="mark" href="/" aria-label="BLK46, về trang chính"><img src="/brand/blk46.svg" alt="BLK46" width="128" height="18"></a><a class="hbook" href="/#dat-${iso}">ĐẶT BÀN</a></div></header>
 <main class="wrap">
-<article class="fly">
+<article class="fly"${nye ? ' id="fly"' : ""}>
 <div class="fly-main">
-<p class="fly-pre">BLK46 PRESENTS · ${esc(thu)} · ${d}.${m}</p>
+${nye ? '<div class="nye-top">' : ""}<p class="fly-pre">BLK46 PRESENTS · ${esc(thu)} · ${d}.${m}</p>${nye ? '<p class="nye-cd" id="nyeCd" aria-hidden="true">HAPPY NEW YEAR 2027</p></div>' : ""}
 ${tieuDe}
 <ul class="fly-row"><li>${esc(gio)}</li><li>${esc(thu)} · ${d}.${m}<span class="yr">.${y}</span></li><li>TẦNG 1, 46 MÃ MÂY</li></ul>
 ${ev.line || dj ? `<p class="fly-ev">${esc(ev.line || "")}${dj ? `<span class="x">guest dj: ${esc(dj.toLowerCase())}</span>` : ""}${lu ? `<span class="x lu">${esc(lu)}</span>` : ""}</p>` : ""}
@@ -217,7 +221,7 @@ ${khac ? `<ul>${khac}</ul>` : ""}
 </main>
 <footer><div class="wrap"><p>BLK46® · tầng 1, 46 mã mây, hà nội · <a href="${esc(L.MAP_URL)}" target="_blank" rel="noopener">xem bản đồ</a> · <a href="tel:${esc(L.HOTLINE)}">${esc(L.HOTLINE_SHOW)}</a></p></div></footer>
 <script>(()=>{const n=Date.now();if(n>${het})document.body.classList.add("qua");document.querySelectorAll("[data-het]").forEach(e=>{if(n>+e.dataset.het)e.remove()})})()</script>
-</body>
+${nye ? `<script type="module">import("/phao-hoa.js").then(m=>m.gan(${L.NYE_0H})).catch(()=>{})</script>\n` : ""}</body>
 </html>
 `;
 }
@@ -225,7 +229,7 @@ ${khac ? `<ul>${khac}</ul>` : ""}
 function dungTrang(dir, now) {
   const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   const L = napLich(html, now, THEM, KEM);
-  const token = layToken(html, CSS);
+  const nyeCss = cssNye(html), token = layToken(html, CSS), tokenNye = nyeCss && layToken(html, CSS + nyeCss.replace(/--k-\w+/g, ""));
   const ldTheoNgay = new Map(L.ldGraph().map(e => [e.startDate.slice(0, 10), e]));
   const thay = new Set(), dem = [];
   for (const e of [...L.EVENTS].sort((a, b) => (a.date < b.date ? -1 : 1))) {
@@ -255,7 +259,7 @@ function dungTrang(dir, now) {
   }
   if (!dem.length) throw new Error("EVENTS không có đêm nào");
   const sapToi = dem.filter(e => now <= e._het);
-  const out = dem.map(e => [path.join(dir, "dem", e.date, "index.html"), trangMot(L, e, now, sapToi, token)]);
+  const out = dem.map(e => [path.join(dir, "dem", e.date, "index.html"), trangMot(L, e, now, sapToi, nyeCss && L.inNye(e.date) ? tokenNye : token, nyeCss)]);
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${L.SITE_URL}</loc></url>
