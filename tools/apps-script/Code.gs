@@ -29,6 +29,8 @@
  *
  * Nhắn Zalo xác nhận đặt bàn (thêm 27/11/2026): xem phần "Zalo" bên dưới. Mặc định tắt.
  *
+ * Nhắn Zalo báo điểm sau mỗi đêm (thêm 29/12/2026): xem phần "Zalo: nhắn điểm" bên dưới. Mặc định tắt.
+ *
  * Khoá bàn đã cọc từ sheet cọc (thêm 21/12/2026): xem phần "Sheet cọc" bên dưới. Mặc định tắt.
  */
 
@@ -261,6 +263,8 @@ function baoCaoTuan(mon) {
     ["điểm khách dùng", L.A.diemDung, L.B.diemDung, ""],
     ["tiền giảm trên bill nhờ điểm", L.A.diemDung * 1000, L.B.diemDung * 1000, "đ"],
     ["dòng sửa điểm (cộng hoặc trừ tay)", L.A.sua, L.B.sua, ""],
+    ["tin Zalo báo điểm đã gửi (theo đêm)", L.A.tin, L.B.tin, ""],
+    ["phí tin báo điểm ước tính (300đ/tin, chưa VAT)", L.A.tin * 300, L.B.tin * 300, "đ"],
     ["đêm đã chốt sổ", L.A.chot, L.B.chot, ""],
     ["đêm có khách đến mà chưa chốt sổ", L.A.chuaChot.length, L.B.chuaChot.length, ""],
   ].map((r) => [r[0], r[1], r[2], r[3] !== "%" && r[3] !== "t" && typeof r[1] === "number" && typeof r[2] === "number" ? r[1] - r[2] : "", r[3]]);
@@ -385,6 +389,7 @@ function zaloTuan_(byNight, mon, prev) {
 function tichDiemTuan_(token, byNight, mon, prev) {
   const ms = (iso) => Date.parse(iso + "T00:00:00+07:00"), next = isoAdd_(mon, 7);
   const int = (iso) => ({ integerValue: String(ms(iso)) });
+  const dau = PropertiesService.getScriptProperties().getProperties();
   let mem = [], pts = [], nights = [], loi = "";
   try {
     mem = layKhoang_(token, "members", "joinedAt", int(prev), int(next));
@@ -403,6 +408,8 @@ function tichDiemTuan_(token, byNight, mon, prev) {
       cong: earn.length, diem: earn.reduce((t, x) => t + (Number(x.points) || 0), 0), bill: earn.reduce((t, x) => t + (Number(x.amount) || 0), 0),
       dung: use.length, diemDung: use.reduce((t, x) => t - (Number(x.points) || 0), 0),
       sua: p.filter((x) => x.kind !== "earn" && x.kind !== "use").length,
+      tin: Object.keys(dau).filter((k) => k.indexOf("DIEM_DEM_") === 0 && k.slice(9) >= a && k.slice(9) < e)
+        .reduce((t, k) => t + Object.values(JSON.parse(dau[k])).filter((v) => v === 1).length, 0),
       chot: closed.length, chuaChot: seatedNights.filter((d) => !closed.includes(d) && d < todayVN_()).sort(),
     };
   };
@@ -512,6 +519,7 @@ function guiZaloXacNhan() {
     if (cho.length) console.log("chưa gửi: " + cho.join(" · "));
     if (quet) { p.setProperty("QUET_ZALO_NGAY", today); console.log("đã quét bù đơn 7 ngày tới (" + today + ")"); }
     donDauCu_(p, now);
+    try { guiDiem_(p, cfg, token, now); } catch (e) { console.log("tin báo điểm lỗi, không ảnh hưởng tin đặt bàn: " + e.message); }
   } finally { lock.releaseLock(); }
 }
 
@@ -703,6 +711,157 @@ function donDauCu_(p, now) {
   const all = p.getProperties();
   Object.keys(all).filter((k) => k.indexOf("ZNS_") === 0 && k !== "ZNS_TEMPLATE_ID" && k !== "ZNS_CHI_GUI" && k !== "ZNS_BAT").forEach((k) => {
     try { if (now - (JSON.parse(all[k]).at || 0) > ZNS.keepDays * 864e5) p.deleteProperty(k); } catch (e) { /* bỏ qua dòng lạ */ }
+  });
+}
+
+/* ---------- Zalo: nhắn điểm cho khách sau mỗi đêm (thêm 29/12/2026) ----------
+ * Quy trình anh Minh duyệt 17/11 và 19/11: quản lý bấm "chốt sổ đêm" trên web, 10h sáng hôm sau mỗi khách đã tham gia
+ * tích điểm nhận đúng 1 tin (cộng và dùng trong đêm gộp chung). Chốt sau 10h thì gửi ngay lượt chạy tới.
+ * Tin chỉ có số điểm: không tên, không số tiền, phòng khi khách gõ nhầm số người khác. Sửa điểm sau khi đã gửi thì không nhắn đính chính.
+ * Chạy chung lịch 5 phút của guiZaloXacNhan(), không phải đặt lịch mới. Mặc định TẮT.
+ *
+ * Script Properties:
+ *   DIEM_MAU_ID  ID mẫu "báo điểm" sau khi Zalo duyệt. Chưa có dòng này thì không gửi gì
+ *   DIEM_BAT     = co  → gửi cho mọi thành viên. Chưa có thì chỉ gửi cho số trong ZNS_CHI_GUI (chạy thử)
+ * Script tự ghi thêm DIEM_DEM_<ngày>: ai của đêm đó đã nhận tin, chỉ lưu mã rút gọn, không lưu số điện thoại.
+ * thuZaloDiem()   chạy tay, GỬI 1 TIN MẪU (số giả) tới số đầu tiên trong ZNS_CHI_GUI.
+ * kiemZaloDiem()  chạy tay, chỉ đọc: các đêm vừa chốt sổ, ai đã nhận tin, ai chưa. Không gửi gì.
+ */
+const DIEM = {
+  gioTu: 10, gioDen: 21,  // chỉ gửi từ 10h tới trước 21h
+  hanGio: 48,             // quá 48 giờ kể từ giờ phải gửi thì thôi (mới bật thì không nhắn lại các đêm cũ)
+  nghiPhut: 15,           // hết việc thì 15 phút mới xem lại, để không tốn lượt đọc Firestore
+  moiLuot: 40,            // mỗi lượt gửi tối đa 40 tin, còn lại để lượt sau
+  choGio: 12, thang: 6,   // giống PTS_WAIT_H và PTS_MONTHS trong public/index.html, sửa thì sửa cùng lúc
+};
+
+function guiDiem_(p, cfg, token, now) {
+  const c = diemCfg_(p, cfg), gio = Number(Utilities.formatDate(new Date(now), CFG.tz, "H")), cache = CacheService.getScriptCache();
+  if (!c || gio < DIEM.gioTu || gio >= DIEM.gioDen || cache.get("DIEM_XEM")) return;
+  let luot = DIEM.moiLuot, conNua = false, gui = 0, loi = 0;
+  demChoTin_(token, now).forEach((n) => {
+    const key = "DIEM_DEM_" + n.date, dau = JSON.parse(p.getProperty(key) || "{}"), dem = diemDem_(token, n.date);
+    let xong = true;
+    Object.keys(dem).forEach((phone) => {
+      const h = maSo_(n.date, phone), so = phone84_(phone);
+      if (dau[h] === 1 || dau[h] <= -ZNS.maxTries) return;                  // 1 = đã gửi, số âm = số lần lỗi
+      if (!c.all && !c.only.includes(so)) { xong = false; return; }         // đang chạy thử: để nguyên, không đánh dấu
+      if (luot <= 0) { xong = false; conNua = true; return; }
+      const mau = tinDiem_(token, n.date, phone, dem[phone], now);
+      if (!mau) return;                                                     // đã rời chương trình, hoặc cộng trừ về 0
+      luot--;
+      const r = guiMau_(p, c, so, mau, "diem" + n.date.replace(/-/g, "") + h);
+      dau[h] = r.ok ? 1 : (dau[h] || 0) - 1;
+      p.setProperty(key, JSON.stringify(dau));                              // ghi ngay sau từng tin: lượt chạy có đứt giữa chừng cũng không gửi trùng
+      if (r.ok) gui++; else { loi++; if (dau[h] > -ZNS.maxTries) xong = false; }
+      console.log((r.ok ? "đã nhắn điểm " : "chưa nhắn được điểm ") + an_(so) + " · đêm " + n.date + (r.ok ? "" : " · " + r.err));
+    });
+    if (xong) fsGhi_(token, "nights/" + n.date, { sent: true, sentAt: now }, ["sent", "sentAt"]);
+  });
+  if (gui || loi) console.log("Zalo báo điểm: " + gui + " gửi được · " + loi + " lỗi");
+  if (!conNua) cache.put("DIEM_XEM", "1", DIEM.nghiPhut * 60);
+  const cu = isoAdd_(todayVN_(), -ZNS.keepDays);
+  Object.keys(p.getProperties()).forEach((k) => { if (k.indexOf("DIEM_DEM_") === 0 && k.slice(9) < cu) p.deleteProperty(k); });
+}
+
+function diemCfg_(p, cfg) {
+  const id = String(p.getProperty("DIEM_MAU_ID") || "").trim();
+  if (!cfg || !id) return null;
+  return { appId: cfg.appId, template: id, only: cfg.only, all: String(p.getProperty("DIEM_BAT") || "").trim().toLowerCase() === "co" };
+}
+
+/* các đêm đã chốt sổ, tới giờ gửi, chưa gửi xong, chưa quá hạn */
+function demChoTin_(token, now) {
+  const t = todayVN_();
+  return layKhoang_(token, "nights", "date", { stringValue: isoAdd_(t, -7) }, { stringValue: isoAdd_(t, 1) })
+    .filter((n) => n.status === "closed" && !n.sent && Number(n.sendAt) <= now && Number(n.sendAt) > now - DIEM.hanGio * 3600e3);
+}
+
+/* mọi dòng điểm của đêm (12h trưa tới 12h trưa hôm sau), gom theo số: { số: { cong, dung } }. dòng sửa tính vào phần cộng */
+function diemDem_(token, date) {
+  const a = Date.parse(date + "T12:00:00+07:00"), out = {};
+  layKhoang_(token, "points", "at", { integerValue: String(a) }, { integerValue: String(a + 864e5) }).forEach((x) => {
+    if (!phone84_(x.phone)) return;
+    const o = out[x.phone] || (out[x.phone] = { cong: 0, dung: 0 }), n = Math.round(Number(x.points) || 0);
+    if (x.kind === "use") o.dung -= n; else o.cong += n;
+  });
+  return out;
+}
+
+/* nội dung tin của một số, tính lại từ cả sổ điểm ngay trước khi gửi. null = không gửi */
+function tinDiem_(token, date, phone, d, now) {
+  const den = { stringValue: phone + "~" }, tu = { stringValue: phone };
+  if ((d.cong <= 0 && d.dung <= 0) || !layKhoang_(token, "members", "phone", tu, den).length) return null;
+  return mauDiem_(date, d, soDu_(layKhoang_(token, "points", "phone", tu, den), now));
+}
+
+/* tên tham số phải trùng đúng tên trong mẫu đăng ký với Zalo */
+function mauDiem_(date, d, s) {
+  return {
+    ngay_den: dmy_(date).replace(/-/g, "/"),
+    diem_cong: String(Math.max(0, d.cong)),
+    diem_dung: String(Math.max(0, d.dung)),
+    tong_diem: String(s.tong),
+    diem_het_han: s.next ? s.next.n + " điểm, ngày " + Utilities.formatDate(new Date(s.next.exp), CFG.tz, "dd/MM/yyyy") : "chưa có",
+  };
+}
+
+/* số dư theo từng lô, cùng cách tính với ptsBalance trong public/index.html: trừ lô sắp hết hạn trước, mỗi lô hết hạn sau 6 tháng.
+   tổng = điểm dùng được + điểm vừa cộng đêm qua (dùng từ lần tới sau) */
+function soDu_(list, now) {
+  const cho = DIEM.choGio * 3600e3, lots = [], ngay = (ms) => Utilities.formatDate(new Date(ms), CFG.tz, "yyyy-MM-dd");
+  list.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach((e) => {
+    const n = Math.round(Number(e.points) || 0);
+    if (n > 0) { lots.push({ at: e.at, exp: e.exp || congThang_(e.at, DIEM.thang), left: n }); return; }
+    let need = -n;
+    lots.slice().sort((a, b) => a.exp - b.exp).forEach((l) => {
+      if (!need || !l.left || l.exp <= e.at || l.at > (e.kind === "use" ? e.at - cho : e.at)) return;
+      const t = Math.min(l.left, need); l.left -= t; need -= t;
+    });
+  });
+  let tong = 0, next = null;
+  lots.sort((a, b) => a.exp - b.exp).forEach((l) => {
+    if (!l.left || l.exp <= now) return;
+    tong += l.left;
+    if (!next) next = { exp: l.exp, n: l.left }; else if (ngay(l.exp) === ngay(next.exp)) next.n += l.left;
+  });
+  return { tong, next };
+}
+
+/* cộng tháng theo lịch Hà Nội; ngày 31 sang tháng ít ngày hơn thì lấy ngày cuối tháng */
+function congThang_(ms, n) {
+  const d = new Date(ms + 7 * 3600e3), y = d.getUTCFullYear(), m = d.getUTCMonth() + n, cuoi = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(d.getUTCDate(), cuoi), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()) - 7 * 3600e3;
+}
+
+/* mã rút gọn của một số trong một đêm, để nhớ đã gửi mà không lưu số điện thoại */
+function maSo_(date, phone) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, date + phone).slice(0, 5).map((b) => ("0" + ((b + 256) % 256).toString(16)).slice(-2)).join("");
+}
+
+/** Chạy tay sau khi Zalo duyệt mẫu báo điểm: gửi 1 tin mẫu (số điểm giả) tới số đầu tiên trong ZNS_CHI_GUI. */
+function thuZaloDiem() {
+  const p = PropertiesService.getScriptProperties(), c = diemCfg_(p, znsCfg_(p));
+  if (!c) throw new Error("chưa có DIEM_MAU_ID trong Script Properties");
+  if (!c.only.length) throw new Error("điền số của anh vào ZNS_CHI_GUI trước, ví dụ 0912345678");
+  const now = Date.now(), mau = mauDiem_(isoAdd_(todayVN_(), -1), { cong: 85, dung: 0 }, { tong: 120, next: { exp: congThang_(now, 2), n: 35 } });
+  const r = guiMau_(p, c, c.only[0], mau, "diemthu" + now);
+  console.log(r.ok ? "đã gửi tin báo điểm thử tới " + an_(c.only[0]) + ". mở Zalo trên máy đó để xem." : "chưa gửi được: " + r.err);
+}
+
+/** Chạy tay, CHỈ ĐỌC: 7 đêm gần nhất đã chốt sổ chưa, ai đã nhận tin báo điểm. Số khách đã che. */
+function kiemZaloDiem() {
+  const p = PropertiesService.getScriptProperties(), c = diemCfg_(p, znsCfg_(p)), token = dangNhapNhanh_(), t = todayVN_();
+  console.log(!c ? "đang TẮT: chưa có DIEM_MAU_ID" : c.all ? "đang BẬT cho mọi thành viên" : "đang CHẠY THỬ: chỉ gửi cho số trong ZNS_CHI_GUI");
+  const list = layKhoang_(token, "nights", "date", { stringValue: isoAdd_(t, -7) }, { stringValue: isoAdd_(t, 1) });
+  if (!list.length) console.log("7 đêm qua chưa có đêm nào chốt sổ, nên chưa có điểm để báo");
+  list.forEach((n) => {
+    const dau = JSON.parse(p.getProperty("DIEM_DEM_" + n.date) || "{}"), dem = diemDem_(token, n.date), so = Object.keys(dem);
+    console.log("đêm " + dmy_(n.date) + " · " + so.length + " khách có điểm · " + (n.sent ? "đã gửi xong" : "giờ gửi " + Utilities.formatDate(new Date(Number(n.sendAt)), CFG.tz, "HH:mm dd/MM")));
+    so.forEach((s) => {
+      const st = dau[maSo_(n.date, s)];
+      console.log("   " + an_(phone84_(s)) + " · +" + Math.max(0, dem[s].cong) + " −" + Math.max(0, dem[s].dung) + " · " + (st === 1 ? "ĐÃ GỬI" : st <= -ZNS.maxTries ? "Zalo từ chối 3 lần" : st < 0 ? "lỗi " + -st + " lần, sẽ thử lại" : "chưa gửi"));
+    });
   });
 }
 
