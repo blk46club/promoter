@@ -2390,7 +2390,7 @@ const VC_SIZES={4:["2","3","4+"],0:["1","2","3","4","5","6+"]};
    - 100.000đ trên bill (trước VAT, phí dịch vụ, không tính tip) = 3 điểm, làm tròn xuống từng 100.000đ (tới 29/12/2026 là 1 điểm; điểm đã cộng giữ nguyên).
    - 1 điểm = 1.000đ trừ thẳng vào bill hoặc đổi quà, dùng một phần cũng được, phần còn lại giữ nguyên. chỉ dùng điểm của những lần tới trước: điểm bill tối nay dùng từ lần sau.
    - bill có dùng điểm thì tích theo số tiền sau khi trừ điểm.
-   - điểm của mỗi bill hết hạn sau 6 tháng tính từ ngày bill đó.
+   - điểm của mỗi bill hết hạn sau 6 tháng tính từ đêm tới quán (bill đóng 2h sáng 2/1 vẫn là đêm 1/1, hết hạn 1/7), dùng được tới hết đêm ghi trên hạn.
    members/{sđt}: khách tự bấm tham gia. points/{id}: sổ điểm, chỉ quản lý đọc ghi, không sửa dòng cũ (sai thì ghi dòng sửa). */
 const PTS_PER=100000,PTS_GAIN=3,PTS_VND=1000,PTS_MONTHS=6,PTS_WAIT_H=12,PTS_MAX_BILL=2e9;
 /* câu đồng ý khách thấy ngay trên nút tham gia. không sửa câu của bản đã dùng: đổi câu thì thêm bản mới (v2) và sửa luật firebase cho nhận v2 */
@@ -2407,6 +2407,8 @@ function addMonths(ms,n){
   const d=vnDate(ms),y=d.getUTCFullYear(),m=d.getUTCMonth()+n,last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
   return Date.UTC(y,m,Math.min(d.getUTCDate(),last),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds())-VN_MS;
 }
+/* hạn của điểm: đêm tới quán (12h trưa tới 12h trưa hôm sau) cộng 6 tháng. ptsEnd = lúc thật sự hết: 12h trưa hôm sau ngày ghi trên hạn */
+const vnMidnight=ms=>Math.floor((ms+VN_MS)/864e5)*864e5-VN_MS,ptsExp=at=>addMonths(vnMidnight(at-432e5)+864e5-1e3,PTS_MONTHS),ptsEnd=exp=>vnMidnight(exp)+1296e5;
 const fmtDay=ms=>{if(!ms)return "";const s=isoOfVN(ms);return s.slice(8)+"/"+s.slice(5,7)+"/"+s.slice(0,4)};
 /* số dư theo từng lô điểm (mỗi bill một lô, hết hạn riêng). trừ điểm thì trừ lô sắp hết hạn trước.
    điểm của bill trong 12 giờ qua là "chờ": chưa dùng được tối nay. dòng dùng điểm chỉ trừ lô đã dùng được lúc đó;
@@ -2415,16 +2417,16 @@ function ptsBalance(list,now=Date.now()){
   const wait=PTS_WAIT_H*3600e3,lots=[];
   list.slice().sort((a,b)=>(a.at||0)-(b.at||0)).forEach(e=>{
     const n=Math.round(Number(e.points)||0);
-    if(n>0){lots.push({at:e.at,exp:e.exp||addMonths(e.at,PTS_MONTHS),left:n});return}
+    if(n>0){lots.push({at:e.at,exp:e.exp||ptsExp(e.at),left:n});return}
     let need=-n;
     lots.slice().sort((a,b)=>a.exp-b.exp).forEach(l=>{
-      if(!need||!l.left||l.exp<=e.at||l.at>(e.kind==="use"?e.at-wait:e.at))return;
+      if(!need||!l.left||ptsEnd(l.exp)<=e.at||l.at>(e.kind==="use"?e.at-wait:e.at))return;
       const t=Math.min(l.left,need);l.left-=t;need-=t;
     });
   });
   let usable=0,pending=0,next=null;const lo=[];
   lots.sort((a,b)=>a.exp-b.exp).forEach(l=>{
-    if(!l.left||l.exp<=now)return;
+    if(!l.left||ptsEnd(l.exp)<=now)return;
     lo.push([l.left,l.exp]);if(l.at>now-wait)pending+=l.left;else usable+=l.left;
     if(!next)next={exp:l.exp,n:l.left};else if(isoOfVN(l.exp)===isoOfVN(next.exp))next.n+=l.left;
   });
@@ -3266,7 +3268,7 @@ async function earnFor(id){
       await S.db.doc("bookings/"+id).update({ptsHold:hold,updatedAt:at});
       F.busy=false;F.hold=hold;return render();
     }
-    await S.db.earnPoints(id,{kind:"earn",phone,amount,points:n,bookingId:id,code:b.code||"",table:tablesText(b),at,exp:addMonths(at,PTS_MONTHS),by:S.authEmail||""});
+    await S.db.earnPoints(id,{kind:"earn",phone,amount,points:n,bookingId:id,code:b.code||"",table:tablesText(b),at,exp:ptsExp(at),by:S.authEmail||""});
     F.busy=false;F.done={points:n,phone,amount};S.memberSeen[phone]=true;render();
   }catch(e){F.busy=false;say(e&&e.code==="used"?"bàn này đã cộng điểm rồi.":"chưa cộng được. nếu lần đầu dùng, cần dán luật tích điểm vào Firebase trước.")}
 }
@@ -3310,7 +3312,7 @@ function adminPoints(p){
   if(Q.auto){Q.auto=false;look();return}
   const add=async(kind,pts,extra,btn)=>{
     btn.disabled=true;const at=Date.now();
-    try{await S.db.addPointsEntry(kind+"_"+rid(12),{kind,phone:Q.shown,points:pts,at,by:S.authEmail||"",...(pts>0?{exp:addMonths(at,PTS_MONTHS)}:{}),...extra});
+    try{await S.db.addPointsEntry(kind+"_"+rid(12),{kind,phone:Q.shown,points:pts,at,by:S.authEmail||"",...(pts>0?{exp:ptsExp(at)}:{}),...extra});
       await look();if(Q.member&&Q.member.ma)S.db.setCard(Q.member.ma,{lo:JSON.stringify(ptsBalance(Q.list).lo),at}).catch(()=>{}); // trang điểm riêng của khách (diem/{mã}) hiện số mới ngay
       Q.note=kind==="use"?`đã trừ ${-pts} điểm: ${extra.reason||`giảm ${vnd(-pts*PTS_VND)} trên bill`}. khách còn ${ptsBalance(Q.list).usable} điểm dùng được.`:`đã ghi dòng sửa ${pts>0?"+":""}${pts} điểm.`;render()}
     catch(_){btn.disabled=false;Q.msg="chưa ghi được, thử lại.";render()}
@@ -3360,7 +3362,7 @@ function pointsOut(){
     ${rows.length?`<div class="table"><table class="ptstable"><thead><tr><th>ngày</th><th>loại</th><th class="num">điểm</th><th>bill, lý do</th><th>hết hạn</th><th>người ghi</th></tr></thead><tbody>${rows.map(e=>`<tr>
       <td data-l="ngày">${esc(fmtDay(e.at))}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${esc(e.points)}</td>
       <td class="wide${e.amount||e.reason?"":" empty-m"}" data-l="bill, lý do">${e.amount?vnd(e.amount):""}${e.table?" · bàn "+esc(e.table):""}${e.reason?esc(e.reason):""}</td>
-      <td class="${e.points>0?"":"empty-m"}" data-l="hết hạn">${e.points>0?esc(fmtDay(e.exp||addMonths(e.at,PTS_MONTHS))):""}</td><td class="muted" data-l="người ghi">${esc(e.by||"")}</td></tr>`).join("")}</tbody></table></div>`
+      <td class="${e.points>0?"":"empty-m"}" data-l="hết hạn">${e.points>0?esc(fmtDay(e.exp||ptsExp(e.at))):""}</td><td class="muted" data-l="người ghi">${esc(e.by||"")}</td></tr>`).join("")}</tbody></table></div>`
       :`<p class="note">chưa có dòng điểm nào.</p>`}
     <div class="rowbtns"><button type="button" class="ghostbtn danger" id="pqLeave">${Q.leave?"bấm lần nữa: xoá số và toàn bộ điểm":"khách xin rời chương trình"}</button></div>`;
 }
@@ -3527,7 +3529,7 @@ async function nightCommit(){
     const last=Math.max(0,...c.bills.map(x=>vnMs(x.close)),c.hand?Number(row.b.ptsHold.at)||0:0)||at;
     const id=row.b?"earn_"+row.b.id:"earn_"+N.date.replace(/-/g,"")+"_"+String(c.bills[0].seq||c.bills[0].no).replace(/[^0-9A-Za-z]/g,"");
     const entry={kind:"earn",phone:row.phone,amount:c.amount,points:c.points,bookingId:row.b?row.b.id:"",code:row.b&&row.b.code||"",table:tablesText(row.b),
-      at:last,exp:addMonths(last,PTS_MONTHS),by,src:"file",night:N.date,bills:c.bills.map(x=>x.no)};
+      at:last,exp:ptsExp(last),by,src:"file",night:N.date,bills:c.bills.map(x=>x.no)};
     if(c.hand)entry.hand=c.hand;
     entries.push({id,entry});earned.push({id,table:entry.table,tail:phoneTail(row.phone),amount:c.amount,points:c.points});
   }

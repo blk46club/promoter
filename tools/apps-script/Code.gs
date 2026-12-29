@@ -820,22 +820,27 @@ function soDu_(list, now) {
   const cho = DIEM.choGio * 3600e3, lots = [], ngay = (ms) => Utilities.formatDate(new Date(ms), CFG.tz, "yyyy-MM-dd");
   list.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach((e) => {
     const n = Math.round(Number(e.points) || 0);
-    if (n > 0) { lots.push({ at: e.at, exp: e.exp || congThang_(e.at, DIEM.thang), left: n }); return; }
+    if (n > 0) { lots.push({ at: e.at, exp: e.exp || hanDiem_(e.at), left: n }); return; }
     let need = -n;
     lots.slice().sort((a, b) => a.exp - b.exp).forEach((l) => {
-      if (!need || !l.left || l.exp <= e.at || l.at > (e.kind === "use" ? e.at - cho : e.at)) return;
+      if (!need || !l.left || hetDiem_(l.exp) <= e.at || l.at > (e.kind === "use" ? e.at - cho : e.at)) return;
       const t = Math.min(l.left, need); l.left -= t; need -= t;
     });
   });
   let tong = 0, next = null;
   const lo = [];
   lots.sort((a, b) => a.exp - b.exp).forEach((l) => {
-    if (!l.left || l.exp <= now) return;
+    if (!l.left || hetDiem_(l.exp) <= now) return;
     tong += l.left; lo.push([l.left, l.exp]);
     if (!next) next = { exp: l.exp, n: l.left }; else if (ngay(l.exp) === ngay(next.exp)) next.n += l.left;
   });
   return { tong, next, lo };
 }
+
+/* giống ptsExp và ptsEnd trong public/index.html: hạn tính từ đêm tới quán, dùng được tới 12h trưa hôm sau ngày ghi trên hạn */
+function dauNgay_(ms) { return Math.floor((ms + 252e5) / 864e5) * 864e5 - 252e5; }
+function hanDiem_(at) { return congThang_(dauNgay_(at - 432e5) + 864e5 - 1e3, DIEM.thang); }
+function hetDiem_(exp) { return dauNgay_(exp) + 1296e5; }
 
 /* cộng tháng theo lịch Hà Nội; ngày 31 sang tháng ít ngày hơn thì lấy ngày cuối tháng */
 function congThang_(ms, n) {

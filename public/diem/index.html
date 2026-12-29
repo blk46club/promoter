@@ -80,15 +80,20 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
     <a class="go" id="go" href="/#tham-gia">THAM GIA</a>
   </div></section>
   <div class="wrap low">
+    <section id="han" hidden>
+      <h2>hạn từng phần điểm</h2>
+      <table><thead><tr><th scope="col">hết hạn</th><th scope="col">điểm</th></tr></thead><tbody id="hanb"></tbody></table>
+      <p class="note">dùng được tới hết đêm ghi trên hạn. phần hết hạn trước được trừ trước.</p>
+    </section>
     <section>
       <h2>bảng quy đổi</h2>
       <table><thead><tr><th scope="col">bill</th><th scope="col">điểm</th><th scope="col">bằng tiền</th></tr></thead><tbody id="bang"></tbody></table>
       <p class="note">1 điểm = 1.000đ. tính trên tiền món, trước VAT và phí dịch vụ, không tính tip. làm tròn xuống từng 100.000đ.</p>
     </section>
-    <section>
+    <section id="vd">
       <h2>điểm cộng dồn</h2>
-      <table><thead><tr><th scope="col">ví dụ</th><th scope="col">điểm</th><th scope="col">đang có</th></tr></thead><tbody id="don"></tbody></table>
-      <p class="note">phần chưa dùng vẫn nằm trong sổ, lần sau cộng tiếp.</p>
+      <table><thead><tr><th scope="col">ví dụ</th><th scope="col">điểm</th><th scope="col">hết hạn</th></tr></thead><tbody id="don"></tbody></table>
+      <p class="note" id="donx"></p>
     </section>
     <section>
       <h2>dùng điểm thế nào</h2>
@@ -106,7 +111,7 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
         <li>một bill cộng điểm cho một số, không chia cho nhiều người.</li>
         <li>tham gia ngay trong đêm thì bill đêm đó vẫn được cộng.</li>
         <li>điểm được cộng sau khi hết đêm, dùng được từ lần tới sau.</li>
-        <li>điểm của mỗi bill giữ 6 tháng. điểm sắp hết hạn được trừ trước.</li>
+        <li>điểm của mỗi bill giữ 6 tháng tính từ đêm tới quán, dùng được tới hết đêm ghi trên hạn.</li>
         <li>bill có dùng điểm thì cộng điểm mới theo số tiền còn lại.</li>
         <li>muốn rời chương trình và xoá số: báo quầy thu ngân hoặc gọi <a class="nu" href="tel:0852839239">0852 839 239</a>.</li>
       </ul>
@@ -117,16 +122,20 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
 <script type="module">
 const $=i=>document.getElementById(i),so=n=>String(n).replace(/\B(?=(\d{3})+$)/g,"."),DIEM=1000,TIEN=100000,CONG=3;
 $("bang").innerHTML=[1,3,5,10].map(t=>{const d=t*1e6/TIEN*CONG;return `<tr><td>${t} triệu</td><td><b>${d}</b></td><td>${so(d*DIEM)}đ</td></tr>`}).join("");
-{let co=0;$("don").innerHTML=[["lần 1, bill 3 triệu",3],["lần 2, bill 5 triệu",5],["lần 3, dùng 100 điểm trừ bill",-100]].map(([t,n])=>{const d=n>0?n*1e6/TIEN*CONG:n;co+=d;return `<tr><td>${t}</td><td>${d>0?"+":"−"}${Math.abs(d)}</td><td><b>${co}</b></td></tr>`}).join("")}
+{let co=0;$("don").innerHTML=[["01/01",5,"01/07"],["01/02",3,"01/08"]].map(([t,n,h])=>{const d=n*1e6/TIEN*CONG;co+=d;return `<tr><td>${t}, bill ${n} triệu</td><td><b>+${d}</b></td><td>${h}</td></tr>`}).join("");
+$("donx").textContent=`lúc này có ${co} điểm. dùng 100 điểm trừ bill thì còn ${co-100}, lần sau cộng tiếp. phần hết hạn trước được trừ trước.`}
 const vn=ms=>new Date(ms+7*36e5).toISOString(),ngay=ms=>{const s=vn(ms);return s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4)},gio=ms=>{const s=vn(ms);return s.slice(11,13)+"h"+s.slice(14,16)};
+/* điểm dùng được tới 12h trưa hôm sau ngày ghi trên hạn, giống ptsEnd trong index.html */
+const het=ms=>Math.floor((ms+252e5)/864e5)*864e5-252e5+1296e5;
 const ghi=(pre,to,lead,sub,go,href)=>{$("pre").textContent=pre;$("pre").hidden=false;$("to").textContent=to;$("lead").textContent=lead;$("sub").textContent=sub;$("sub").hidden=!sub;$("go").textContent=go;$("go").href=href};
 /* lo = các phần điểm còn lại [[số điểm, hết hạn], …], xếp theo ngày hết hạn. phần đã hết hạn lúc mở trang thì không tính */
 function hien(lo,at,thu){
-  const now=Date.now(),con=lo.filter(l=>l[0]>0&&l[1]>now).sort((a,b)=>a[1]-b[1]),tong=con.reduce((t,l)=>t+l[0],0);
-  const dau=con.filter(l=>ngay(l[1])===ngay(con[0][1])).reduce((t,l)=>t+l[0],0);
+  const now=Date.now(),con=lo.filter(l=>l[0]>0&&het(l[1])>now).sort((a,b)=>a[1]-b[1]),tong=con.reduce((t,l)=>t+l[0],0);
+  const theo={};con.forEach(l=>{const k=ngay(l[1]);theo[k]=(theo[k]||0)+l[0]});const cac=Object.entries(theo);
+  $("hanb").innerHTML=cac.map(([k,n])=>`<tr><td>${k}</td><td><b>${so(n)}</b></td></tr>`).join("");$("han").hidden=!tong;$("vd").hidden=!!tong;
   ghi(thu?"BẢN XEM THỬ":"ĐIỂM CỦA BẠN",so(tong)+" điểm",
     tong?`bằng ${so(tong*DIEM)}đ trừ vào bill. dùng hết hay một phần đều được.`:"chưa có điểm nào còn hạn. bill lần tới lại được cộng.",
-    (tong?`${so(dau)} điểm hết hạn ngày ${ngay(con[0][1])}. `:"")+`tính tới ${gio(at)} ngày ${ngay(at)}.`,"ĐẶT BÀN","/#book");
+    (tong?`${so(cac[0][1])} điểm hết hạn ngày ${cac[0][0]}. `:"")+`tính tới ${gio(at)} ngày ${ngay(at)}.`,"ĐẶT BÀN","/#book");
 }
 const ma=decodeURIComponent(location.pathname.replace(/^\/diem\/?/,"").replace(/(index\.html)?\/?$/,""));
 if(ma==="thu"){const n=Date.now();hien([[90,n+61*864e5],[150,n+182*864e5]],n,true)}
