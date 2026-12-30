@@ -31,6 +31,8 @@
  *
  * Nhắn Zalo báo điểm sau mỗi đêm (thêm 29/12/2026): xem phần "Zalo: nhắn điểm" bên dưới. Mặc định tắt.
  *
+ * Gom số khách tick đồng ý nhận quảng cáo (thêm 30/12/2026): xem hàm gomQuangCao_. Chạy cùng luuDemHomQua mỗi sáng.
+ *
  * Khoá bàn đã cọc từ sheet cọc (thêm 21/12/2026): xem phần "Sheet cọc" bên dưới. Mặc định tắt.
  */
 
@@ -108,8 +110,50 @@ function luuNgay(iso) {
   if (rows.length) sh.getRange(2, 10, rows.length, 1).setNumberFormat("#,##0");
   sh.setFrozenRows(1);
   console.log("đã lưu " + tong + " đơn vào " + ss.getUrl());
+  let loiQC = "";
+  try { gomQuangCao_(list); } catch (e) { loiQC = "đã lưu file đặt bàn nhưng chưa gom được số đồng ý quảng cáo: " + e.message; }
   // file đã lưu xong; chia sẻ lỗi thì báo lỗi để Apps Script ghi vào mục lỗi (lần chạy sau sẽ thử lại)
   if (loiChiaSe.length) throw new Error("đã lưu file nhưng chưa chia sẻ được: " + loiChiaSe.join("; "));
+  if (loiQC) throw new Error(loiQC);
+}
+
+/* Số khách tự tick "cho quán dùng số này để hiện quảng cáo…" trong form đặt bàn (30/12/2026), kể cả đơn đã huỷ.
+ * File "Số khách đồng ý quảng cáo" trong thư mục BLK46 - Đặt bàn, chỉ blkhnoi46 mở được, script không tự chia sẻ:
+ *   tab "danh sách": mỗi số một dòng, kèm lúc tick và câu khách đã đọc (Luật 91/2025 điều 28: quán phải chứng minh được).
+ *     Khách gọi xin thôi: gõ x vào cột "đã rút". Đừng xoá dòng, xoá thì lần sau số đó có thể vào lại.
+ *   tab "tải lên meta": chỉ số còn đồng ý, đúng định dạng Meta (phone, country). Script viết lại mỗi sáng.
+ * Dùng lại danh sách đơn vừa đọc nên không thêm lượt đọc Firestore. Chưa có khách nào tick thì chưa tạo file. */
+const CAU_QC = {
+  1: "cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram, khoảng vài lần mỗi tuần.",
+};
+const COT_QC = ["số điện thoại", "tick lúc", "mã đơn", "câu khách đã đọc", "đã rút (gõ x)"];
+function gomQuangCao_(list) {
+  const moi = list.filter((b) => b.source === "web" && b.ads && phone84_(b.phone));
+  const root = thuMuc_(DriveApp.getRootFolder(), CFG.rootFolder), ten = "Số khách đồng ý quảng cáo";
+  if (!moi.length && !root.getFilesByName(ten).hasNext()) return;
+  const ss = fileSheet_(root, ten);
+  const a = tabQC_(ss, 0, "danh sách"), b = tabQC_(ss, 1, "tải lên meta");
+  let cu = a.getDataRange().getDisplayValues().slice(1).filter((r) => phone84_(r[0]));
+  const co = new Set(cu.map((r) => phone84_(r[0])));
+  const them = [];
+  moi.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).forEach((x) => {
+    const p = phone84_(x.phone); if (co.has(p)) return; co.add(p);
+    them.push(["0" + p.slice(2), Utilities.formatDate(new Date(Number(x.createdAt)), CFG.tz, "dd/MM/yyyy HH:mm"), x.id, CAU_QC[x.ads] || "bản " + x.ads, ""]);
+  });
+  a.getRange("A:E").setNumberFormat("@");                       // dạng chữ: giữ số 0 đầu
+  a.getRange(1, 1, 1, COT_QC.length).setValues([COT_QC]).setFontWeight("bold");
+  if (them.length) a.getRange(a.getLastRow() + 1, 1, them.length, COT_QC.length).setValues(them);
+  a.setFrozenRows(1);
+  const con = cu.concat(them).filter((r) => !String(r[4] || "").trim()).map((r) => [phone84_(r[0]), "VN"]);
+  b.clear();
+  b.getRange("A:B").setNumberFormat("@");
+  b.getRange(1, 1, con.length + 1, 2).setValues([["phone", "country"]].concat(con));
+  console.log("quảng cáo: thêm " + them.length + " số, đang có " + con.length + " số dùng được");
+}
+function tabQC_(ss, i, name) {
+  const s = ss.getSheetByName(name);
+  if (s) return s;
+  return i === 0 && ss.getSheets().length === 1 && ss.getSheets()[0].getLastRow() === 0 ? ss.getSheets()[0].setName(name) : ss.insertSheet(name, i);
 }
 
 /* cột trạng thái. đơn đã cọc mà huỷ: ghi luôn giờ huỷ, quán giữ hay trả cọc (30/12/2026) */

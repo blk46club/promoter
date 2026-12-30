@@ -1032,6 +1032,9 @@ body.paper .tk .tqb[aria-pressed="true"]{background:var(--ink);color:var(--paper
 body.paper .tk .tqb:hover:not(:disabled){background:var(--acid);color:var(--ink)}
 body.paper .tk .tqb:disabled{opacity:.3;cursor:not-allowed}
 body.paper .tk .dhint{font-size:var(--fs-sm);color:var(--muted-p)}
+.tk .adok{display:grid;grid-template-columns:24px 1fr;gap:2px 12px;align-items:start;min-height:44px;font-size:var(--fs-ui);line-height:1.45;color:var(--ink);text-transform:none;cursor:pointer}
+.tk .adok input{width:24px;height:24px;margin:0;accent-color:var(--ink);cursor:pointer}
+.tk .adok small{grid-column:2;font-size:var(--fs-sm);color:var(--muted-p)}
 body.paper .tk .load-note{color:var(--bad-p);font-size:var(--fs-ui)}
 body.paper .tk .ln-any{color:var(--ink)}
 body.paper .tk .hold-note{background:var(--acid);color:var(--ink);padding:10px 12px;font-size:var(--fs-ui)}
@@ -1505,9 +1508,15 @@ function fx(step){
 }
 /* gửi kèm nguồn; luật firebase cũ (chưa dán luật 13/11) không nhận ô src thì gửi lại không có src, khách không bị lỗi */
 async function withSrc(send,doc){
-  try{return await send({...doc,src:SRC})}
-  catch(e){if(e&&(e.code==="permission-denied"||/permission/i.test(String(e.message||""))))return send(doc);throw e}
+  const {ads,...cu}=doc,chan=e=>!!e&&(e.code==="permission-denied"||/permission/i.test(String(e.message||"")));
+  try{return await send({...doc,src:SRC})}catch(e){if(!chan(e))throw e}
+  if(ads)try{return await send({...cu,src:SRC})}catch(e){if(!chan(e))throw e} // luật cũ chưa nhận ô ads (30/12): vẫn nhận đơn, chỉ không ghi khách đã tick
+  return send(cu);
 }
+/* ô tick trong form đặt bàn: khách đồng ý cho quán dùng số để chạy quảng cáo (anh Minh 30/12/2026, Luật 91/2025 điều 9 và 28).
+   không tick sẵn, không bắt buộc. đơn lưu ads = số bản của câu khách đã đọc, cùng createdAt làm bằng chứng.
+   đổi câu thì tăng ADS_V và thêm câu mới vào CAU_QC trong Code.gs, giữ nguyên câu cũ ở đó */
+const ADS_V=1,ADS_TXT="cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram, khoảng vài lần mỗi tuần.";
 document.addEventListener("click",e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href^="tel:"]');if(a)fx("goi")});
 /* khách ở lại web bao lâu (anh Minh 27/12): chỉ cộng giây lúc web đang mở trước mặt khách (tab ẩn, khoá máy thì dừng).
    qua mốc nào thì cộng 1 vào bước đó, 1 lần / phiên như các bước khác. báo cáo tuần tính ra khách ở lại bao lâu */
@@ -2594,7 +2603,7 @@ function armDepPay(B){
 }
 function renderBook(idolId){
   const B=S.book;idolId=idolId||"";const anyone=!idolId; // anyone = khách không chọn promoter, quán xếp người
-  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(bookFrom(),idolId)?addDaysIso(bookFrom(),1):bookFrom()),time:"",guests:"",note:"",table:"",doneTable:"",doneUntil:0,doneId:"",doneDep:null,doneDate:"",err:"",tErr:false,busy:false,done:false,fromVoucher:null})}
+  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(bookFrom(),idolId)?addDaysIso(bookFrom(),1):bookFrom()),time:"",guests:"",note:"",ads:false,table:"",doneTable:"",doneUntil:0,doneId:"",doneDep:null,doneDate:"",err:"",tErr:false,busy:false,done:false,fromVoucher:null})}
   if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=bookFrom())B.dateText=isoToDM(S.wantDate)}
   const i=anyone?{id:"",stageName:"BLK46"}:idolById(idolId);
   if(!anyone&&(!i||!isPublic(i))){app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy promoter này.":"đang tải…"}</b></div>`;return}
@@ -2623,6 +2632,7 @@ function renderBook(idolId){
       <div class="dep" id="depBox" hidden></div>
       <div class="f tpick-f"><span>chọn bàn muốn ngồi - bấm vào bàn trong hình <span id="tReq">(không bắt buộc)</span></span>${tableMap(B.table)}</div>
       <label class="f">ghi chú<input id="b_note" maxlength="160" value="${esc(B.note)}" placeholder="sinh nhật, khách nước ngoài…"></label>
+      <label class="adok"><input type="checkbox" id="b_ads" ${B.ads?"checked":""}><span>${ADS_TXT}</span><small>không bắt buộc. đổi ý thì gọi ${callUs}.</small></label>
       <div class="err" id="bErr" role="alert">${esc(B.err)}</div>
       <button class="cta" type="submit" ${!can||B.busy?"disabled":""}>${B.busy?"ĐANG GỬI…":"GỬI YÊU CẦU ĐẶT BÀN"}</button>
       <div class="book-help"><span>ngại điền gọi ngay <a class="call-nu" href="tel:${HOTLINE}">${HOTLINE_SHOW}</a></span><a href="${MENU_URL}" target="_blank" rel="noopener">xem menu</a>${anyone?"":`<button type="button" id="shareIdol">gửi link ${esc(i.stageName)} cho bạn</button><span id="shareMsg" role="status"></span>`}</div>
@@ -2636,7 +2646,7 @@ function renderBook(idolId){
     try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(url);if(msg)msg.textContent="đã copy link."}
     catch(e){if(e&&e.name==="AbortError")return;if(msg)msg.textContent=url}
   }}
-  const sync=()=>{B.guestName=val("b_name");B.phone=val("b_phone");B.dateText=val("b_date");B.time=val("b_time");B.guests=val("b_guests");B.note=val("b_note")};
+  const sync=()=>{B.guestName=val("b_name");B.phone=val("b_phone");B.dateText=val("b_date");B.time=val("b_time");B.guests=val("b_guests");B.note=val("b_note");B.ads=document.getElementById("b_ads").checked};
   fx("form");{const bf=document.getElementById("bookForm");if(bf){bf.addEventListener("input",()=>fx("dien"));bf.addEventListener("click",ev=>{if(ev.target.closest(".bsal,.tqb,.tspot"))fx("dien")})}}
   app.querySelectorAll(".bsal").forEach(x=>x.onclick=()=>{sync();B.salutation=x.dataset.v;B.err="";render()});
   app.querySelectorAll(".tspot").forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(HOLDS.taken.has(t))return;B.table=B.table===t?"":t;paintMap(B)});
@@ -2676,7 +2686,7 @@ function renderBook(idolId){
     {const n=overCap(date,table,B.guests);if(n){B.err=`bàn ${table} không đủ chỗ cho ${n} người. đổi bàn hoặc sửa số người rồi gửi lại.`;B.capErr=true;return render()}}
     B.busy=true;B.err="";render();
     try{const id="b"+rid(12);const now=Date.now();const dep=!!table&&depNeed(date,table);const holdUntil=dep?Math.min(holdUntilFor(date,B.time,now),now+DEP_HOLD_MIN*60e3):holdUntilFor(date,B.time,now);
-      const booking={holdUntil,salutation:B.salutation,guestName:capName(B.guestName).slice(0,40),phone,date,time:B.time,guests:B.guests.replace(/\D/g,""),table,idolIds:anyone?[]:[idolId],note:B.note.slice(0,160),status:"requested",source:"web",code:"",createdAt:now};
+      const booking={holdUntil,salutation:B.salutation,guestName:capName(B.guestName).slice(0,40),phone,date,time:B.time,guests:B.guests.replace(/\D/g,""),table,idolIds:anyone?[]:[idolId],note:B.note.slice(0,160),status:"requested",source:"web",code:"",createdAt:now,...(B.ads?{ads:ADS_V}:{})};
       await withSrc(b=>S.db.createBooking(id,b,table?holdKey(date,table):"",table?{date,table,bookingId:id,createdAt:now,until:holdUntil}:null),booking);
       if(HOLDS.off){HOLDS.off();HOLDS.off=null;HOLDS.date=""}B.doneTable=table;B.doneUntil=holdUntil;B.doneId=id;B.doneDep=dep?{amt:depAmt(table),memo:depMemo(id,table),date}:null;B.doneDate=date;B.busy=false;B.done=true;fx("xong");render()}
     catch(e){B.busy=false;if(e&&e.code==="taken"){B.err="bàn "+table+" vừa có khách khác đặt ngày này, chọn bàn khác nhé.";B.table="";fx("e_ban")}else{B.err="chưa gửi được, kiểm tra lại thông tin rồi thử lại.";fx("e_mang")}render()}
