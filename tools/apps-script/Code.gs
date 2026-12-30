@@ -111,24 +111,30 @@ function luuNgay(iso) {
   sh.setFrozenRows(1);
   console.log("đã lưu " + tong + " đơn vào " + ss.getUrl());
   let loiQC = "";
-  try { gomQuangCao_(list); } catch (e) { loiQC = "đã lưu file đặt bàn nhưng chưa gom được số đồng ý quảng cáo: " + e.message; }
+  try { gomQuangCao_(list, token); } catch (e) { loiQC = "đã lưu file đặt bàn nhưng chưa gom được số đồng ý quảng cáo: " + e.message; }
   // file đã lưu xong; chia sẻ lỗi thì báo lỗi để Apps Script ghi vào mục lỗi (lần chạy sau sẽ thử lại)
   if (loiChiaSe.length) throw new Error("đã lưu file nhưng chưa chia sẻ được: " + loiChiaSe.join("; "));
   if (loiQC) throw new Error(loiQC);
 }
 
-/* Số khách tự tick "cho quán dùng số này để hiện quảng cáo…" trong form đặt bàn (30/12/2026), kể cả đơn đã huỷ.
+/* Số khách tự tick "cho quán dùng số này để hiện quảng cáo…" trong form đặt bàn (30/12/2026), kể cả đơn đã huỷ,
+ * và ở trang tham gia tích điểm (31/12/2026, adsOk trong Firestore: khách lẻ quét mã tại quán).
  * File "Số khách đồng ý quảng cáo" trong thư mục BLK46 - Đặt bàn, chỉ blkhnoi46 mở được, script không tự chia sẻ:
  *   tab "danh sách": mỗi số một dòng, kèm lúc tick và câu khách đã đọc (Luật 91/2025 điều 28: quán phải chứng minh được).
  *     Khách gọi xin thôi: gõ x vào cột "đã rút". Đừng xoá dòng, xoá thì lần sau số đó có thể vào lại.
  *   tab "tải lên meta": chỉ số còn đồng ý, đúng định dạng Meta (phone, country). Script viết lại mỗi sáng.
- * Dùng lại danh sách đơn vừa đọc nên không thêm lượt đọc Firestore. Chưa có khách nào tick thì chưa tạo file. */
+ * Đơn thì dùng lại danh sách vừa đọc; trang tham gia thì đọc các số tick trong 7 ngày qua. Chưa có khách nào tick thì chưa tạo file. */
 const CAU_QC = {
   1: "cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram, khoảng vài lần mỗi tuần.",
 };
-const COT_QC = ["số điện thoại", "tick lúc", "mã đơn", "câu khách đã đọc", "đã rút (gõ x)"];
-function gomQuangCao_(list) {
-  const moi = list.filter((b) => b.source === "web" && b.ads && phone84_(b.phone));
+const COT_QC = ["số điện thoại", "tick lúc", "tick ở đâu (mã đơn)", "câu khách đã đọc", "đã rút (gõ x)"];
+function gomQuangCao_(list, token) {
+  const ms = (n) => ({ integerValue: String(n) }), nay = Date.now();
+  let tg = [];
+  try { tg = layKhoang_(token, "adsOk", "at", ms(nay - 7 * 864e5), ms(nay + 6e5)); }
+  catch (e) { console.log("chưa đọc được số tick ở trang tham gia (luật Firestore đã dán bản mới chưa?): " + e.message); }
+  const moi = list.filter((b) => b.source === "web" && b.ads)
+    .concat(tg.map((x) => ({ phone: x.phone, ads: x.ads, createdAt: x.at, id: "tham gia tích điểm" }))).filter((b) => phone84_(b.phone));
   const root = thuMuc_(DriveApp.getRootFolder(), CFG.rootFolder), ten = "Số khách đồng ý quảng cáo";
   if (!moi.length && !root.getFilesByName(ten).hasNext()) return;
   const ss = fileSheet_(root, ten);

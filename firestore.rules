@@ -171,6 +171,18 @@ service cloud.firestore {
         request.resource.data.joinedAt < request.time.toMillis() + 600000
       );
     }
+    // Khách tự tick đồng ý nhận quảng cáo ở trang tham gia (31/12/2026): adsOk/{sđt} { phone, ads: số bản của câu đã đọc, at }.
+    // Khách chỉ được tạo mới, không đọc được. Chỉ quản lý (và script) đọc.
+    match /adsOk/{id} {
+      allow read, update, delete: if isStaff();
+      allow create: if id.matches('^0[0-9]{9}$') &&
+        request.resource.data.keys().hasOnly(['phone', 'ads', 'at']) &&
+        request.resource.data.phone == id &&
+        request.resource.data.ads is int && request.resource.data.ads >= 1 && request.resource.data.ads <= 99 &&
+        request.resource.data.at is number &&
+        request.resource.data.at > request.time.toMillis() - 600000 &&
+        request.resource.data.at < request.time.toMillis() + 600000;
+    }
     // Sổ điểm: points/{id} { kind: earn|use|fix, phone, points, at, by, ... }. Chỉ quản lý.
     // Không sửa dòng cũ: sai thì ghi thêm một dòng sửa kèm lý do. Xoá chỉ dùng khi khách rời chương trình.
     // earn_{mã đặt bàn}: mỗi bàn cộng điểm đúng một lần.

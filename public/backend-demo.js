@@ -145,6 +145,7 @@ function makeDb(staff) {
     },
     // Tích điểm: giống bản Firebase (members/{sđt} chỉ tạo mới, points/ sổ điểm).
     joinLoyalty: async (phone, m) => { const c = col("members"); if (c[phone]) return "had"; c[phone] = JSON.parse(JSON.stringify(m)); save(); notify("members"); return "new"; },
+    adsOk: async (phone, d) => { const c = col("adsOk"); if (c[phone]) throw Object.assign(new Error("had"), { code: "permission-denied" }); c[phone] = JSON.parse(JSON.stringify(d)); save(); },
     memberOf: async (phone) => col("members")[phone] || null,
     pointsOf: async (phone) => Object.entries(col("points")).filter(([, x]) => x.phone === phone).map(([id, x]) => ({ ...x, id })),
     earnPoints: async (bookingId, entry) => {
