@@ -73,7 +73,7 @@ function luuNgay(iso) {
     b.guests || "",
     banCua_(b).join("+"),
     (b.idolIds || []).map((id) => idolNames[id] || id).join(", "),
-    b.merged ? "đã ghép vào đơn khác" : STATUS_VI[b.status] || b.status || "",
+    trangThai_(b),
     b.code || "",
     t.sum || "",
     Object.entries(t.by).map(([id, v]) => (idolNames[id] || id) + ": " + v.toLocaleString("vi-VN")).join(", "),
@@ -102,7 +102,7 @@ function luuNgay(iso) {
   sh.getRange(1, 1, Math.max(rows.length, 1) + 1, HEADER.length).setVerticalAlignment("middle");
   sh.getRange(1, 15, Math.max(rows.length, 1) + 1, 1).setWrap(true);
   sh.setRowHeight(1, 30);
-  const tong = rows.length, den = rows.filter((r) => r[7] === "đã đến").length, huy = rows.filter((r) => r[7] === "đã huỷ").length;
+  const tong = rows.length, den = rows.filter((r) => r[7] === "đã đến").length, huy = rows.filter((r) => r[7].indexOf("đã huỷ") === 0).length;
   const tipSum = rows.reduce((s, r) => s + (Number(r[9]) || 0), 0);
   sh.getRange(rows.length + 3, 1, 1, 2).setValues([["tổng", tong + " đơn · " + den + " đã đến · " + huy + " huỷ · tip " + tipSum.toLocaleString("vi-VN") + "đ"]]).setFontWeight("bold");
   if (rows.length) sh.getRange(2, 10, rows.length, 1).setNumberFormat("#,##0");
@@ -110,6 +110,15 @@ function luuNgay(iso) {
   console.log("đã lưu " + tong + " đơn vào " + ss.getUrl());
   // file đã lưu xong; chia sẻ lỗi thì báo lỗi để Apps Script ghi vào mục lỗi (lần chạy sau sẽ thử lại)
   if (loiChiaSe.length) throw new Error("đã lưu file nhưng chưa chia sẻ được: " + loiChiaSe.join("; "));
+}
+
+/* cột trạng thái. đơn đã cọc mà huỷ: ghi luôn giờ huỷ, quán giữ hay trả cọc (30/12/2026) */
+function trangThai_(b) {
+  if (b.merged) return "đã ghép vào đơn khác";
+  const t = STATUS_VI[b.status] || b.status || "";
+  if (b.status !== "cancelled" || !b.cancelledAt) return t;
+  return t + " " + Utilities.formatDate(new Date(Number(b.cancelledAt)), CFG.tz, "HH:mm") +
+    (b.deposit && b.depEnd ? " · " + (b.depEnd === "tra" ? "trả khách cọc " : "quán giữ cọc ") + Number(b.deposit).toLocaleString("vi-VN") + "đ" : "");
 }
 
 /** Chạy 1 lần: chia sẻ quyền xem (không gửi email) mọi file "Đặt bàn dd-mm-yyyy" đã có trong thư mục BLK46 - Đặt bàn. */
@@ -890,6 +899,8 @@ function kiemZaloDiem() {
  * Đặt bàn khách đã đến (quản lý bấm "khách đã đến") thì script không đụng nữa.
  * Sửa trên web được giữ: script chỉ ghi lên web ô nào vừa đổi trong sheet kể từ lần đọc trước (trường sh của đơn), không kéo cả dòng về như cũ.
  * Quản lý ghép bàn trên web (28/12/2026, trường extra): dòng của bàn ghép trong sheet không tạo đơn mới. Đừng xoá số cọc của dòng nào.
+ * Quản lý bấm huỷ trên web (30/12/2026, trường cancelledAt): dòng của khách đó còn trong sheet cũng không tạo lại đơn, bàn vẫn mở.
+ *   Dòng đó đổi sang khách khác (khác số điện thoại, hoặc khác tên khi thiếu số) và có số cọc thì tạo đơn mới, đơn đã huỷ được chép riêng để giữ lịch sử cọc.
  * Bàn đang có khách khác giữ trên web thì script không ghi đè, chỉ ghi vào nhật ký để quản lý xử lý.
  * Chỉ đọc Firestore khi sheet có thay đổi (so dấu vân tay từng tab), để không tốn lượt đọc miễn phí.
  *
@@ -1029,7 +1040,7 @@ function dongBoDem_(token, iso, rows) {
   all.forEach((b) => { byId[b.id] = b; });
   const want = {};
   rows.forEach((r) => { want[idOf(r.table)] = 1; });
-  let tao = 0, sua = 0, huy = 0, trung = 0, daCoc = 0, ghep = 0;
+  let tao = 0, sua = 0, huy = 0, trung = 0, daCoc = 0, ghep = 0, huyWeb = 0;
   // huỷ trước: dòng không còn số cọc. đơn đang ghép thì mở hết các bàn của đơn; bàn ghép nào còn dòng cọc riêng được tạo lại ở vòng dưới
   all.filter((b) => b.source === COC.source && !want[b.id] && b.status === "confirmed").forEach((b) => {
     fsGhi_(token, "bookings/" + b.id, { status: "cancelled", updatedAt: now }, ["status", "updatedAt"]);
@@ -1042,6 +1053,11 @@ function dongBoDem_(token, iso, rows) {
     if (cur && cur.status === "seated") return;                       // khách đã đến: không đụng
     const chinh = cur && !song && cur.merged ? byId[cur.merged.into] : null;
     if (chinh && chinh.status === "seated") return;                    // đã ghép vào đơn khác và nhóm đó đang ngồi: quản lý tự mở bàn trên web
+    const goc = song ? null : chinh || cur;
+    if (goc && goc.status === "cancelled" && goc.cancelledAt) {         // quản lý đã bấm huỷ trên web: dòng cũ còn trong sheet không làm đơn sống lại
+      if (!khachKhac_(cur, r)) { huyWeb++; return; }
+      if (cur.cancelledAt) { const luu = Object.assign({}, cur); delete luu.id; fsGhi_(token, "bookings/huy" + now.toString(36) + id.slice(-6), luu); }   // cùng 6 ký tự cuối: giữ nguyên mã đặt bàn
+    }
     const doiBan = song && banCua_(cur).indexOf(r.table) < 0;         // quản lý đã đổi khách sang bàn khác trên web: không kéo về bàn trong sheet
     if (!doiBan) {
       const other = all.find((b) => b.id !== id && banCua_(b).indexOf(r.table) >= 0 && b.status !== "cancelled" && !b.leftAt &&   // leftAt: khách đã về, bàn trống lại
@@ -1078,7 +1094,15 @@ function dongBoDem_(token, iso, rows) {
     if (!h || h.bookingId !== id || Number(h.until) !== until)
       fsGhi_(token, "tableHolds/" + hk, { date: iso, table: r.table, bookingId: id, createdAt: now, until, seated: false });
   });
-  console.log("sheet cọc đêm " + iso + ": " + rows.length + " bàn đã cọc · tạo " + tao + " · sửa " + sua + " · huỷ " + huy + (ghep ? " · " + ghep + " bàn ghép vào đơn khác trên web" : "") + (daCoc ? " · " + daCoc + " bàn đã cọc qua web" : "") + (trung ? " · " + trung + " bàn trùng khách web" : ""));
+  console.log("sheet cọc đêm " + iso + ": " + rows.length + " bàn đã cọc · tạo " + tao + " · sửa " + sua + " · huỷ " + huy + (ghep ? " · " + ghep + " bàn ghép vào đơn khác trên web" : "") + (daCoc ? " · " + daCoc + " bàn đã cọc qua web" : "") + (huyWeb ? " · " + huyWeb + " dòng đã huỷ trên web, không khoá lại" : "") + (trung ? " · " + trung + " bàn trùng khách web" : ""));
+}
+
+/* dòng trong sheet đã đổi sang khách khác so với đơn cũ chưa. ghi thêm chữ "huỷ" vào tên thì vẫn là khách cũ */
+function khachKhac_(cur, r) {
+  const cu = cur.sh ? JSON.parse(cur.sh) : [cur.guestName, cur.phone], so = String(cu[1] || "").replace(/\D/g, "");
+  if (r.sdt && so) return r.sdt !== so;
+  const ten = (x) => String(x || "").normalize("NFC").trim().toLowerCase();
+  return !!ten(r.ten) && !/huỷ|hủy/.test(ten(r.ten)) && ten(r.ten) !== ten(cu[0]);
 }
 
 /* ghi 1 document (PATCH). fields = chỉ ghi các trường này; không có thì ghi đè cả document */
