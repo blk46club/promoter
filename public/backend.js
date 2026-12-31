@@ -155,10 +155,10 @@ function makeDb(staff) {
     // một ảnh: k = t (ảnh nhỏ trên thẻ), c, f, s (ảnh to cận, toàn thân, nghiêng). không có thì luật chặn đọc, trả về "".
     getPhoto: async (id, k) => { try { const s = await getDoc(doc(fs, "idolPhotos/" + id + "__" + k)); return s.exists() ? (s.data().src || "") : ""; } catch (_) { return ""; } },
     thumbV: THUMB_V,
-    // Bàn đã có người đặt trong một ngày (tableHolds/{ngày}_{bàn}): công khai, chỉ có ngày + số bàn.
+    // Bàn đã có người đặt trong một ngày (tableHolds/{ngày}_{bàn}): công khai, chỉ có ngày, số bàn và mã đặt bàn.
     watchHolds: (date, next, err) => onSnapshot(
       query(collection(fs, "tableHolds"), where("date", "==", date)),
-      (s) => next(s.docs.map((d) => { const h = d.data(); return { table: h.table, until: h.until || null, seated: !!h.seated }; })), err),
+      (s) => next(s.docs.map((d) => { const h = d.data(); return { table: h.table, until: h.until || null, seated: !!h.seated, by: h.bookingId || "" }; })), err),
     // Lượt mở trang theo ngày (visits/{ngày} { date, n }): khách chỉ được cộng 1, chỉ quản lý đọc.
     countVisit: (date) => setDoc(doc(fs, "visits/" + date), { date, n: increment(1) }, { merge: true }),
     watchVisits: (fromDate, next, err) => onSnapshot(

@@ -53,7 +53,7 @@ service cloud.firestore {
     // Bàn đã có người đặt trong ngày: tableHolds/{ngày}_{bàn} { date, table, bookingId, createdAt, until, seated }.
     // Ai cũng đọc được để làm tối bàn trên sơ đồ (không có tên, số điện thoại).
     // until = giờ hết giữ bàn (giờ VN = UTC+7): 22h30 ngày đặt; giờ đến sau 22h30 thì giờ đến + 35 phút;
-    // đặt muộn sau 22h30 thì lúc gửi + 35 phút.
+    // đặt muộn sau 22h30 thì lúc gửi + 35 phút. bàn chờ cọc: 30 phút, đơn gửi buổi sáng tới 14h (tối đa 10 tiếng, 31/12/2026).
     // Khách chỉ ghi cùng lúc với đặt bàn của chính mình: tạo mới, hoặc ghi đè bàn đã quá giờ giữ mà quản lý chưa xếp khách vào.
     function dayMs(date) {
       let p = date.split('-');
@@ -75,7 +75,7 @@ service cloud.firestore {
         h.createdAt is number &&
         h.until is number &&
         (h.until == cutoffMs(h.date) ||
-          (h.until > request.time.toMillis() && h.until <= request.time.toMillis() + 36 * 60000) ||
+          (h.until > request.time.toMillis() && h.until <= request.time.toMillis() + 600 * 60000) ||
           (b.time is string && b.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') && arrivalHold(h.date, b.time, h.until))) &&
         id == h.date + '_' + h.table &&
         b.table == h.table && b.date == h.date && b.status == 'requested' && b.holdUntil == h.until;
