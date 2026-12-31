@@ -1043,6 +1043,12 @@ body.paper .tk .linkbtn{color:var(--ink);font-weight:700}
 /* đêm có cọc: ô quy định cọc trong vé */
 .dep{display:grid;gap:8px;padding:12px 14px;border:2px solid var(--ink);background:var(--sheet-2);color:var(--ink);font-size:var(--fs-ui);line-height:1.45;text-transform:none}
 .dep[hidden],.dep-t[hidden]{display:none}
+.sent{margin:20px 16px 0;background:var(--acid)}
+@media (min-width:700px){.sent{margin:26px 28px 0}}
+.sent-i{display:grid;gap:6px;justify-items:start}
+.sent-i+.sent-i{border-top:1px solid var(--ink);padding-top:8px}
+.sent p{margin:0}
+.sent .linkbtn{justify-self:start;padding:6px 0;text-align:left}
 .dep-t{margin:0;padding:8px 10px;background:var(--acid)}
 .dep-l{margin:0;padding-left:18px;display:grid;gap:3px}
 .dep-m summary{cursor:pointer;font-weight:700;padding:6px 0}
@@ -2576,7 +2582,7 @@ function depPayHTML(B){
     <div class="dep-grid"><figure class="dep-qr"><img id="depQr" alt="mã QR chuyển cọc ${esc(vnd(D.amt))} cho bàn ${esc(B.doneTable)}" width="200" height="200" hidden><figcaption id="depQrMsg">đang tạo mã QR…</figcaption></figure>
     <dl class="dep-acc"><div><dt>số tiền</dt><dd><b>${vnd(D.amt)}</b></dd></div><div><dt>ngân hàng</dt><dd>${esc(DEP_BANK.name)}</dd></div><div><dt>chủ tài khoản</dt><dd>${esc(DEP_BANK.holder)}</dd></div>
       <div><dt>số tài khoản</dt><dd><span class="sel">${esc(DEP_BANK.acct)}</span></dd></div><div><dt>nội dung</dt><dd><span class="sel">${esc(D.memo)}</span></dd></div></dl></div>
-    ${B.doneUntil?`<p class="hold-note">bàn giữ tạm tới ${fmtHM(B.doneUntil)}. chuyển cọc trước giờ này, quán nhận cọc thì giữ bàn tới ${DEP_BY_SHOW} đêm ${esc(fmtDate(D.date))}, bạn lên trước giờ đó nhé.</p>`:""}
+    ${B.doneUntil?`<p class="hold-note">bàn giữ tạm tới ${fmtHM(B.doneUntil)}. chuyển cọc trước giờ này. ${esc(waitMsg(B.doneAt,1))} nhận cọc xong, quán giữ bàn tới ${DEP_BY_SHOW} đêm ${esc(fmtDate(D.date))}, bạn lên trước giờ đó nhé.</p>`:""}
     <p class="done-tip">quét mã QR để chuyển cọc</p></div>`;
 }
 let qrLoad=null;
@@ -2598,7 +2604,7 @@ function renderBook(idolId){
   if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=bookFrom())B.dateText=isoToDM(S.wantDate)}
   const i=anyone?{id:"",stageName:"BLK46"}:idolById(idolId);
   if(!anyone&&(!i||!isPublic(i))){app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy promoter này.":"đang tải…"}</b></div>`;return}
-  if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1>${B.doneId?`<p class="done-ref"><span>mã đặt bàn</span><b>${esc(bookRef(B.doneId))}</b></p>${doneSum(B,anyone?"":i.stageName)}`:""}<p class="lede">quán sẽ gửi mã đặt bàn qua zalo khách hàng. Hẹn gặp quý khách ở quán sớm nhất. Trân trọng!</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneDep?depPayHTML(B):B.doneUntil?`<p class="hold-note">${esc(holdNote(B.doneUntil))}</p>`:""}${B.doneId?`<p class="done-tip">Khách hàng cần đổi giờ hay huỷ bàn, gọi <a href="tel:${HOTLINE}">${HOTLINE_SHOW}</a> và đọc mã bàn</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;if(B.doneDep)armDepPay(B);return}
+  if(B.done){app.innerHTML=`<div class="done-wrap"><section class="done"><div class="eyebrow">đã gửi yêu cầu</div><h1 class="display done-hold">GIỮ CHỖ<span class="y">.</span></h1>${B.doneId?`<p class="done-ref"><span>mã đặt bàn</span><b>${esc(bookRef(B.doneId))}</b></p>${doneSum(B,B.doneWho)}`:""}<p class="lede">quán sẽ gửi mã đặt bàn qua zalo khách hàng. Hẹn gặp quý khách ở quán sớm nhất. Trân trọng!</p>${B.fromVoucher?`<p class="lede">voucher ${esc(B.fromVoucher.tag.toLowerCase())} đã ghi theo số ${esc(B.phone.replace(/\D/g,""))}. tới trước ${esc(B.fromVoucher.before.replace(":","h"))}, báo tên ở cửa.</p>`:""}${B.doneDep?depPayHTML(B):`<p class="hold-note">${esc(B.donePaid?paidMsg(B.doneTable):[waitMsg(B.doneAt),B.doneUntil?holdNote(B.doneUntil):""].join(" "))}</p>`}${B.doneId?`<p class="done-tip">Khách hàng cần đổi giờ hay huỷ bàn, gọi <a href="tel:${HOTLINE}">${HOTLINE_SHOW}</a> và đọc mã bàn</p>`:""}<div class="rowbtns"><a class="cta" href="#lineup">về lineup</a></div></section>${DONE_PIC.matches?`<figure class="done-pic" aria-hidden="true"><img src="brand/welcome-to-blk.webp" alt="" decoding="async"></figure>`:""}</div>`;if(B.doneDep)armDepPay(B);return}
   const can=!!S.db;
   const br=anyone?null:computeBoard().find(x=>x.idol.id===idolId);
   const tkMeta=br&&br.n?`★ ${fmt1(br.avg)} · ${br.n} lượt · hạng ${grade(br)}`:"chưa có lượt chấm";
@@ -2610,6 +2616,7 @@ function renderBook(idolId){
     <div class="tk-row"><p id="tkDay"></p><p id="tkTime"></p><p>TẦNG 1, 46 MÃ MÂY</p></div>
     <p class="tk-ev" id="tkEv" hidden></p>
     ${B.fromVoucher?`<div class="tk-vc" role="status"><p><b>ĐÃ GHI VOUCHER ${esc(B.fromVoucher.tag)}</b> cho ${esc(capName(B.fromVoucher.name))}. thông tin bên form voucher đã điền sẵn, chỉ cần điền nốt phần còn trống để giữ bàn.</p><a href="#voucher-${B.fromVoucher.dow}">không cần giữ bàn</a></div>`:""}
+    <div class="dep sent" id="sentBox" hidden></div>
     <form class="idol" id="bookForm">
       <div class="fields">
         <div class="f"><span>danh xưng *</span><div class="tags" role="radiogroup" aria-label="danh xưng">${["Mr","Miss"].map(t=>`<button type="button" class="chip bsal" role="radio" data-v="${t}" aria-checked="${B.salutation===t}" aria-pressed="${B.salutation===t}">${t}</button>`).join("")}</div></div>
@@ -2664,6 +2671,7 @@ function renderBook(idolId){
     const date=dmToIso(B.dateText);
     if(!date){B.err="ngày chưa đúng, gõ kiểu 08/11.";fx("e_ngay");return render()}
     if(date<bookFrom()){B.err="ngày này đã qua rồi.";fx("e_ngay");return render()}
+    {const r=!B.more&&sentList().find(x=>x.date===date&&sentState(x)!=="mat");if(r){B.err=`bạn đã gửi đơn mã ${bookRef(r.id)} cho đêm này rồi, không cần gửi lại.`;render();document.getElementById("sentBox").scrollIntoView({block:"center"});return}}
     if(!anyone&&loadFull(date,idolId)){B.err=`${i.stageName} đã đủ ${LOAD_MAX} khách đặt trước ngày này, chọn ngày khác nhé.`;fx("e_full");return render()}
     if(!okTime(B.time)){B.err="giờ đến chưa đúng, gõ kiểu 22:30.";fx("e_gio");return render()}
     {const he=timeErr(date,B.time,B.table);if(he){B.err=he;fx("e_gio");return render()}}
@@ -2675,10 +2683,11 @@ function renderBook(idolId){
     if(table&&depNight(date)&&!+B.guests.replace(/\D/g,"")){B.err="điền giúp số người. đêm này mỗi bàn có giới hạn số khách.";B.capErr=true;return render()}
     {const n=overCap(date,table,B.guests);if(n){B.err=`bàn ${table} không đủ chỗ cho ${n} người. đổi bàn hoặc sửa số người rồi gửi lại.`;B.capErr=true;return render()}}
     B.busy=true;B.err="";render();
-    try{const id="b"+rid(12);const now=Date.now();const dep=!!table&&depNeed(date,table);const holdUntil=dep?Math.min(holdUntilFor(date,B.time,now),now+DEP_HOLD_MIN*60e3):holdUntilFor(date,B.time,now);
+    try{const id="b"+rid(12);const now=Date.now();const dep=!!table&&depNeed(date,table);let holdUntil=holdUntilFor(date,B.time,now);if(dep)holdUntil=Math.min(holdUntil,depHoldEnd(now));
       const booking={holdUntil,salutation:B.salutation,guestName:capName(B.guestName).slice(0,40),phone,date,time:B.time,guests:B.guests.replace(/\D/g,""),table,idolIds:anyone?[]:[idolId],note:B.note.slice(0,160),status:"requested",source:"web",code:"",createdAt:now};
-      await withSrc(b=>S.db.createBooking(id,b,table?holdKey(date,table):"",table?{date,table,bookingId:id,createdAt:now,until:holdUntil}:null),booking);
-      if(HOLDS.off){HOLDS.off();HOLDS.off=null;HOLDS.date=""}B.doneTable=table;B.doneUntil=holdUntil;B.doneId=id;B.doneDep=dep?{amt:depAmt(table),memo:depMemo(id,table),date}:null;B.doneDate=date;B.busy=false;B.done=true;fx("xong");render()}
+      const put=()=>withSrc(b=>S.db.createBooking(id,b,table?holdKey(date,table):"",table?{date,table,bookingId:id,createdAt:now,until:holdUntil}:null),booking);
+      try{await put()}catch(e){const u=now+DEP_HOLD_MIN*60e3;if(!dep||holdUntil<=u||!e||e.code!=="permission-denied")throw e;holdUntil=booking.holdUntil=u;await put()} // luật Firestore bản cũ chỉ cho giữ 36 phút
+      if(HOLDS.off){HOLDS.off();HOLDS.off=null;HOLDS.date=""}B.doneTable=table;B.doneUntil=holdUntil;B.doneId=id;B.doneDep=dep?{amt:depAmt(table),memo:depMemo(id,table),date}:null;B.doneDate=date;B.doneWho=anyone?"":i.stageName;B.doneAt=now;B.donePaid=false;B.more=false;sentSave({id,date,time:B.time,guests:B.guests,table,who:B.doneWho,until:holdUntil,dep:dep?depAmt(table):0,at:now});B.busy=false;B.done=true;fx("xong");render()}
     catch(e){B.busy=false;if(e&&e.code==="taken"){B.err="bàn "+table+" vừa có khách khác đặt ngày này, chọn bàn khác nhé.";B.table="";fx("e_ban")}else{B.err="chưa gửi được, kiểm tra lại thông tin rồi thử lại.";fx("e_mang")}render()}
   };
 }
@@ -2708,7 +2717,8 @@ const holdKey=(date,table)=>date+"_"+String(table).toUpperCase();
      form quản lý nhắc một lần rồi vẫn cho lưu (khách ngoại lệ). đổi giờ này thì sửa cả ZNS.giuCoc trong Code.gs;
    - không giữ bàn khi chưa cọc. quá số khách: thêm 500 nghìn/người, tối đa 2 người/bàn.
    - khách bắt buộc chọn bàn mới gửi được yêu cầu (anh Minh 30/12/2026), kể cả đêm chỗ GA không cần cọc. nhóm cần hơn một bàn, hoặc đêm đã kín bàn thì form chỉ khách gọi hotline;
-   khách chọn bàn trên web: bàn giữ tạm DEP_HOLD_MIN phút (luật Firestore cho tối đa 36 phút) để chuyển cọc qua mã QR.
+   khách chọn bàn trên web: bàn giữ tạm DEP_HOLD_MIN phút để chuyển cọc qua mã QR. đơn gửi buổi sáng thì giữ tới CHECK.hold giờ (anh Minh 31/12/2026),
+   để khách đã chuyển cọc không mất bàn trước lúc quán đối chiếu. luật Firestore cho khách giữ tối đa 10 tiếng.
    quản lý bấm "đã nhận cọc": bàn khoá tới sáng hôm sau trên web (khách không tới thì quản lý mở bàn bằng nút huỷ / sửa).
    tài khoản nhận cọc theo ảnh anh Minh gửi 21/12; mã ngân hàng 970432 đọc từ chính mã QR VPBank của tài khoản này. */
 const DEP_NIGHTS=["2026-12-24","2026-12-25","2026-12-26","2026-12-31"],DEP_HOLD_MIN=30,DEP_BY="22:45",DEP_BY_SHOW=DEP_BY.replace(":","h");
@@ -2781,6 +2791,44 @@ function holdUntilFor(date,time,placedAt){
   return arr>cutoff?arr+HOLD_LATE_MIN*60e3:cutoff;
 }
 const fmtHM=ms=>{const d=vnDate(ms);return String(d.getUTCHours()).padStart(2,"0")+"h"+String(d.getUTCMinutes()).padStart(2,"0")};
+/* quán xác nhận đơn từ CHECK.on giờ. đơn gửi từ CHECK.off giờ sáng tới lúc đó: màn GIỮ CHỖ ghi rõ giờ xác nhận, bàn chờ cọc giữ tới CHECK.hold giờ */
+const CHECK={off:5,on:13,hold:14};
+const dayAt=(ms,h)=>{const d=vnDate(ms);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h-7)};
+const depHoldEnd=now=>{const end=now+DEP_HOLD_MIN*60e3,z=dayAt(now,CHECK.hold);return end>dayAt(now,CHECK.off)&&now<z?Math.max(end,z):end};
+const waitMsg=(at,dep)=>(at+DEP_HOLD_MIN*60e3>dayAt(at,CHECK.off)&&at<dayAt(at,CHECK.on)?`quán ${dep?"đối chiếu cọc":"xác nhận đơn"} từ ${CHECK.on}h, xong sẽ nhắn zalo cho bạn.`:`quán ${dep?"đối chiếu cọc":"xác nhận"} xong sẽ nhắn zalo cho bạn.`)+" không cần gửi lại đơn.";
+const paidMsg=t=>`quán đã nhận cọc, bàn ${t} giữ cho bạn. lên trước ${DEP_BY_SHOW} nhé.`;
+/* đơn đã gửi từ máy này (anh Minh 31/12/2026): khách chưa thấy tin xác nhận thì hay gửi lại, mỗi lần giữ thêm một bàn.
+   máy khách nhớ mã, đêm, bàn (không lưu tên, số điện thoại) để nhắc, và mở lại màn GIỮ CHỖ kèm mã QR cọc.
+   trạng thái lấy từ danh sách bàn đang giữ của đêm khách xem, không đọc thêm lần nào: "cho" đang chờ, "coc" quán đã nhận cọc, "mat" bàn không còn giữ, "" chưa biết. */
+const SENT_KEY="blk46:dat";
+const sentList=()=>{try{const L=JSON.parse(localStorage.getItem(SENT_KEY)||"[]");return L.filter(r=>r&&r.id&&r.date>=bookFrom())}catch(_){return []}};
+const sentSave=r=>{try{localStorage.setItem(SENT_KEY,JSON.stringify([...sentList(),r].slice(-5)))}catch(_){}};
+function sentState(r){
+  if(!r.table)return "cho";
+  if(!HOLDS.ready||HOLDS.date!==r.date||HOLDS.list.some(x=>x.by===undefined))return ""; // backend.js bản cũ còn trong bộ nhớ đệm: chưa có mã đơn
+  const h=HOLDS.list.find(x=>x.by===r.id&&holdActive(x,Date.now()));
+  return !h?"mat":r.dep&&(h.seated||h.until>=nightEnd(r.date))?"coc":"cho";
+}
+function sentOpen(B,r){
+  const paid=sentState(r)==="coc";if(HOLDS.off){HOLDS.off();HOLDS.off=null;HOLDS.date=""}
+  Object.assign(B,{done:true,doneId:r.id,doneTable:r.table,doneUntil:paid?0:r.until,doneDep:r.dep&&!paid?{amt:r.dep,memo:depMemo(r.id,r.table),date:r.date}:null,doneDate:r.date,doneWho:r.who||"",doneAt:r.at,donePaid:paid,
+    dateText:isoToDM(r.date),time:r.time,guests:r.guests,fromVoucher:null,err:""});
+  render();scrollTo(0,0);
+}
+function paintSent(B){
+  const el=document.getElementById("sentBox");if(!el)return;
+  const L=sentList(),d=dmToIso(B.dateText);el.hidden=!L.length;
+  const html=L.length?`<p class="dep-h">BẠN ĐÃ GỬI ĐƠN</p>`+L.map((r,k)=>{const same=r.date===d,s=same?sentState(r):"";
+    const say=!same?"":s==="coc"?paidMsg(r.table):s==="mat"?`bàn ${r.table} không còn giữ theo mã này. `+(r.dep?`đã chuyển cọc thì gọi ${callUs}, đừng gửi đơn mới.`:"cần bàn thì chọn lại bên dưới.")
+      :(r.table&&s?`bàn giữ ${r.dep?"tạm ":""}tới ${fmtHM(r.until)}. `:"")+waitMsg(r.at,r.dep);
+    return `<div class="sent-i"><p>mã <b>${esc(bookRef(r.id))}</b> · đêm ${esc(fmtDate(r.date))}${r.table?` · bàn ${esc(r.table)}`:""}</p>${say?`<p>${esc(say)}</p>`:""}
+      ${same?s==="cho"||s==="coc"?`<button type="button" class="ghostbtn" data-sent="${k}">${r.dep&&s==="cho"?"xem lại mã QR cọc":"xem lại đơn"}</button>`:"":`<button type="button" class="ghostbtn" data-sday="${k}">xem đơn này</button>`}</div>`}).join("")
+    +(!B.more&&L.some(r=>r.date===d&&sentState(r)!=="mat")?`<button type="button" class="linkbtn" data-smore>tôi muốn đặt thêm bàn khác</button>`:""):"";
+  if(el.dataset.h===html)return;el.dataset.h=html;el.innerHTML=html;
+  el.querySelectorAll("[data-sent]").forEach(x=>x.onclick=()=>sentOpen(B,L[+x.dataset.sent]));
+  el.querySelectorAll("[data-sday]").forEach(x=>x.onclick=()=>{const bd=document.getElementById("b_date");bd.value=isoToDM(L[+x.dataset.sday].date);bd.dispatchEvent(new Event("input",{bubbles:true}))});
+  el.querySelectorAll("[data-smore]").forEach(x=>x.onclick=()=>{B.more=true;B.err="";const be=document.getElementById("bErr");if(be)be.textContent="";paintSent(B)});
+}
 const holdNote=until=>`quán giữ bàn đặt đến ${fmtHM(until)}, sau giờ đó quán xin phép chuyển bàn sang waitlist.`;
 const holdActive=(h,now)=>!!h&&(h.seated||!h.until||h.until>now);
 const HOLDS={date:"",list:[],taken:new Set(),off:null,ready:false};
@@ -2823,10 +2871,10 @@ function paintMap(B){
     :HOLDS.date?`chưa chọn bàn: quán sẽ xếp bàn cho bạn.`:`gõ ngày trước để xem bàn nào còn trống.`;
   HOLDS.bumped=false;
   const hn=document.getElementById("holdNote");if(hn){const d=dmToIso(B.dateText);const now=Date.now(),tm=okTime(B.time)?B.time:"";const old=!d||d<bookFrom(),bad=old?"":timeErr(d,tm,B.table)||(tm&&arrivalPast(d,tm,now)?ARRIVAL_PAST_MSG:"")||(over?`bàn ${B.table} tối đa ${depCap(B.table)} người.`:"");hn.classList.toggle("bad",!!bad);const ld=lateDay(d,tm);hn.textContent=old?"":bad?bad:(ld?`bạn đến lúc ${tm} ${ld}. `:"")+(depNeed(d,B.table)?depHoldNote(B.table):holdNote(holdUntilFor(d,tm,now)))}
-  paintDep(B);paintTq(B);
+  paintDep(B);paintTq(B);paintSent(B);
   p.querySelectorAll("[data-tclear]").forEach(x=>x.onclick=()=>{B.table="";paintMap(B)});
 }
-const depHoldNote=t=>t?`gửi xong, bàn ${t} giữ tạm ${DEP_HOLD_MIN} phút để bạn chuyển cọc.`:"đêm này quán chỉ giữ bàn khi đã nhận cọc. chọn bàn trên sơ đồ để chuyển cọc ngay sau khi gửi.";
+const depHoldNote=t=>t?`gửi xong, bàn ${t} giữ tạm ${depHoldEnd(Date.now())>Date.now()+DEP_HOLD_MIN*60e3+999?`tới ${CHECK.hold}h`:DEP_HOLD_MIN+" phút"} để bạn chuyển cọc.`:"đêm này quán chỉ giữ bàn khi đã nhận cọc. chọn bàn trên sơ đồ để chuyển cọc ngay sau khi gửi.";
 /* ô quy định cọc trong form: chỉ hiện khi ngày khách gõ là đêm có cọc. phần quy định vẽ lại khi đổi ngày, dòng bàn đã chọn vẽ lại mỗi lần chọn bàn */
 function paintDep(B){
   const el=document.getElementById("depBox");if(!el)return;
@@ -3058,6 +3106,9 @@ async function walkIn(btn,t){
     await S.db.doc("bookings/"+id).set(b);
   }catch(_){await syncHold(id,b,null);btn.disabled=false;btn.textContent="chưa lưu được, thử lại"}
 }
+/* cùng số điện thoại, cùng đêm, còn đơn khác chưa huỷ: quản lý thấy ngay để đối chiếu cọc và huỷ đơn thừa (31/12/2026) */
+const phone9=p=>String(p||"").replace(/\D/g,"").slice(-9);
+const samePhone=b=>b.status==="cancelled"||b.leftAt||phone9(b.phone).length<9||b.date<nightNow()?[]:S.bookings.filter(x=>x.id!==b.id&&x.date===b.date&&x.status!=="cancelled"&&!x.leftAt&&phone9(x.phone)===phone9(b.phone));
 function bookingCard(b){
   const [st,cls]=STATUS[b.status]||["",""];
   const idols=(b.idolIds||[]).map(id=>idolById(id)).filter(Boolean);
@@ -3069,7 +3120,7 @@ function bookingCard(b){
     <div class="bk-time"><b>${esc(b.time||"--:--")}</b><span>${lateHour(b.time)?"đêm ":""}${esc(fmtDate(b.date))}</span></div>
     <div class="bk-main">
       <div class="rowbtns"><b>${b.guestName?esc(guestLabel(b)):"(chưa có tên)"}</b><span class="muted">${esc(b.phone||"")}${b.guests?` · ${esc(b.guests)} người`:""}${b.table?` · bàn ${esc(tablesText(b))}`:""} · mã&nbsp;${esc(bookRef(b.id))}</span>
-        <span class="pill ${b.leftAt?"off":cls}">${b.leftAt?`đã về ${fmtHM(b.leftAt)}`:rated?"đã đánh giá":into?`đã nhập vào đơn bàn ${esc(tablesText(into))}`:b.status==="cancelled"&&b.cancelledAt?`đã huỷ ${fmtHM(b.cancelledAt)}`:st}</span>${b.status==="cancelled"&&b.deposit&&b.depEnd?`<span class="pill warn">${b.depEnd==="tra"?"trả khách cọc":"quán giữ cọc"} ${vnd(b.deposit)}</span>`:""}${b.source==="web"?`<span class="pill off">từ web</span>`:""}${voucherOf(b)?`<span class="pill warn">voucher ${esc(String(voucherOf(b).promo||"").toLowerCase())}</span>`:""}${depNight(b.date)&&b.table&&b.status!=="cancelled"?(b.deposit?`<span class="pill">đã cọc ${vnd(b.deposit)}${b.status==="seated"?"":" · khoá bàn cả đêm"}</span>`:b.status==="seated"||!depNeed(b.date,b.table)?"":`<span class="pill warn">chờ cọc ${vnd(depSum(b))}</span>`):""}${b.status!=="seated"&&b.status!=="cancelled"&&b.holdUntil&&!b.deposit?(depNeed(b.date,b.table)&&b.table?(holdExpired(b)?`<span class="pill bad">hết giờ chờ cọc · bàn đã mở lại</span>`:`<span class="pill warn">giữ bàn chờ cọc đến ${fmtHM(b.holdUntil)}</span>`):holdExpired(b)?`<span class="pill bad">quá giờ giữ bàn${b.table?" · bàn đã mở lại":""}</span>`:`<span class="pill warn">giữ đến ${fmtHM(b.holdUntil)}</span>`):""}${depCall(b)?`<span class="pill bad">${b.time?"":"chưa ghi giờ · "}gọi khách: lên trước ${DEP_BY_SHOW}</span>`:""}</div>
+        <span class="pill ${b.leftAt?"off":cls}">${b.leftAt?`đã về ${fmtHM(b.leftAt)}`:rated?"đã đánh giá":into?`đã nhập vào đơn bàn ${esc(tablesText(into))}`:b.status==="cancelled"&&b.cancelledAt?`đã huỷ ${fmtHM(b.cancelledAt)}`:st}</span>${b.status==="cancelled"&&b.deposit&&b.depEnd?`<span class="pill warn">${b.depEnd==="tra"?"trả khách cọc":"quán giữ cọc"} ${vnd(b.deposit)}</span>`:""}${b.source==="web"?`<span class="pill off">từ web</span>`:""}${voucherOf(b)?`<span class="pill warn">voucher ${esc(String(voucherOf(b).promo||"").toLowerCase())}</span>`:""}${depNight(b.date)&&b.table&&b.status!=="cancelled"?(b.deposit?`<span class="pill">đã cọc ${vnd(b.deposit)}${b.status==="seated"?"":" · khoá bàn cả đêm"}</span>`:b.status==="seated"||!depNeed(b.date,b.table)?"":`<span class="pill warn">chờ cọc ${vnd(depSum(b))}</span>`):""}${b.status!=="seated"&&b.status!=="cancelled"&&b.holdUntil&&!b.deposit?(depNeed(b.date,b.table)&&b.table?(holdExpired(b)?`<span class="pill bad">hết giờ chờ cọc · ${tablesOf(b).some(t=>bookedOn(b.date,b.id).has(t))?"bàn đang có khách khác giữ":"bàn đã mở lại"}</span>`:`<span class="pill warn">giữ bàn chờ cọc đến ${fmtHM(b.holdUntil)}</span>`):holdExpired(b)?`<span class="pill bad">quá giờ giữ bàn${b.table?" · bàn đã mở lại":""}</span>`:`<span class="pill warn">giữ đến ${fmtHM(b.holdUntil)}</span>`):""}${depCall(b)?`<span class="pill bad">${b.time?"":"chưa ghi giờ · "}gọi khách: lên trước ${DEP_BY_SHOW}</span>`:""}${samePhone(b).map(x=>`<span class="pill bad">cùng số với mã&nbsp;${esc(bookRef(x.id))}${x.table?` · bàn ${esc(tablesText(x))}`:""}${x.deposit?" · đã cọc":""}</span>`).join("")}</div>
       <div class="bk-idols">${idols.map(i=>`<span class="bk-idol${done.has(i.id)?" ok":""}">${coverId(i)?`<img src="${esc(coverId(i))}" alt="" onerror="this.remove()">`:""}${esc(i.stageName)}${done.has(i.id)?" ✓":""}</span>`).join("")||`<span class="muted">${b.noIdol?"khách không cần promoter":"khách để quán xếp promoter"}</span>`}</div>
       ${b.note?`<div class="muted">${esc(b.note)}</div>`:""}
       ${b.code?`<div class="rowbtns"><span class="bk-code">mã bàn <b>${esc(b.code)}</b></span>${tip?`<span class="pill warn">tip ${vnd(tip)}</span>`:""}</div>`:""}
