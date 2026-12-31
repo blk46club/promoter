@@ -2464,7 +2464,7 @@ function renderJoin(){
   if(J.done){
     app.innerHTML=`<section class="done"><div class="eyebrow">đã vào sổ điểm</div><h1 class="display done-hold">ĐÃ THAM GIA<span class="y">.</span></h1>
       <p class="join-num">${esc(J.num)}</p>
-      <p class="lede">lúc tính tiền, đưa số này cho nhân viên để được cộng điểm. bill tối nay vào sổ sau khi hết đêm.</p>
+      <p class="lede">lúc tính tiền, đưa số này cho nhân viên để được cộng điểm. 10h sáng hôm sau quán nhắn điểm qua zalo.</p>
       ${PTS_ROW}
       <div class="rowbtns"><a class="cta" href="diem/">xem thể lệ</a><a class="cta cta-line" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
     document.getElementById("joinAgain").onclick=()=>{S.join=null;render()};return}
@@ -3464,7 +3464,7 @@ function pointsOut(){
    - web gộp các phiếu của một bàn, cộng tiền rồi mới làm tròn điểm, ghép với số tích điểm trên đặt bàn.
    - chưa ghi gì cho tới khi bấm "chốt sổ đêm". chốt rồi thì khoá đêm đó: tải lại file không cộng lần hai.
      mỗi đặt bàn chỉ có một dòng cộng (points/earn_{mã đặt bàn}), dù cộng tay hay từ file.
-   - phiếu khu BOD không tích điểm. tin zalo (giai đoạn 2) gửi 10h sáng hôm sau; chốt sau 10h thì gửi lúc chốt.
+   - phiếu khu BOD không tích điểm. tin zalo gửi 10h sáng hôm sau; chốt sau 10h thì gửi sau khi chốt, trong khung 10h đến 21h (DIEM.gioTu, gioDen trong Code.gs).
    - file chỉ đọc trên máy này, không tải lên đâu: chỉ lưu số phiếu, giờ đóng phiếu, tiền tính điểm. */
 const NIGHT_SEND_H=10,PTS_HAND_MAX=1e7,NIGHT_SLACK=30*60e3;
 /* chữ đầu số bàn → tên khu trên máy bán hàng (đúng với file máy bán hàng 11/12/2026: V1–V6 nằm ở "Khu VIP") */
@@ -3599,7 +3599,7 @@ function nightBox(){
     <details class="nfree"${free.length&&free.length<=12?" open":""}><summary>phiếu chưa gán (${free.length}) · ${vnd(free.reduce((s,x)=>s+x.base,0))}: không cộng điểm</summary>
       ${free.length?`<div class="table"><table class="ptstable"><thead><tr><th>số phiếu</th><th>bàn, khu</th><th>giờ đóng</th><th class="num">tiền tính điểm</th></tr></thead><tbody>${free.map(x=>`<tr><td data-l="số phiếu">${esc(x.no)}</td><td data-l="bàn, khu">${esc(x.table?x.table+", "+x.area:x.area)}</td><td data-l="giờ đóng">${esc(hmOf(x.close))}</td><td class="num" data-l="tiền">${vnd(x.base)}</td></tr>`).join("")}</tbody></table></div>`:""}</details>
     ${r.skipped.length?`<details class="nfree"><summary>phiếu BOD (${r.skipped.length}): không tích điểm</summary><div class="table"><table class="ptstable"><tbody>${r.skipped.map(x=>`<tr><td data-l="số phiếu">${esc(x.no)}</td><td data-l="khu">${esc(x.area)}</td><td data-l="giờ đóng">${esc(hmOf(x.close))}</td><td class="num" data-l="tiền">${vnd(x.base)}</td></tr>`).join("")}</tbody></table></div></details>`:""}
-    <div class="nfoot"><span>sẽ cộng <b>${pts} điểm</b> cho ${who} khách. ${nightSendAt(N.date,Date.now())>Date.now()+60e3?`tin báo điểm qua zalo (giai đoạn 2) gửi lúc ${esc(fmtHM(nightSendAt(N.date,Date.now())))} ngày ${esc(fmtDay(nightSendAt(N.date,Date.now())))}.`:"đã qua 10h sáng hôm sau: tin báo điểm qua zalo (giai đoạn 2) gửi ngay khi chốt."}</span>
+    <div class="nfoot"><span>sẽ cộng <b>${pts} điểm</b> cho ${who} khách. ${nightSendAt(N.date,Date.now())>Date.now()+60e3?`tin báo điểm qua zalo gửi lúc ${esc(fmtHM(nightSendAt(N.date,Date.now())))} ngày ${esc(fmtDay(nightSendAt(N.date,Date.now())))}.`:"chốt xong khoảng 20 phút thì khách nhận tin báo điểm qua zalo. chốt sau 21h thì 10h sáng mai tin mới đi."}</span>
       <div class="rowbtns"><button type="button" class="cta" id="nightClose" ${N.saving||busy||(r.check&&!r.check.ok)?"disabled":""}>${N.saving?"đang chốt…":N.confirm?`bấm lần nữa: ghi điểm, khoá đêm ${esc(fmtDate(N.date))}`:`chốt sổ đêm ${esc(fmtDate(N.date))}`}</button><button type="button" class="ghostbtn" id="nightOther">chọn file khác</button></div>
       ${N.msg?`<p class="err" role="alert">${esc(N.msg)}</p>`:""}</div>
   </section>`;
