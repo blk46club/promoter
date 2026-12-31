@@ -93,7 +93,7 @@ function makeDb(staff) {
     // Bàn đã có người đặt trong một ngày (tableHolds/{ngày}_{bàn}), ai cũng xem được, không kèm tên khách.
     // Trả về { table, until, seated }: until = giờ hết giữ bàn, seated = khách đã đến (giữ luôn).
     watchHolds: (date, next) => {
-      const fire = () => next(Object.values(col("tableHolds")).filter((h) => h.date === date).map((h) => ({ table: h.table, until: h.until || null, seated: !!h.seated })));
+      const fire = () => next(Object.values(col("tableHolds")).filter((h) => h.date === date).map((h) => ({ table: h.table, until: h.until || null, seated: !!h.seated, by: h.bookingId || "" })));
       (subs.tableHolds = subs.tableHolds || []).push(fire);
       setTimeout(fire, 0);
       return () => { subs.tableHolds = (subs.tableHolds || []).filter((f) => f !== fire); };
