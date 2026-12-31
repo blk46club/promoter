@@ -1628,7 +1628,7 @@ const EVENTS=[
     lineup:{pic:"events/lineup-02-01.webp",who:"line up dj",names:["SENTIR","BASSIK"]}},
   {date:"2027-01-03",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat.webp"},
   /* tháng 1 (lịch anh Minh gửi 31/12). thứ 7 không ghi ở đây thì web để SPECIAL GIMMICK, đêm khác để HOUSE PARTY. đêm chưa có poster thì để trống. */
-  {date:"2027-01-07",name:"COOC-XÊ",line:"cooc-xê đầu tiên của 2027. chị em rủ cả hội đi cùng."},
+  {date:"2027-01-07",name:"COOC-XÊ: SPECIAL AWARDS",line:"special awards: cooc-xê đầu tiên của 2027. chị em rủ cả hội đi cùng."},
   {date:"2027-01-10",name:"PHỐ HÀNG NHẠC",line:"chủ nhật nghe nhạc việt: vietmix, mashup, mấy bài tiktok đang chạy. có mồi nhậu kiểu hà nội.",poster:"events/pho-hang-nhac-chu-nhat-2.webp"},
   {date:"2027-01-13",name:"MEN'S NIGHT",line:"thứ 4 của anh em. rủ cả hội đi cùng."},
   {date:"2027-01-14",name:"LADIES NIGHT",line:"thứ 5 dành cho các chị em. rủ cả hội đi cùng.",...PST_LDN},
@@ -1692,10 +1692,10 @@ const WEEKLY_PROMOS={
    event đặc biệt = đêm có trong EVENTS mà tên không phải chương trình thường của thứ đó (PROMO_THUONG).
    COOC-XÊ là chương trình thường, vẫn phát voucher; 24/12 không có voucher vì là ngày lễ (anh Minh 21/12).
    ngày lễ = NGAY_LE (tháng-ngày dương lịch). lễ âm lịch (tết, giỗ tổ) hay ngày lẻ khác: thêm "yyyy-mm-dd" vào KHONG_VOUCHER. */
-const PROMO_THUONG=["LADIES NIGHT","PHỐ HÀNG NHẠC","COOC-XÊ","COOC-XÊ: THE BODY"],NGAY_LE=["12-24","12-25","12-31","01-01","04-30","05-01","09-02"],KHONG_VOUCHER=[];
+const PROMO_THUONG=["LADIES NIGHT","PHỐ HÀNG NHẠC","COOC-XÊ"],NGAY_LE=["12-24","12-25","12-31","01-01","04-30","05-01","09-02"],KHONG_VOUCHER=[];
 function promoOn(iso){
   const p=WEEKLY_PROMOS[dowOfIso(iso)];if(!p||closeOf(iso)==null||NGAY_LE.includes(iso.slice(5))||KHONG_VOUCHER.includes(iso))return null;
-  const e=EVENTS.find(x=>x.date===iso);return e&&!PROMO_THUONG.includes(e.name)?null:p;
+  const e=EVENTS.find(x=>x.date===iso);return e&&!PROMO_THUONG.includes(e.name.split(":")[0])?null:p; // "COOC-XÊ: chủ đề" vẫn là đêm COOC-XÊ
 }
 const nextPromoIso=dow=>{let d=nextDowIso(dow);for(let k=0;k<60&&!promoOn(d);k++)d=addDaysIso(d,7);return d}; // thứ đó gần nhất còn áp dụng voucher
 function promoHTML(iso){
