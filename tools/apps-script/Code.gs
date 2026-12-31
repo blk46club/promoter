@@ -419,16 +419,11 @@ function giuaMoc_(r) {
   return "dưới 10 giây";
 }
 
-/* Zalo trong tuần: đọc dấu "đã gửi" ZNS_<mã đặt bàn> trong Script Properties (giữ ZNS.keepDays ngày).
+/* Zalo trong tuần: đọc dấu "đã gửi" trong Script Properties (docDau_, giữ ZNS.keepDays ngày).
    tin tính theo lúc gửi; "có tin" tính theo bàn của các đêm trong tuần. */
 function zaloTuan_(byNight, mon, prev) {
-  const all = PropertiesService.getScriptProperties().getProperties();
   const ms = (iso) => Date.parse(iso + "T00:00:00+07:00");
-  const marks = {};
-  Object.keys(all).forEach((k) => {
-    if (k.indexOf("ZNS_") !== 0 || k === "ZNS_TEMPLATE_ID" || k === "ZNS_CHI_GUI" || k === "ZNS_BAT") return;
-    try { marks[k.slice(4)] = JSON.parse(all[k]); } catch (e) { /* bỏ qua dòng lạ */ }
-  });
+  const marks = docDau_(PropertiesService.getScriptProperties());
   const one = (a) => {
     const lo = ms(a), hi = ms(isoAdd_(a, 7)), r = { ok: 0, bo: 0, thu: 0, can: 0, co: 0 };
     Object.values(marks).forEach((m) => {
@@ -509,8 +504,8 @@ const dmy_ = (iso) => iso.slice(8) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 
  *   ZNS_TEMPLATE_ID  ID mẫu "xác nhận đặt bàn" sau khi Zalo duyệt
  *   ZNS_CHI_GUI      chạy thử: chỉ gửi cho các số này (cách nhau dấu phẩy), số khác bỏ qua
  *   ZNS_BAT          = co  → gửi cho mọi khách. Chưa có dòng này thì chỉ gửi cho số trong ZNS_CHI_GUI
- * Script tự ghi thêm: ZALO_ACCESS, ZALO_ACCESS_HET (token dùng tạm, 25 giờ), ZNS_<mã đặt bàn> (đã gửi chưa)
- * và QUET_ZALO_NGAY (ngày đã quét bù).
+ * Script tự ghi thêm: ZALO_ACCESS, ZALO_ACCESS_HET (token dùng tạm, 25 giờ), DAU_ZALO_1, 2, 3… (đơn nào đã nhắn)
+ * và QUET_ZALO_NGAY (ngày đã quét bù). Đừng xoá các dòng DAU_ZALO: mất dấu thì khách bị nhắn lại.
  *
  * Quét bù (thêm 22/12/2026): Zalo chỉ cho gửi khi đêm đặt còn trong 7 ngày, nên đơn xác nhận sớm hơn
  * (ví dụ đơn 31/12 xác nhận ngày 22/12) không gửi được lúc xác nhận. Mỗi ngày một lần, sau 10h sáng,
@@ -561,16 +556,17 @@ function guiZaloXacNhan() {
         .forEach((b) => { if (!seen[b.id]) list.push(b); });
     }
     let gui = 0, loi = 0;
+    const dau = docDau_(p);
     const cho = [];                                        // đơn chưa gửi kèm lý do, để tra nhật ký khi khách hỏi
     list.forEach((b) => {
       if ((b.status !== "confirmed" && b.status !== "requested") || !b.date || b.date < today) return;
-      const phone = phone84_(b.phone), key = "ZNS_" + b.id, st = dauGui_(p, b, phone);
+      const phone = phone84_(b.phone), st = dauGui_(dau, b, phone);
       if (st.ok || (st.n || 0) >= ZNS.maxTries) return;
       const lyDo = lyDoCho_(b, now, last);
       if (lyDo) { cho.push(maDat_(b) + " " + lyDo); return; }
       if (!cfg.all && !cfg.only.includes(phone)) { cho.push(maDat_(b) + " đang chạy thử, ZNS_BAT chưa phải là co"); return; }   // không đánh dấu
       const mau = duLieuMau_(b), r = guiMau_(p, cfg, phone, mau, b.id), so = phone.slice(-3);
-      p.setProperty(key, JSON.stringify(r.ok ? { at: now, ok: 1, so, giu: mau.giu_den } : { at: now, so, n: (st.n || 0) + 1, err: r.err }));
+      ghiDau_(p, b.id, r.ok ? { at: now, ok: 1, so, giu: mau.giu_den } : { at: now, so, n: (st.n || 0) + 1, err: r.err });
       r.ok ? gui++ : loi++;
       console.log((r.ok ? "đã gửi Zalo " : "chưa gửi được Zalo ") + b.id + " · " + an_(phone) + (r.ok ? "" : " · " + r.err));
     });
@@ -604,8 +600,8 @@ function lyDoCho_(b, now, last) {
 
 /* dấu đã gửi của một đơn. đổi số điện thoại (sửa số sai, hoặc bàn trong sheet cọc đổi khách) thì tính là chưa gửi.
    chỉ nhớ 3 số cuối. dấu "số không hợp lệ" của bản trước 23/12 bỏ qua, để thêm số vào sau vẫn gửi được */
-function dauGui_(p, b, phone) {
-  const st = JSON.parse(p.getProperty("ZNS_" + b.id) || "{}");
+function dauGui_(dau, b, phone) {
+  const st = dau[b.id] || {};
   if (st.so && phone && st.so !== phone.slice(-3)) return {};
   return st.err === "số điện thoại không hợp lệ" ? {} : st;
 }
@@ -624,9 +620,9 @@ function kiemZaloCoc() {
   const now = Date.now(), today = todayVN_(), last = isoAdd_(today, ZNS.maxDaysAhead), list = donSapToi_(today);
   const daQuet = p.getProperty("QUET_ZALO_NGAY") === today, luc = (ms) => Utilities.formatDate(new Date(ms), CFG.tz, "HH:mm dd/MM");
   let gui = 0, cu = 0, chua = 0;
-  const coc = list.filter((b) => b.deposit);
+  const dau = docDau_(p), coc = list.filter((b) => b.deposit);
   coc.forEach((b) => {
-    const phone = phone84_(b.phone), st = dauGui_(p, b, phone), lyDo = lyDoCho_(b, now, last);
+    const phone = phone84_(b.phone), st = dauGui_(dau, b, phone), lyDo = lyDoCho_(b, now, last);
     let kq;
     if (st.ok) { gui++; kq = "ĐÃ GỬI " + luc(st.at); if (!st.giu) { cu++; kq += " (bản cũ, có thể ghi giữ đến 08:00)"; } }
     else {
@@ -652,11 +648,12 @@ function guiLaiTinCoc() {
   try {
     const now = Date.now(), today = todayVN_(), last = isoAdd_(today, ZNS.maxDaysAhead);
     let gui = 0, loi = 0;
+    const dau = docDau_(p);
     donSapToi_(today).forEach((b) => {
-      const phone = phone84_(b.phone), st = dauGui_(p, b, phone);
+      const phone = phone84_(b.phone), st = dauGui_(dau, b, phone);
       if (!b.deposit || !st.ok || st.giu || lyDoCho_(b, now, last) || (!cfg.all && !cfg.only.includes(phone))) return;
       const mau = duLieuMau_(b), r = guiMau_(p, cfg, phone, mau, b.id + "x2");
-      if (r.ok) p.setProperty("ZNS_" + b.id, JSON.stringify({ at: now, ok: 1, so: phone.slice(-3), giu: mau.giu_den }));
+      if (r.ok) ghiDau_(p, b.id, { at: now, ok: 1, so: phone.slice(-3), giu: mau.giu_den });
       r.ok ? gui++ : loi++;
       console.log((r.ok ? "đã nhắn lại " : "chưa nhắn lại được ") + maDat_(b) + " · " + an_(phone) + (r.ok ? "" : " · " + r.err));
     });
@@ -766,10 +763,50 @@ const an_ = (phone) => phone.slice(0, 4) + "•••" + phone.slice(-3);   // n
 const lateHour_ = (t) => /^0[0-7]:/.test(t || "");
 const arrivalMs_ = (b) => /^\d{2}:\d{2}$/.test(b.time || "") ? new Date((lateHour_(b.time) ? isoAdd_(b.date, 1) : b.date) + "T" + b.time + ":00+07:00").getTime() : 0;
 
+/* dấu "đã nhắn" của từng đơn: { mã đơn: { at, ok, so, giu } } hoặc { at, so, n, err }.
+   31/12/2026: trước đây mỗi đơn một dòng ZNS_<mã đơn>, làm trang Thuộc tính tập lệnh đầy 50 dòng, anh Minh không thêm tay được nữa.
+   giờ gộp nhiều đơn vào vài dòng DAU_ZALO_1, 2, 3… Google cho mỗi dòng tối đa 9 KB nên đầy DAU.coi ký tự thì sang dòng mới.
+   dòng kiểu cũ vẫn được đọc, donDauCu_ chuyển dần sang dòng gộp: chép xong mới xoá, đứt giữa chừng cũng không mất dấu. */
+const DAU = { ten: "DAU_ZALO_", coi: 6500, chuyen: 40 };
+const dauCuKey_ = (k) => k.indexOf("ZNS_") === 0 && k !== "ZNS_TEMPLATE_ID" && k !== "ZNS_CHI_GUI" && k !== "ZNS_BAT";
+function dauKho_(all) {
+  return Object.keys(all).filter((k) => k.indexOf(DAU.ten) === 0).sort((a, b) => a.slice(DAU.ten.length) - b.slice(DAU.ten.length))
+    .map((k) => ({ k, m: JSON.parse(all[k] || "{}") }));   // dòng hỏng thì dừng cả lượt, thà chưa nhắn còn hơn nhắn trùng
+}
+function docDau_(p) {
+  const all = p.getProperties(), out = {};
+  Object.keys(all).filter(dauCuKey_).forEach((k) => { try { const st = JSON.parse(all[k]); if (st && st.at) out[k.slice(4)] = st; } catch (e) { /* bỏ qua dòng lạ */ } });
+  dauKho_(all).forEach((x) => Object.keys(x.m).forEach((id) => { if (!out[id] || (x.m[id].at || 0) >= (out[id].at || 0)) out[id] = x.m[id]; }));
+  return out;
+}
+/* ghi ngay sau từng tin. đơn đã có dấu thì ghi đè đúng chỗ cũ */
+function ghiDau_(p, id, st) { ghiNhieuDau_(p, { [id]: st }); }
+function ghiNhieuDau_(p, moi) {
+  const kho = dauKho_(p.getProperties()), doi = {};
+  Object.keys(moi).forEach((id) => {
+    let x = kho.find((y) => y.m[id]) || kho.find((y) => JSON.stringify(y.m).length < DAU.coi);
+    if (!x) { x = { k: DAU.ten + (kho.reduce((n, y) => Math.max(n, Number(y.k.slice(DAU.ten.length)) || 0), 0) + 1), m: {} }; kho.push(x); }
+    x.m[id] = moi[id]; doi[x.k] = x.m;
+  });
+  Object.keys(doi).forEach((k) => p.setProperty(k, JSON.stringify(doi[k])));
+}
+
+/* mỗi lượt chạy: chuyển dòng kiểu cũ sang dòng gộp, bỏ dấu quá ZNS.keepDays ngày. chỉ chạy khi đang giữ khoá của guiZaloXacNhan */
 function donDauCu_(p, now) {
-  const all = p.getProperties();
-  Object.keys(all).filter((k) => k.indexOf("ZNS_") === 0 && k !== "ZNS_TEMPLATE_ID" && k !== "ZNS_CHI_GUI" && k !== "ZNS_BAT").forEach((k) => {
-    try { if (now - (JSON.parse(all[k]).at || 0) > ZNS.keepDays * 864e5) p.deleteProperty(k); } catch (e) { /* bỏ qua dòng lạ */ }
+  const han = now - ZNS.keepDays * 864e5, all = p.getProperties(), gop = docDau_(p), chuyen = {}, xoa = [];
+  Object.keys(all).filter(dauCuKey_).slice(0, DAU.chuyen).forEach((k) => {
+    let st = null; try { st = JSON.parse(all[k]); } catch (e) { return; }
+    if (!st || typeof st !== "object" || !st.at) return;                      // dòng lạ, không phải dấu của script: để nguyên
+    if ((st.at || 0) >= han) chuyen[k.slice(4)] = gop[k.slice(4)];
+    xoa.push(k);
+  });
+  if (Object.keys(chuyen).length) ghiNhieuDau_(p, chuyen);
+  xoa.forEach((k) => p.deleteProperty(k));
+  dauKho_(p.getProperties()).forEach((x) => {
+    const cu = Object.keys(x.m).filter((id) => (x.m[id].at || 0) < han);
+    if (!cu.length) return;
+    cu.forEach((id) => delete x.m[id]);
+    if (Object.keys(x.m).length) p.setProperty(x.k, JSON.stringify(x.m)); else p.deleteProperty(x.k);
   });
 }
 
@@ -782,7 +819,8 @@ function donDauCu_(p, now) {
  *
  * Script Properties:
  *   DIEM_MAU_ID  ID mẫu "báo điểm" sau khi Zalo duyệt. Chưa có dòng này thì không gửi gì
- *   DIEM_BAT     = co  → gửi cho mọi thành viên. Chưa có thì chỉ gửi cho số trong ZNS_CHI_GUI (chạy thử)
+ *   DIEM_BAT     = co  → gửi cho mọi thành viên. Chưa có thì chỉ gửi cho số trong ZNS_CHI_GUI (chạy thử).
+ *                bật tắt bằng cách chạy tay batZaloDiem() hoặc tatZaloDiem()
  * Script tự ghi thêm DIEM_DEM_<ngày>: ai của đêm đó đã nhận tin, chỉ lưu mã rút gọn, không lưu số điện thoại.
  * thuZaloDiem()   chạy tay, GỬI 1 TIN MẪU (số giả) tới số đầu tiên trong ZNS_CHI_GUI.
  * kiemZaloDiem()  chạy tay, chỉ đọc: các đêm vừa chốt sổ, ai đã nhận tin, ai chưa. Không gửi gì.
@@ -920,6 +958,18 @@ function thuZaloDiem() {
   const now = Date.now(), mau = mauDiem_(isoAdd_(todayVN_(), -1), { cong: 150, dung: 0 }, { tong: 240, next: { exp: congThang_(now, 2), n: 90 } }, "thu");
   const r = guiMau_(p, c, c.only[0], mau, "diemthu" + now);
   console.log(r.ok ? "đã gửi tin báo điểm thử tới " + an_(c.only[0]) + ". mở Zalo trên máy đó để xem." : "chưa gửi được: " + r.err);
+}
+
+/** Chạy tay: bật tin báo điểm cho mọi thành viên. Không phải thêm dòng trong Script Properties. */
+function batZaloDiem() {
+  PropertiesService.getScriptProperties().setProperty("DIEM_BAT", "co");
+  kiemZaloDiem();
+}
+
+/** Chạy tay: tắt tin báo điểm, chỉ còn số trong ZNS_CHI_GUI nhận (chạy thử). */
+function tatZaloDiem() {
+  PropertiesService.getScriptProperties().deleteProperty("DIEM_BAT");
+  kiemZaloDiem();
 }
 
 /** Chạy tay, CHỈ ĐỌC: 7 đêm gần nhất đã chốt sổ chưa, ai đã nhận tin báo điểm. Số khách đã che. */
