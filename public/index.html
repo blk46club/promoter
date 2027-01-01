@@ -480,6 +480,7 @@ table.ptstable{min-width:0}
 .nrow-h{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .nrow-h b{font-size:var(--fs-lead)}
 .nrow-h .muted{font-size:var(--fs-xs)}
+.nroi{flex-basis:100%;margin:0}
 .nrow input,.nrow select{min-height:44px}
 .nchips{display:flex;flex-wrap:wrap;gap:6px;align-content:start;padding-top:18px}
 .nchips .chip{min-height:36px;font-variant-numeric:tabular-nums}
@@ -3553,7 +3554,7 @@ function pointsOut(){
     <div class="err" role="alert">${esc(Q.msg)}</div>
     ${rows.length?`<div class="table"><table class="ptstable"><thead><tr><th>ngày</th><th>loại</th><th class="num">điểm</th><th>bill, lý do</th><th>hết hạn</th><th>người ghi</th></tr></thead><tbody>${rows.map(e=>`<tr>
       <td data-l="ngày">${esc(fmtDay(e.at))}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${ptsThat(e)}</td>
-      <td class="wide${e.amount||e.reason?"":" empty-m"}" data-l="bill, lý do">${e.amount?vnd(e.amount):""}${e.table?" · bàn "+esc(e.table):""}${e.reason?esc(e.reason):""}</td>
+      <td class="wide${e.amount||e.reason?"":" empty-m"}" data-l="bill, lý do">${[e.amount&&vnd(e.amount),ptaBill(e),e.table&&"bàn "+esc(e.table),e.reason&&esc(e.reason),e.bu&&"cộng bù "+esc(ptaLuc(e.bu))].filter(Boolean).join(" · ")}</td>
       <td class="${e.points>0?"":"empty-m"}" data-l="hết hạn">${e.points>0?esc(fmtDay(e.exp||ptsExp(e.at))):""}</td><td class="muted" data-l="người ghi">${esc(e.by||"")}</td></tr>`).join("")}</tbody></table></div>`
       :`<p class="note">chưa có dòng điểm nào.</p>`}
     <div class="rowbtns"><button type="button" class="ghostbtn danger" id="pqLeave">${Q.leave?"bấm lần nữa: xoá số và toàn bộ điểm":"khách xin rời chương trình"}</button></div>`;
@@ -3589,7 +3590,9 @@ function ptaNights(d,inP,now){
     return x}).filter(x=>x.doc||x.seats||x.L.length||x.J.length);
 }
 /* cu = phần đã trừ vào điểm quá hạn (Code.gs tách ra khi dọn sổ): cộng lại mới đúng số khách đã dùng */
-const ptsThat=x=>(Number(x.points)||0)-(Number(x.cu)||0),ptsSum=l=>l.reduce((t,x)=>t+ptsThat(x),0),ptaLuc=ms=>`${fmtHM(ms)} ${fmtDate(isoOfVN(ms))}`;
+const ptsThat=x=>(Number(x.points)||0)-(Number(x.cu)||0),ptsSum=l=>l.reduce((t,x)=>t+ptsThat(x),0),ptaLuc=ms=>`${fmtHM(ms)} ${fmtDate(isoOfVN(ms))}`,
+  // số bill kèm số cuối của mã phiếu, để đối với báo cáo máy bán hàng (anh Minh 2/1/2027)
+  ptaBill=e=>(e.bills||[]).length?`${e.bills.length} bill: ${e.bills.map(n=>esc(String(n).split("-").pop())).join(", ")}`:"";
 /* tự kiểm sổ điểm trong kỳ: chỉ trả về các câu báo lệch, rỗng = ổn */
 function ptaCheck(d,nights){
   const all=nights.flatMap(x=>x.L),earn=all.filter(x=>x.kind==="earn"&&x.amount),out=[];
@@ -3600,6 +3603,10 @@ function ptaCheck(d,nights){
   const mem=new Set(d.members.map(m=>m.phone||m.id)),la=all.filter(x=>!mem.has(x.phone));
   if(cho.length)out.push(`${cho.length} đêm có khách mà chưa chốt sổ: ${cho.map(x=>fmtDate(x.iso)).join(", ")}. khách các đêm này chưa được cộng điểm.`);
   if(lech.length)out.push(`số điểm không khớp tiền bill: ${ds(lech)}.`);
+  // bàn đã cộng theo phiếu mà phiếu khác của bàn đó (ghi lúc chốt sổ) chưa nằm trong lần cộng nào
+  nights.forEach(x=>{const ro=new Map(earn.filter(ptsRo).map(y=>[y.bookingId,y.table])),da=new Set(d.points.filter(y=>y.night===x.iso).flatMap(y=>y.bills||[])),sot={};
+    Object.entries(x.doc&&x.doc.bills||{}).forEach(([no,id])=>{if(ro.has(id)&&!da.has(no))(sot[ro.get(id)]||(sot[ro.get(id)]=[])).push(no.split("-").pop())});
+    const l=Object.entries(sot);if(l.length)out.push(`đêm ${fmtDate(x.iso)} có bill chưa cộng ở bàn đã có điểm: ${l.map(([t,n])=>`bàn ${t} (${n.sort().join(", ")})`).join(", ")}. vào chốt sổ đêm, cộng bù, bấm "thêm bill cho khách đã có điểm".`)});
   if(trung.length)out.push(`có bill được cộng hai lần: ${ds(trung)}.`);
   if(la.length)out.push(`có điểm ghi cho số chưa tham gia: ${ds(la)}. số này không nhận được tin zalo.`);
   return out;
@@ -3645,7 +3652,7 @@ const ptaDau=x=>`<p class="ptad"><b>đêm ${esc(demTen(x.iso))}</b> · ${x.seats
 function ptaDem(x,khach){
   const KIND={earn:"cộng theo bill",use:"dùng điểm",fix:"sửa tay"};
   return x&&x.L.length?`<div class="table"><table class="ptstable"><thead><tr><th>khách</th><th>loại</th><th>bill, lý do</th><th class="num">điểm</th></tr></thead><tbody>${x.L.slice().sort((a,b)=>a.at-b.at).map(e=>`<tr>
-      <td class="wide">${khach(e.phone)}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td data-l="bill, lý do">${[e.amount&&vnd(e.amount),e.table&&"bàn "+esc(e.table),e.reason&&esc(e.reason),e.bu&&"cộng bù "+esc(ptaLuc(e.bu))].filter(Boolean).join(" · ")||"trừ vào bill"}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${soVN(ptsThat(e))}</td></tr>`).join("")}</tbody></table></div>`
+      <td class="wide">${khach(e.phone)}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td data-l="bill, lý do">${[e.amount&&vnd(e.amount),ptaBill(e),e.table&&"bàn "+esc(e.table),e.reason&&esc(e.reason),e.bu&&"cộng bù "+esc(ptaLuc(e.bu))].filter(Boolean).join(" · ")||"trừ vào bill"}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${soVN(ptsThat(e))}</td></tr>`).join("")}</tbody></table></div>`
       :`<p class="note">đêm này chưa có dòng điểm nào.</p>`;
 }
 /* khách mới tham gia (anh Minh 1/1/2027: 17 khách mới mà chỉ 5 bill được cộng, phải xem được vì sao) */
@@ -3677,7 +3684,7 @@ function ptaMoi(d,x,khach){
   const B=S.bookings.filter(b=>!b.merged&&(b.seatedAt?nightIso(b.seatedAt):b.date)===x.iso),so=b=>normPhone(b.ptsPhone||b.phone);
   const R=x.J.map(m=>{
     const p=m.phone||m.id,e=coDiem(x,p),l=B.filter(b=>so(b)===p||normPhone(b.phone)===p||m.src&&m.src===banSrc(b)),b=l.find(b=>b.status==="seated")||l.find(b=>b.status!=="cancelled")||l[0];
-    return {m,p,...(e.length?{g:0,t:`+${ptsSum(e)} điểm, bill ${vnd(e.reduce((t,y)=>t+(Number(y.amount)||0),0))}${e[0].table?`, bàn ${e[0].table}`:""}`}
+    return {m,p,...(e.length?{g:0,t:`+${ptsSum(e)} điểm, ${e.reduce((t,y)=>t+(y.bills||[]).length,0)||1} bill, ${vnd(e.reduce((t,y)=>t+(Number(y.amount)||0),0))}${e[0].table?`, bàn ${e[0].table}`:""}`}
       :b?{g:1,t:viSao(x,b,p,m.joinedAt)}:{g:2,t:doc&&m.joinedAt>doc.closedAt?"tham gia sau lúc chốt sổ":"không có đơn nào mang số này, và không được gán bill lúc chốt sổ"})}});
   R.sort((a,b)=>a.g-b.g||a.m.joinedAt-b.m.joinedAt);
   const dem=g=>R.filter(y=>y.g===g).length,E=x.L.filter(e=>e.kind==="earn"),f=doc&&doc.file&&doc.file.bills||0,gan=doc?Object.keys(doc.bills||{}).length:0,cong=E.reduce((t,e)=>t+(e.bills||[]).length,0);
@@ -3806,10 +3813,11 @@ async function nightOpen(file){
       if(!w){w={key:"w"+(++N.walkN),b:null,raw:x.phone,phone:x.phone,onBill:true};N.walk.push(w)}
       (N.pick[w.key]||(N.pick[w.key]=[])).push(x.no)});
     if(done&&ghi){
-      // phiếu đã nằm trong một lần cộng (kể cả bàn cộng tay) thì cất đi. bàn chưa cộng giữ đúng các phiếu quản lý đã chọn lúc chốt
-      const co=new Set(N.rows.filter(x=>x.b.pts).map(x=>x.key)),khoa=new Set(ghi.flatMap(x=>x.bills||[]));
-      Object.entries(done.bills||{}).forEach(([no,id])=>{if(co.has(id))khoa.add(no)});
-      N.lock=r.bills.filter(x=>khoa.has(x.no)).length;r.bills=r.bills.filter(x=>!khoa.has(x.no));
+      // phiếu đã nằm trong một lần cộng thì cất đi. bàn chưa cộng giữ đúng các phiếu quản lý đã chọn lúc chốt.
+      // bàn đã cộng theo phiếu: chỉ khoá đúng các phiếu đã cộng, phiếu bị bỏ chọn lúc cộng bù thì trả lại (2/1/2027). bàn cộng tay: khoá cả bàn
+      const co=new Set(N.rows.filter(x=>x.b.pts).map(x=>x.key)),khoa=new Set(ghi.flatMap(x=>x.bills||[])),ro=new Set(ghi.filter(ptsRo).map(x=>x.bookingId));
+      Object.entries(done.bills||{}).forEach(([no,id])=>{if(co.has(id)&&!ro.has(id))khoa.add(no)});
+      N.xong=r.bills.filter(x=>khoa.has(x.no));N.lock=N.xong.length;r.bills=r.bills.filter(x=>!khoa.has(x.no));
       N.rows=N.rows.filter(x=>!co.has(x.key));co.forEach(k=>delete N.pick[k]);
       for(const k in N.pick)N.pick[k]=N.pick[k].filter(no=>!khoa.has(no));
       N.walk=N.walk.filter(x=>N.pick[x.key].length);
@@ -3828,11 +3836,13 @@ function nightChip(key,no,on){
 }
 /* khách tham gia trong đêm mà chưa có điểm và chưa nằm ở bàn nào: chọn theo số đuôi, khỏi gõ đủ 10 số.
    dòng "thêm bill" lúc cộng bù (row.them, anh Minh 2/1/2027): chọn trong các khách đã có điểm của đêm, khách chơi 2, 3 bill mà mới cộng 1 */
-const nightCo=()=>{const m={};(S.night.ghi||[]).forEach(x=>{const o=m[x.phone]||(m[x.phone]={ban:new Set(),pts:0});tablesIn(x.table).forEach(t=>o.ban.add(t));o.pts+=x.points||0});return m};
+const nightCo=()=>{const m={};(S.night.ghi||[]).forEach(x=>{const o=m[x.phone]||(m[x.phone]={ban:new Set(),pts:0,bills:[]});tablesIn(x.table).forEach(t=>o.ban.add(t));o.pts+=x.points||0;o.bills.push(...(x.bills||[]))});return m};
+// dòng cộng điểm ghi rõ từng phiếu, không có phần gõ tay
+const ptsRo=x=>!!(x.bookingId&&(x.bills||[]).length&&!x.hand);
 const tablesIn=t=>String(t||"").split("+").map(x=>x.trim()).filter(Boolean);
 function nightMoi(row){
   const N=S.night;if((row.b&&row.b.pts)||(row.phone&&N.members[row.phone]!==false))return "";
-  if(row.them)return `<label class="f">khách đã có điểm đêm này<select data-nmoi="${esc(row.key)}"><option value="">chọn số đuôi…</option>${Object.entries(nightCo()).map(([p,o])=>`<option value="${esc(p)}">${esc([phoneTail(p),[...o.ban].join(", "),`+${o.pts} điểm`].filter(Boolean).join(" · "))}</option>`).join("")}</select></label>`;
+  if(row.them)return `<label class="f">khách đã có điểm đêm này<select data-nmoi="${esc(row.key)}"><option value="">chọn số đuôi…</option>${Object.entries(nightCo()).map(([p,o])=>`<option value="${esc(p)}">${esc([phoneTail(p),[...o.ban].join(", "),o.bills.length&&o.bills.length+" bill",`+${o.pts} điểm`].filter(Boolean).join(" · "))}</option>`).join("")}</select></label>`;
   const co=new Set(N.rows.concat(N.walk).map(x=>x.phone).concat((N.ghi||[]).map(x=>x.phone),nightBookings(N.date).map(b=>b.pts&&b.pts.phone)));
   const l=(N.moi||[]).filter(m=>!co.has(m.phone)).sort((a,b)=>a.joinedAt-b.joinedAt);
   return l.length?`<label class="f">khách tham gia đêm này<select data-nmoi="${esc(row.key)}"><option value="">chọn số đuôi…</option>${l.map(m=>`<option value="${esc(m.phone)}">${esc(phoneTail(m.phone))} · ${esc(fmtHM(m.joinedAt))}</option>`).join("")}</select></label>`:"";
@@ -3845,17 +3855,22 @@ function nightRowHtml(row){
     cands=N.r.bills.filter(x=>areas.includes(lc(x.area))&&vnMs(x.close)>=from&&(!row.b.leftAt||vnMs(x.close)<=row.b.leftAt+NIGHT_SLACK)&&!taken.has(x.no)).map(x=>x.no);
     if(row.b.ptsHold&&!row.b.pts)cands.unshift("~tay");
   }
-  const co=row.them&&nightCo()[row.phone];
-  if(co){const k=[...co.ban].map(tableKey);cands=N.r.bills.filter(x=>x.table&&k.includes(tableKey(x.table))&&!taken.has(x.no)).map(x=>x.no)}
+  const co=row.them&&nightCo()[row.phone],b=x=>`${x.seq||x.no} (${hmOf(x.close)}, ${vnd(x.base)})`,cua=k=>N.r.bills.filter(x=>x.table&&k.includes(tableKey(x.table)));let roi="";
+  if(row.b&&!row.b.pts&&!picks.includes("~tay")){const con=cua(tablesOf(row.b).map(tableKey)).filter(x=>!taken.has(x.no)&&!picks.includes(x.no));
+    if(con.length)roi=`bàn này còn ${con.length} bill chưa chọn: ${con.map(b).join(", ")}. của khách này thì bấm cho sáng lên.`}
+  if(co){const k=[...co.ban].map(tableKey),cung=cua(k),giu=cung.filter(x=>taken.has(x.no)),con=cung.filter(x=>!taken.has(x.no)&&!picks.includes(x.no));
+    cands=cung.filter(x=>!taken.has(x.no)).map(x=>x.no);
+    // ghi rõ đã cộng những phiếu nào: bàn nhiều bill được gom một lần, nhìn số điểm thì tưởng mới có một bill (anh Minh 2/1/2027)
+    roi=[co.bills.length?`đã cộng ${co.bills.length} bill: ${(N.xong||[]).filter(x=>co.bills.includes(x.no)).map(b).join(", ")}.`:"",giu.length?`cùng bàn còn ${giu.map(b).join(", ")} đang nằm ở dòng khác bên trên.`:"",con.length?`bàn ${[...co.ban].join(", ")} còn ${con.length} bill chưa cộng, bấm vào để chọn.`:cands.length||giu.length||!k.length?"":`bàn ${[...co.ban].join(", ")} không còn bill nào chưa cộng.`].filter(Boolean).join(" ")}
   const shown=[...new Set([...picks,...cands])];
   const others=N.r.bills.filter(x=>!taken.has(x.no)&&!shown.includes(x.no));
   const head=row.b?`<b>bàn ${esc(tablesText(row.b)||"?")}</b><span class="muted">vào ${row.b.seatedAt?esc(fmtHM(row.b.seatedAt)):"?"}${row.b.leftAt?" · về "+esc(fmtHM(row.b.leftAt)):""}${row.b.guestName?" · "+esc(guestLabel(row.b)):""}</span>`
     :`<b>${row.them?"thêm bill":"khách không đặt bàn"}</b>${c.table?`<span class="muted">bàn ${esc(c.table)}</span>`:""}<button type="button" class="linkbtn" data-nx="${esc(row.key)}">bỏ dòng này</button>`;
   return `<div class="nrow${c.points?" on":""}">
-    <div class="nrow-h">${head}</div>
+    <div class="nrow-h">${head}${roi?`<p class="note nroi">${esc(roi)}</p>`:""}</div>
     <div class="nso"><label class="f">số tích điểm${row.onBill?" (ghi trên bill)":row.quet?" (quét mã của bàn)":""}<input inputmode="tel" maxlength="18" autocomplete="off" data-nph="${esc(row.key)}" value="${esc(row.raw)}">${row.was?`<small class="dhint">số lúc đặt bàn: ${esc(row.was)}</small>`:""}</label>
     ${nightMoi(row)}</div>
-    <div class="nchips" role="group" aria-label="phiếu của ${row.b?"bàn "+esc(tablesText(row.b)):"khách này"}">${shown.map(n=>nightChip(row.key,n,picks.includes(n))).join("")||`<span class="muted">${row.b&&row.b.pts?"bàn này đã cộng tay. phiếu của bàn chọn ở ô bên dưới để khỏi nằm trong phiếu chưa gán.":row.b?"không có phiếu khu này đóng sau giờ vào bàn":"chọn phiếu ở ô bên dưới"}</span>`}</div>
+    <div class="nchips" role="group" aria-label="phiếu của ${row.b?"bàn "+esc(tablesText(row.b)):"khách này"}">${shown.map(n=>nightChip(row.key,n,picks.includes(n))).join("")||`<span class="muted">${row.b&&row.b.pts?"bàn này đã cộng tay. phiếu của bàn chọn ở ô bên dưới để khỏi nằm trong phiếu chưa gán.":row.b?"không có phiếu khu này đóng sau giờ vào bàn":roi?"chỉ thêm khi chắc bill ở bàn khác cũng của khách này":"chọn phiếu ở ô bên dưới"}</span>`}</div>
     ${others.length?`<label class="f nadd">thêm phiếu khác<select data-nadd="${esc(row.key)}"><option value="">chọn phiếu…</option>${others.map(x=>`<option value="${esc(x.no)}">${esc(x.seq||x.no)} · ${esc(x.table||x.area)} · ${esc(hmOf(x.close))} · ${vnd(x.base)}</option>`).join("")}</select></label>`:""}
     <div class="nsum">${c.amount?vnd(c.amount):"chưa chọn phiếu"}${c.points?` → <b>+${c.points} điểm</b>`:c.amount&&!c.why?" → dưới 100.000đ, chưa có điểm":""}${c.why?`<span class="muted">${esc(c.why)}</span>`:""}</div>
   </div>`;
@@ -3876,7 +3891,7 @@ function nightBox(){
     const d=N.done,e=d.earned||[],x=N.buOk||[],thieu=(N.rows||[]).length;
     return `<section class="night" aria-label="chốt sổ đêm">${top}
       <div class="banner" data-kind="warn">đêm ${esc(fmtDate(N.date))} đã chốt lúc ${esc(fmtHM(d.closedAt))} ${esc(fmtDay(d.closedAt))}${d.by?" ("+esc(d.by)+")":""}: cộng ${e.reduce((s,x)=>s+(x.points||0),0)} điểm cho ${e.length} khách. tải lại file không cộng lần nữa. sai ở đâu thì sang mục "tra một khách", ghi dòng sửa điểm.</div>
-      ${x.length?`<p class="ok-msg" role="status">đã cộng bù: ${esc(x.map(y=>`số đuôi ${y.tail} +${y.points} điểm`).join(", "))}. ${N.buTin?"khách nhận tin báo điểm qua zalo, từ 10h tới 21h."+(N.buThem?" ai đã nhận tin của đêm này thì không có tin thứ hai.":""):"đã quá hạn gửi tin zalo của đêm này, khách chỉ có điểm."}</p>`:""}
+      ${x.length?`<p class="ok-msg" role="status">đã cộng bù: ${esc(x.map(y=>`số đuôi ${y.tail} +${y.points} điểm (${y.n} bill)`).join(", "))}. ${N.buTin?"khách nhận tin báo điểm qua zalo, từ 10h tới 21h."+(N.buThem?" ai đã nhận tin của đêm này thì không có tin thứ hai.":""):"đã quá hạn gửi tin zalo của đêm này, khách chỉ có điểm."}</p>`:""}
       ${e.length?`<div class="table"><table class="ptstable"><thead><tr><th>bàn</th><th>số đuôi</th><th class="num">tiền tính điểm</th><th class="num">điểm</th></tr></thead><tbody>${e.map(x=>`<tr><td data-l="bàn">${esc(x.table||"không đặt bàn")}</td><td data-l="số đuôi">${esc(x.tail||"")}</td><td class="num" data-l="tiền">${vnd(x.amount)}</td><td class="num" data-l="điểm">+${esc(x.points)}</td></tr>`).join("")}</tbody></table></div>`:""}
       ${N.ghi?`<p class="note">còn ${thieu} bàn có khách chưa được cộng điểm. khách tham gia bằng số khác số đặt bàn, bàn chưa chọn phiếu, hoặc khách có điểm rồi mà còn bill khác, thì cộng bù được.</p>`:""}
       <div class="rowbtns">${N.ghi?`<button type="button" class="cta" id="nightBu">cộng bù đêm ${esc(fmtDate(N.date))}</button>`:""}<button type="button" class="ghostbtn" id="nightOther">chọn file khác</button></div></section>`;
@@ -3886,7 +3901,7 @@ function nightBox(){
   const busy=Object.values(N.members).some(v=>v===undefined);
   return `<section class="night" aria-label="chốt sổ đêm">${top}
     ${bu?`<p class="note">chỉ còn các bàn chưa được cộng. ${N.lock?`${N.lock} phiếu đã cộng thì khoá, không hiện ở đây. `:""}chọn đúng khách ở bàn nào thì ghi vào bàn đó, mỗi bàn một số. điểm tính cho đêm ${esc(fmtDate(N.date))}.</p>`:""}
-    <p class="note">bill có ghi số điện thoại thì web đã ghép sẵn. bill chưa ghi: bấm chọn các phiếu của bàn đó (đối chiếu số phiếu trên máy bán hàng). gợi ý là phiếu cùng khu, đóng sau giờ vào bàn. một khách nhiều phiếu thì cộng tiền rồi mới tính điểm.</p>
+    <p class="note">bill có ghi số điện thoại thì web đã ghép sẵn. bill chưa ghi: bấm chọn các phiếu của bàn đó (đối chiếu số phiếu trên máy bán hàng). phiếu sáng là đã chọn, bấm lần nữa là bỏ chọn. gợi ý là phiếu cùng khu, đóng sau giờ vào bàn. một khách nhiều phiếu thì cộng tiền rồi mới tính điểm.</p>
     ${rows.length?rows.map(nightRowHtml).join(""):`<div class="empty"><b>đêm ${esc(fmtDate(N.date))} không có bàn nào đã xếp khách.</b><span>khách không đặt bàn mà có tham gia thì thêm dòng bên dưới.</span></div>`}
     <div class="rowbtns">${bu&&N.ghi&&N.ghi.length&&free.length?`<button type="button" class="ghostbtn" id="nightThem">+ thêm bill cho khách đã có điểm</button>`:""}<button type="button" class="ghostbtn" id="nightWalk">+ khách không đặt bàn có tham gia</button></div>
     <details class="nfree"${free.length&&free.length<=12?" open":""}><summary>phiếu chưa gán (${free.length}) · ${vnd(free.reduce((s,x)=>s+x.base,0))}: không cộng điểm</summary>
@@ -3959,8 +3974,8 @@ async function nightBu(entries,earned){
     if(trung.length)N.msg=`phiếu ${trung.join(", ")} vừa được cộng ở máy khác. chọn lại file để xem số mới.`;
     else{
       const tin=buTin(N),skipped=await S.db.addNight(N.date,entries,tin);
-      const moi=earned.filter(x=>!skipped.includes(x.id)),ids=new Set(moi.map(x=>x.id)),them=entries.filter(x=>ids.has(x.id)),nos=new Set(them.flatMap(x=>x.entry.bills));
-      N.ghi=N.ghi.concat(them.map(x=>x.entry));N.lock+=N.r.bills.filter(x=>nos.has(x.no)).length;N.r.bills=N.r.bills.filter(x=>!nos.has(x.no));
+      const moi=earned.filter(x=>!skipped.includes(x.id)).map(x=>({...x,n:entries.find(y=>y.id===x.id).entry.bills.length})),ids=new Set(moi.map(x=>x.id)),them=entries.filter(x=>ids.has(x.id)),nos=new Set(them.flatMap(x=>x.entry.bills));
+      N.ghi=N.ghi.concat(them.map(x=>x.entry));N.xong=(N.xong||[]).concat(N.r.bills.filter(x=>nos.has(x.no)));N.lock=N.xong.length;N.r.bills=N.r.bills.filter(x=>!nos.has(x.no));
       const them2=N.walk.some(x=>x.them&&(N.pick[x.key]||[]).some(no=>nos.has(no)));
       N.rows=N.rows.filter(x=>!ids.has("earn_"+x.key));N.walk=N.walk.filter(x=>!(N.pick[x.key]||[]).some(no=>nos.has(no)));
       for(const k in N.pick)N.pick[k]=N.pick[k].filter(no=>!nos.has(no));
