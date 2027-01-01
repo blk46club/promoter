@@ -261,6 +261,20 @@ function makeDb(staff) {
       tx.set(nr, { ...night, earned: night.earned.filter((x) => !skipped.includes(x.id)), skipped });
       return skipped;
     }),
+    // cộng bù (1/1/2027): các dòng đã cộng của một đêm, khách tham gia trong khoảng giờ, và ghi thêm dòng cho đêm đã chốt
+    nightPoints: async (date) => (await getDocs(query(collection(fs, "points"), where("night", "==", date)))).docs.map((d) => ({ ...d.data(), id: d.id })),
+    membersIn: async (a, z) => (await getDocs(query(collection(fs, "members"), where("joinedAt", ">=", a), where("joinedAt", "<", z)))).docs.map((d) => ({ ...d.data(), phone: d.id })),
+    addNight: (date, entries, tin) => runTransaction(fs, async (tx) => {
+      const refs = entries.map((x) => doc(fs, "points/" + x.id)), snaps = [], skipped = [];
+      for (const r of refs) snaps.push(await tx.get(r));
+      entries.forEach((x, i) => {
+        if (snaps[i].exists()) { skipped.push(x.id); return; }
+        tx.set(refs[i], x.entry);
+        if (x.entry.bookingId) tx.update(doc(fs, "bookings/" + x.entry.bookingId), { pts: { phone: x.entry.phone, amount: x.entry.amount, points: x.entry.points, at: x.entry.at }, updatedAt: x.entry.bu });
+      });
+      if (tin && skipped.length < entries.length) tx.update(doc(fs, "nights/" + date), { sent: false });
+      return skipped;
+    }),
     // khách rời chương trình: xoá hồ sơ và mọi dòng điểm của số đó
     leaveLoyalty: async (phone) => {
       const s = await getDocs(query(collection(fs, "points"), where("phone", "==", phone)));
