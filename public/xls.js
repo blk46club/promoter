@@ -177,13 +177,26 @@ function sheetRows(wb,off,sst){
 
 /* ---------- 3. đọc báo cáo bán hàng thành từng phiếu ---------- */
 const norm=s=>String(s??"").normalize("NFC").toLowerCase().replace(/\s+/g," ").trim();
-const COLS={phieu:["số phiếu"],close:["thời gian đóng"],area:["khu"],table:["bàn","số bàn","tên bàn","mã bàn"],amount:["thành tiền"],discount:["giảm giá"]};
+const COLS={phieu:["số phiếu"],close:["thời gian đóng"],area:["khu"],table:["bàn","số bàn","tên bàn","mã bàn"],amount:["thành tiền"],discount:["giảm giá"],phone:["số điện thoại","điện thoại","sđt","sđt khách","số khách"]};
 function num(v){
   if(typeof v==="number")return v;
   let s=String(v??"").replace(/\s/g,"");if(!s)return 0;
   if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,"");
   else if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,"").replace(",",".");
   const n=Number(s);return isFinite(n)?n:NaN;
+}
+/* thu ngân ghi số tích điểm của khách lên bill (31/12/2026): cột Bàn có thể là "C05", "C05 0900000001" hoặc chỉ "0900000001".
+   tách ra bàn và số. dãy số dài mà không phải số điện thoại thì báo để quản lý xem lại, không đoán. */
+const PHONE=/^(?:0|84)?([35789]\d{8})$/;
+function splitTable(v){
+  const s=String(v??"").normalize("NFC").trim(),t=s.replace(/^bàn\s*/i,""),c=t.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  let m=c.match(PHONE);if(m)return {table:"",phone:"0"+m[1]};
+  if(m=c.match(/^([A-Z]+\d+?)(0[35789]\d{8})$/))return {table:m[1],phone:m[2]};
+  if(m=c.match(/^(0[35789]\d{8})([A-Z]+\d+)$/))return {table:m[2],phone:m[1]};
+  m=t.match(/^([A-Z]+\d+)[^A-Z0-9]+(.*)$/i);const p=m&&m[2].replace(/\D/g,"").match(PHONE);
+  if(p)return {table:m[1],phone:"0"+p[1]};
+  if(c.replace(/\D/g,"").length>6)return {table:m?m[1]:"",phone:"",bad:s};
+  return {table:s,phone:""};
 }
 const pad=n=>String(n).padStart(2,"0");
 // giờ đóng phiếu: chữ "MM/DD/YYYY HH:MM:SS" (máy bán hàng ghi kiểu Mỹ) hoặc số ngày của Excel
@@ -221,7 +234,7 @@ function posBills(input,opt){
     const r=rows[i]||[],ph=String(r[col.phieu]??"").trim();
     if(!ph){const a=num(r[col.amount]);if(a)footer=a;continue}
     if(/^(ngày|ca)\s*:/i.test(ph)||(r[col.close]==null||r[col.close]==="")&&(r[col.amount]==null||r[col.amount]===""))continue; // dòng ghi ngày, ca
-    raw.push({ph,close:r[col.close],area:String(r[col.area]??"").trim(),table:col.table==null?"":String(r[col.table]??"").trim(),amount:num(r[col.amount]),discount:col.discount==null?0:num(r[col.discount]),row:i+1});
+    raw.push({ph,close:r[col.close],area:String(r[col.area]??"").trim(),...splitTable(col.table==null?"":r[col.table]),tel:col.phone==null?"":String(r[col.phone]??"").trim(),amount:num(r[col.amount]),discount:col.discount==null?0:num(r[col.discount]),row:i+1});
   }
   if(!raw.length)throw fail("empty","file không có phiếu nào");
   // ngày tháng trong giờ đóng: thử hai cách đọc, chọn cách khớp ngày kinh doanh (hoặc rạng sáng hôm sau)
@@ -240,13 +253,17 @@ function posBills(input,opt){
     let b=map.get(x.ph);
     if(!b){b={no:x.ph,seq:(x.ph.match(/(\d+)\s*$/)||[,""])[1],area:x.area,close:"",amount:0,discount:0,lines:0};if(col.table!=null)b.table="";map.set(x.ph,b)}
     if(x.table&&!b.table)b.table=x.table;
+    if(x.tel){const m=x.tel.replace(/\D/g,"").match(PHONE);if(m)x.phone="0"+m[1];else x.bad=x.tel}
+    if(x.phone&&!b.phone)b.phone=x.phone;
+    if(x.phone&&b.phone!==x.phone&&!b.telWarn){b.telWarn=1;warn.push(`phiếu ${b.seq||b.no} ghi hai số điện thoại khác nhau, web lấy số đầu`)}
+    if(x.bad&&!b.telWarn){b.telWarn=1;warn.push(`phiếu ${b.seq||b.no}: số điện thoại trên bill chưa đúng ("${x.bad.slice(0,30)}"), chọn tay bên dưới`)}
     if(b.area!==x.area&&!b.areaWarn){b.areaWarn=1;warn.push(`phiếu ${x.ph} có món ở hai khu (${b.area}, ${x.area})`)}
     const c=parseClose(x.close,order,date1904);if(c>b.close)b.close=c;
     b.amount+=x.amount;b.discount+=Math.abs(x.discount);b.lines++;
   }
   const bills=[],skipped=[];let sum=0;
   for(const b of map.values()){
-    delete b.areaWarn;
+    delete b.areaWarn;delete b.telWarn;
     sum+=b.amount;
     b.base=Math.max(0,Math.round(b.amount-b.discount));
     b.amount=Math.round(b.amount);b.discount=Math.round(b.discount);
@@ -266,5 +283,5 @@ function readPosFile(buf,opt){
   for(const sh of x.sheets){try{return {sheet:sh.name,...posBills({rows:sh.rows,date1904:x.date1904},opt)}}catch(e){lastErr=e}}
   throw lastErr;
 }
-g.BLKXLS={readXls,posBills,readPosFile,_num:num};
+g.BLKXLS={readXls,posBills,readPosFile,splitTable,_num:num};
 })(typeof window!=="undefined"?window:globalThis);

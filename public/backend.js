@@ -215,6 +215,8 @@ function makeDb(staff) {
       try { await setDoc(doc(fs, "members/" + phone), m); return "new"; }
       catch (e) { if (e && (e.code === "permission-denied" || /permission/i.test(String(e.message || "")))) return "had"; throw e; }
     },
+    // khách tick đồng ý nhận quảng cáo ở trang tham gia: mỗi số một dòng, khách chỉ tạo mới
+    adsOk: (phone, d) => setDoc(doc(fs, "adsOk/" + phone), d),
     // các hàm dưới chỉ quản lý dùng được (luật chặn khách)
     memberOf: async (phone) => { const s = await getDoc(doc(fs, "members/" + phone)); return s.exists() ? s.data() : null; },
     pointsOf: async (phone) => {

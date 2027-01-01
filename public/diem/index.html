@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
 <!-- trang khách xem thể lệ tích điểm: blk46.com/diem/ (thể lệ chung) và blk46.com/diem/<mã riêng> (điểm của một khách, link nằm trong nút của tin zalo).
      mã riêng là 32 ký tự ngẫu nhiên do Apps Script tạo (tools/apps-script/Code.gs). dữ liệu đọc từ diem/{mã}: chỉ có số điểm và ngày hết hạn,
-     không có tên, số điện thoại, tiền bill. đổi điểm chỉ làm tại quán nên có link cũng không dùng được điểm.
+     không có tên, số điện thoại, tiền bill. khách không có link thì gõ số, nhận mã 6 số qua zalo (doPost trong Code.gs), đúng mã thì trang nhớ mã riêng trên máy đó. đổi điểm chỉ làm tại quán nên có link cũng không dùng được điểm.
      firebase.json chuyển mọi địa chỉ /diem/... về trang này. màu và cỡ chữ chép từ :root của index.html, tools/kiem-token.cjs kiểm hai bên khớp nhau. -->
 <style>
 :root{
@@ -47,6 +47,20 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(60px,17vw
 .sub{margin:0;max-width:56ch}
 .go{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:var(--acid);text-decoration:none;font-family:var(--display);font-size:var(--fs-d-xs);letter-spacing:.06em;padding:0 28px;min-height:56px;margin-top:6px}
 .go:hover{background:var(--paper);color:var(--ink)}
+button.go{border:0;cursor:pointer;margin:0}
+button.go:disabled{background:var(--ink);color:var(--paper);cursor:default}
+.vao{display:grid;gap:10px;width:100%;max-width:560px;margin-top:6px}
+.vao label{display:grid;gap:8px;font-weight:700}
+.vao .o{display:grid;gap:10px}
+.vao input{width:100%;min-height:56px;margin:0;padding:0 16px;border:2px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);font:500 var(--fs-lg)/1.2 var(--body);font-variant-numeric:tabular-nums}
+.vao input::placeholder{color:var(--ink);opacity:.5;font-weight:400}
+#maO input{font-family:var(--display);font-weight:400;font-size:var(--fs-d-s);letter-spacing:.2em}
+#maO input::placeholder{letter-spacing:.2em}
+.vao p{margin:0;max-width:56ch}
+.vao .loi{font-weight:700}
+.lien{display:flex;flex-wrap:wrap;gap:4px 24px}
+.lien a,.lien button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font:700 var(--fs-body)/1.4 var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lien button:disabled{text-decoration:none;font-weight:500;cursor:default}
 .low{display:grid;gap:44px;padding-block:44px 48px}
 h2{margin:0 0 14px;font-family:var(--display);font-weight:400;font-size:var(--fs-d-s);letter-spacing:.02em;line-height:1.2;text-transform:uppercase}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -62,6 +76,8 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
 .tl li{padding:12px 0;border-top:1px solid var(--line);max-width:72ch}
 .all{border-top:1px solid var(--line);color:var(--concrete);font-size:var(--fs-ui)}
 .all p{margin:0;padding-block:20px 28px}
+@media (hover:none){.go:hover{background:var(--ink);color:var(--acid)}}
+@media (min-width:600px){.vao .o{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
 @media (min-width:900px){
   .fly .wrap{padding-block:48px 60px}
   .low{grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 72px;padding-block:60px 72px}
@@ -73,12 +89,25 @@ ol li::before{content:counter(b);font-family:var(--display);font-size:var(--fs-x
 <body>
 <header class="top"><div class="wrap"><a class="mark" href="/" aria-label="BLK46, về trang chính"><img src="/brand/blk46.svg" alt="BLK46" width="128" height="18"></a><a class="hbook" href="/#book">ĐẶT BÀN</a></div></header>
 <main>
-  <section class="fly" aria-live="polite"><div class="wrap">
+  <section class="fly"><div class="wrap">
     <p class="pre" id="pre" hidden></p>
     <h1 id="to">tích điểm</h1>
-    <p class="lead" id="lead">mỗi 100.000đ trên bill được 3 điểm. điểm cộng dồn qua từng lần tới, dùng hết hay một phần đều được.</p>
+    <p class="lead" id="lead" aria-live="polite">mỗi 100.000đ trên bill được 3 điểm. điểm cộng dồn qua từng lần tới, dùng hết hay một phần đều được.</p>
     <p class="sub" id="sub" hidden></p>
+    <form class="vao" id="soO" hidden novalidate>
+      <div class="o"><label>số điện thoại đã tích điểm<input id="so" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="vd 09xx xxx xxx" aria-describedby="soLoi"></label><button class="go" id="xin">XEM ĐIỂM</button></div>
+      <p class="loi" id="soLoi" role="alert"></p>
+      <p id="soY">mã 6 số gửi qua zalo của số này, không cần mật khẩu.</p>
+      <div class="lien"><a href="/#tham-gia">chưa có điểm? tham gia ở đây</a></div>
+    </form>
+    <form class="vao" id="maO" hidden novalidate>
+      <div class="o"><label>mã 6 số<input id="maV" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" aria-describedby="maLoi"></label><button class="go" id="vao">VÀO</button></div>
+      <p class="loi" id="maLoi" role="alert"></p>
+      <p>không thấy mã thì số này có thể chưa tham gia tích điểm, hoặc chưa có zalo.</p>
+      <div class="lien"><button type="button" id="lai"></button><button type="button" id="khac">đổi số khác</button></div>
+    </form>
     <a class="go" id="go" href="/#tham-gia">THAM GIA</a>
+    <div class="lien" id="raO" hidden><button type="button" id="ra">thoát khỏi máy này</button></div>
   </div></section>
   <div class="wrap low">
     <section id="han" hidden>
@@ -126,18 +155,74 @@ function hien(lo,at,thu){
     tong?`bằng ${so(tong*DIEM)}đ trừ vào bill. dùng hết hay một phần đều được.`:"chưa có điểm nào còn hạn. bill lần tới lại được cộng.",
     (tong?`${so(cac[0][1])} điểm hết hạn ngày ${cac[0][0]}. `:"")+`tính tới ${gio(at)} ngày ${ngay(at)}.`,"ĐẶT BÀN","/#book");
 }
-const ma=decodeURIComponent(location.pathname.replace(/^\/diem\/?/,"").replace(/(index\.html)?\/?$/,""));
-if(ma==="thu"){const n=Date.now();hien([[90,n+61*864e5],[150,n+182*864e5]],n,true)}
-else if(ma){
+/* ---------- xem điểm trên web ----------
+   DN_URL: link ứng dụng web của Code.gs (phần "Đăng nhập xem điểm"). để trống thì trang không hiện ô gõ số.
+   máy đã vào được thì nhớ mã trang riêng ở MAY, lần sau mở blk46.com/diem là thấy điểm luôn */
+const DN_URL="",MAY="blk46:diem",MA=/^[0-9a-f]{32}$/;
+const nho=v=>{try{if(v===undefined)return localStorage.getItem(MAY)||"";v?localStorage.setItem(MAY,v):localStorage.removeItem(MAY)}catch(_){}return ""};
+const LE={to:$("to").textContent,lead:$("lead").textContent},QUA_TIN="mở tin báo điểm của blk46 trong zalo, bấm nút trong tin để xem điểm.";
+/* đọc trang điểm riêng. trả "co" = đã hiện, "khong" = mã không còn dùng được, "mang" = chưa tải được */
+async function doc(ma){
   ghi("ĐIỂM CỦA BẠN","…","đang tải số điểm.","","ĐẶT BÀN","/#book");
-  const hong=()=>ghi("ĐIỂM CỦA BẠN","hỏi quầy","link này không còn dùng được. đọc số điện thoại cho quầy thu ngân để xem điểm.","","ĐẶT BÀN","/#book");
-  if(!/^[0-9a-f]{32}$/.test(ma))hong();
-  else try{
+  try{
     const {firebaseConfig:c}=await import("/firebase-config.js");
     const r=await fetch(`https://firestore.googleapis.com/v1/projects/${c.projectId}/databases/(default)/documents/diem/${ma}?key=${c.apiKey}`);
-    if(r.status===404||r.status===403)hong();
-    else{const f=(await r.json()).fields;hien(JSON.parse(f.lo.stringValue),Number(f.at.integerValue||f.at.doubleValue))}
-  }catch(_){ghi("ĐIỂM CỦA BẠN","chưa tải được","kiểm tra mạng rồi mở lại link này.","","ĐẶT BÀN","/#book")}
+    if(r.status===404||r.status===403)return "khong";
+    const f=(await r.json()).fields;hien(JSON.parse(f.lo.stringValue),Number(f.at.integerValue||f.at.doubleValue));return "co";
+  }catch(_){ghi("ĐIỂM CỦA BẠN","chưa tải được","kiểm tra mạng rồi mở lại trang này.","","ĐẶT BÀN","/#book");return "mang"}
+}
+/* trang chung: thể lệ, và ô gõ số nếu đã bật đăng nhập */
+function chung(loi){
+  $("pre").hidden=$("han").hidden=$("raO").hidden=$("maO").hidden=true;$("tyle").hidden=true;
+  $("to").textContent=LE.to;$("lead").textContent=LE.lead;
+  $("sub").textContent="đã có điểm thì "+QUA_TIN;$("sub").hidden=!!DN_URL;
+  $("soO").hidden=!DN_URL;$("go").hidden=!!DN_URL;$("go").textContent="THAM GIA";$("go").href="/#tham-gia";
+  $("soLoi").textContent=loi||"";$("soY").hidden=false;
+}
+let sdt="",gio60=0;
+const LOI={so:"số điện thoại chưa đúng: 10 số, bắt đầu bằng 0.",tran:"web đang tạm ngừng gửi mã. "+QUA_TIN,dem:"giờ này zalo chưa cho gửi mã, từ 7h sáng lấy mã được. cần xem ngay thì "+QUA_TIN,
+  nhieu:"số này vừa lấy mã 3 lần, 6 tiếng nữa mới lấy tiếp được. "+QUA_TIN,ban:"đang nhiều người lấy mã cùng lúc. chờ một phút rồi thử lại.",mang:"chưa gửi được. kiểm tra mạng rồi thử lại.",het:"mã đã hết hạn hoặc nhập sai quá 5 lần. lấy mã mới nhé."};
+LOI.tat=LOI.tran;
+const loi=r=>r.loi==="sai"?`mã chưa đúng, còn ${r.con} lần nhập.`:LOI[r.loi]||LOI.mang;
+const goi=async b=>{try{const r=await fetch(DN_URL,{method:"POST",body:JSON.stringify(b)});return await r.json()}catch(_){return {loi:"mang"}}};
+const bam=(nut,dang)=>{const e=$(nut),cu=e.textContent;e.disabled=true;e.textContent=dang;return ()=>{e.disabled=false;e.textContent=cu}};
+function dem(giay){
+  clearInterval(gio60);const het=Date.now()+giay*1e3,b=$("lai");
+  const ve=()=>{const c=Math.ceil((het-Date.now())/1e3);b.disabled=c>0;b.textContent=c>0?`gửi lại mã sau ${c} giây`:"gửi lại mã";if(c<=0)clearInterval(gio60)};
+  ve();gio60=setInterval(ve,500);
+}
+async function xin(nut,dang,choLoi){
+  const xong=bam(nut,dang),r=await goi({v:"xin",so:sdt});xong();
+  if(!r.ok&&r.loi!=="cho"){$(choLoi).textContent=loi(r);$("soY").hidden=/^(tran|tat|dem)$/.test(r.loi);return}
+  $("soO").hidden=true;$("maO").hidden=false;$("pre").textContent="MÃ GỬI QUA ZALO";$("pre").hidden=false;$("to").textContent="nhập mã";
+  $("lead").textContent=`mở zalo của số ${sdt.replace(/^(\d{4})(\d{3})(\d{3})$/,"$1 $2 $3")}, lấy mã 6 số blk46 vừa gửi. mã dùng được 5 phút.`;
+  $("maLoi").textContent="";$("maV").value="";dem(r.cho||60);$("maV").focus();
+}
+$("soO").onsubmit=e=>{e.preventDefault();
+  let d=$("so").value.replace(/\D/g,"");if(/^84\d{9}$/.test(d))d="0"+d.slice(2);else if(/^[1-9]\d{8}$/.test(d))d="0"+d;
+  if($("xin").disabled)return;if(!/^0\d{9}$/.test(d)){$("soLoi").textContent=LOI.so;$("so").focus();return}
+  sdt=d;$("soLoi").textContent="";xin("xin","ĐANG GỬI…","soLoi")};
+$("lai").onclick=()=>{$("maLoi").textContent="";xin("lai","đang gửi…","maLoi")};
+$("khac").onclick=()=>{clearInterval(gio60);chung();$("so").focus()};
+$("maV").oninput=()=>{const v=$("maV").value.replace(/\D/g,"").slice(0,6);$("maV").value=v;if(v.length===6)$("maO").requestSubmit()};
+$("maO").onsubmit=async e=>{e.preventDefault();if($("vao").disabled)return;
+  const v=$("maV").value;if(v.length!==6){$("maLoi").textContent="mã có 6 số.";return}
+  $("maLoi").textContent="";const xong=bam("vao","ĐANG KIỂM…"),r=await goi({v:"vao",so:sdt,ma:v});xong();
+  if(!r.ok||!MA.test(r.ma||"")){$("maLoi").textContent=loi(r);if(r.loi==="sai"){$("maV").value="";$("maV").focus()}return}
+  clearInterval(gio60);$("maO").hidden=true;nho(r.ma);cua(r.ma)};
+$("ra").onclick=()=>{nho("");if(location.pathname.replace(/\/$/,"")!=="/diem")history.replaceState(null,"","/diem/");chung()};
+/* trang điểm của máy đã nhớ. mã không còn dùng được (khách đã rời chương trình) thì quên đi */
+async function cua(ma){
+  $("go").hidden=false;const r=await doc(ma);
+  if(r==="khong"){nho("");chung(DN_URL?"máy này cần đăng nhập lại.":"")}else $("raO").hidden=r!=="co";
+}
+const ma=decodeURIComponent(location.pathname.replace(/^\/diem\/?/,"").replace(/(index\.html)?\/?$/,""));
+if(ma==="thu"){const n=Date.now();hien([[90,n+61*864e5],[150,n+182*864e5]],n,true)}
+else if(!ma)MA.test(nho())?cua(nho()):chung();
+else{
+  const r=MA.test(ma)?await doc(ma):"khong";
+  if(r==="co"){if(!nho())nho(ma);$("raO").hidden=nho()!==ma}
+  else if(r==="khong")ghi("ĐIỂM CỦA BẠN","hỏi quầy","link này không còn dùng được. đọc số điện thoại cho quầy thu ngân để xem điểm.","","ĐẶT BÀN","/#book");
 }
 </script>
 </body>

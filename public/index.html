@@ -593,13 +593,16 @@ nav.tabs{align-items:center}
 body.v-lineup .hbook,body.v-photo .hbook{display:inline-flex}
 .hbook:hover{background:var(--paper)}
 /* đầu trang luôn một hàng: "photo moment" rút còn "photo" khi hẹp. máy quản lý đã đăng nhập (có mục quản lý) thì ẩn mục này dưới 900px */
-@media (max-width:899px){nav.tabs:has(#adminTab:not([hidden])) .hpm{display:none}}
+@media (max-width:899px){nav.tabs:has(#adminTab:not([hidden])) :is(.hpm,.hpt){display:none}}
 @media (max-width:699px){body.v-photo nav.tabs:has(#adminTab:not([hidden])) a[data-tab="lineup"]{display:none}}
-@media (max-width:819px){.hpm span{display:none}}
-@media (min-width:700px) and (max-width:739px){nav.tabs a{padding-inline:9px}}
+@media (max-width:859px){.hpm span{display:none}}
+@media (min-width:700px) and (max-width:819px){nav.tabs a{padding-inline:8px}}
+@media (min-width:700px) and (max-width:739px){nav.tabs a{padding-inline:5px;letter-spacing:.02em}}
 @media (max-width:699px){nav.tabs a.hx{display:none}body.v-lineup nav.tabs a[data-tab="lineup"],body.v-photo .hpm{display:none}}
-@media (max-width:374px){header.top .wrap{gap:10px}nav.tabs a{padding-inline:4px}}
-@media (max-width:354px){.hpm,body.v-photo nav.tabs a[data-tab="lineup"]{display:none}}
+@media (max-width:429px){header.top .wrap{gap:8px}nav.tabs{gap:2px}nav.tabs a{padding-inline:5px}.mark{gap:5px}.hbook{margin-left:4px;padding-inline:11px}}
+@media (max-width:429px){body.v-photo nav.tabs a[data-tab="lineup"]{display:none}}
+@media (max-width:389px){.hpm{display:none}}
+@media (max-width:344px){.hpt{display:none}}
 
 /* tờ rơi đầu trang, hướng "tờ flyer vàng" (anh Minh chọn 10/11): nền vàng, chữ đen, tràn hết bề ngang.
    nội dung theo đêm đang chọn ở dải tuần ngay bên dưới (mặc định là đêm đang nói tới) */
@@ -1062,6 +1065,9 @@ body.paper .tk .tqb[aria-pressed="true"]{background:var(--ink);color:var(--paper
 body.paper .tk .tqb:hover:not(:disabled){background:var(--acid);color:var(--ink)}
 body.paper .tk .tqb:disabled{opacity:.3;cursor:not-allowed}
 body.paper .tk .dhint{font-size:var(--fs-sm);color:var(--muted-p)}
+.tk .adok{display:grid;grid-template-columns:24px 1fr;gap:2px 12px;align-items:start;min-height:44px;font-size:var(--fs-ui);line-height:1.45;color:var(--ink);text-transform:none;cursor:pointer}
+.tk .adok input{width:24px;height:24px;margin:0;accent-color:var(--ink);cursor:pointer}
+.tk .adok small{grid-column:2;font-size:var(--fs-sm);color:var(--muted-p)}
 body.paper .tk .load-note{color:var(--bad-p);font-size:var(--fs-ui)}
 body.paper .tk .ln-any{color:var(--ink)}
 body.paper .tk .hold-note{background:var(--acid);color:var(--ink);padding:10px 12px;font-size:var(--fs-ui)}
@@ -1117,6 +1123,7 @@ body.paper .prv-item .tag{border-color:var(--ink);border-radius:0}
 /* gửi xong: vé đen */
 body.paper .done{background:var(--ink);color:var(--paper);padding:28px 20px 32px;margin-top:24px;box-shadow:inset 0 0 0 3px var(--ink)}
 body.paper .done .lede{color:var(--paper)}
+.join-num{margin:0;font-family:var(--display);font-size:var(--fs-d-l);line-height:1.15;color:var(--acid);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 body.paper .done .eyebrow{color:var(--concrete)}
 body.paper .done .tk-row{border:3px solid var(--paper);margin:8px 0}body.paper .done .tk-row p{border-color:var(--paper)}
 @media (min-width:700px){body.paper .done{padding:40px 40px 44px;max-width:760px}}
@@ -1169,6 +1176,7 @@ body.paper .cta.cta-line:hover{background:transparent;color:inherit;opacity:.8}
       <a href="#lineup" data-tab="lineup">lineup</a>
       <a class="hx" href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a>
       <a class="hpm" href="#photo" data-tab="photo" aria-label="photo moment">photo<span> moment</span></a>
+      <a class="hpt" href="diem/" aria-label="tích điểm">điểm</a>
       <a class="hx" href="tel:0852839239">0852 839 239</a>
       <a href="#admin" data-tab="admin" id="adminTab" hidden>quản lý</a>
       <button type="button" class="hbook" data-go="book">ĐẶT BÀN</button>
@@ -1188,7 +1196,7 @@ body.paper .cta.cta-line:hover{background:transparent;color:inherit;opacity:.8}
   <div class="wrap">
     <img class="fmark" src="brand/blk46.svg" alt="BLK46®" width="156" height="22">
     <p class="fline">mỗi tối một bữa tiệc. mang năng lượng tới, phần còn lại để blk.</p>
-    <p class="finfo">tầng 1, 46 mã mây, hà nội · <a href="https://share.google/SntJEvVotOjQeHLYL" target="_blank" rel="noopener">xem bản đồ</a><span class="grate"><span class="gsep" aria-hidden="true"> · </span><b>★ 4,9</b> trên google · 271 đánh giá</span><!-- điểm google maps đọc ngày 18/12/2026 (ảnh anh Minh gửi), gõ tay: số đổi thì sửa ở đây --><br>thứ 2, 4, 5, chủ nhật: <span class="nw">21h – 3h sáng</span><br>thứ 6, thứ 7: <span class="nw">21h – 4h sáng</span> · nghỉ thứ 3<br>hotline <a href="tel:0852839239">0852 839 239</a> · <a href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a> · <a href="#photo">photo moment</a></p>
+    <p class="finfo">tầng 1, 46 mã mây, hà nội · <a href="https://share.google/SntJEvVotOjQeHLYL" target="_blank" rel="noopener">xem bản đồ</a><span class="grate"><span class="gsep" aria-hidden="true"> · </span><b>★ 4,9</b> trên google · 271 đánh giá</span><!-- điểm google maps đọc ngày 18/12/2026 (ảnh anh Minh gửi), gõ tay: số đổi thì sửa ở đây --><br>thứ 2, 4, 5, chủ nhật: <span class="nw">21h – 3h sáng</span><br>thứ 6, thứ 7: <span class="nw">21h – 4h sáng</span> · nghỉ thứ 3<br>hotline <a href="tel:0852839239">0852 839 239</a> · <a href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a> · <a href="#photo">photo moment</a> · <a href="diem/">tích&nbsp;điểm</a></p>
     <nav class="soc" id="socLinks" aria-label="mạng xã hội của quán"></nav>
   </div>
 </footer>
@@ -1542,9 +1550,16 @@ function fx(step){
 }
 /* gửi kèm nguồn; luật firebase cũ (chưa dán luật 13/11) không nhận ô src thì gửi lại không có src, khách không bị lỗi */
 async function withSrc(send,doc){
-  try{return await send({...doc,src:SRC})}
-  catch(e){if(e&&(e.code==="permission-denied"||/permission/i.test(String(e.message||""))))return send(doc);throw e}
+  const {ads,...cu}=doc,chan=e=>!!e&&(e.code==="permission-denied"||/permission/i.test(String(e.message||"")));
+  try{return await send({...doc,src:SRC})}catch(e){if(!chan(e))throw e}
+  if(ads)try{return await send({...cu,src:SRC})}catch(e){if(!chan(e))throw e} // luật cũ chưa nhận ô ads (30/12): vẫn nhận đơn, chỉ không ghi khách đã tick
+  return send(cu);
 }
+/* ô tick trong form đặt bàn: khách đồng ý cho quán dùng số để chạy quảng cáo (anh Minh 30/12/2026, Luật 91/2025 điều 9 và 28).
+   không tick sẵn, không bắt buộc. đơn lưu ads = số bản của câu khách đã đọc, cùng createdAt làm bằng chứng.
+   đổi câu thì tăng ADS_V và thêm câu mới vào CAU_QC trong Code.gs, giữ nguyên câu cũ ở đó */
+const ADS_V=1,ADS_TXT="cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram, khoảng vài lần mỗi tuần.";
+const adsBox=(id,on)=>`<label class="adok"><input type="checkbox" id="${id}" ${on?"checked":""}><span>${ADS_TXT}</span><small>không bắt buộc. đổi ý thì gọi ${callUs}.</small></label>`;
 document.addEventListener("click",e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href^="tel:"]');if(a)fx("goi")});
 /* khách ở lại web bao lâu (anh Minh 27/12): chỉ cộng giây lúc web đang mở trước mặt khách (tab ẩn, khoá máy thì dừng).
    qua mốc nào thì cộng 1 vào bước đó, 1 lần / phiên như các bước khác. báo cáo tuần tính ra khách ở lại bao lâu */
@@ -2494,11 +2509,12 @@ function joinQrFor(b){
 }
 const PTS_ROW=`<div class="tk-row"><p>100K = ${PTS_GAIN} ĐIỂM</p><p>1 ĐIỂM = 1.000Đ</p><p>CỘNG DỒN 6 THÁNG</p></div>`;
 function renderJoin(){
-  if(!S.join)S.join={phone:"",err:"",busy:false,done:false,tail:""};
+  if(!S.join)S.join={phone:"",err:"",busy:false,done:false,num:""};
   const J=S.join;
   if(J.done){
-    app.innerHTML=`<section class="done"><div class="eyebrow">đã vào sổ điểm · số đuôi ${esc(J.tail)}</div><h1 class="display done-hold">ĐÃ THAM GIA<span class="y">.</span></h1>
-      <p class="lede">bill tối nay được cộng điểm sau khi hết đêm. bàn đặt bằng số khác thì đọc số này cho quản lý.</p>
+    app.innerHTML=`<section class="done"><div class="eyebrow">đã vào sổ điểm</div><h1 class="display done-hold">ĐÃ THAM GIA<span class="y">.</span></h1>
+      <p class="join-num">${esc(J.num)}</p>
+      <p class="lede">lúc tính tiền, đưa số này cho nhân viên để được cộng điểm. 10h sáng hôm sau quán nhắn điểm qua zalo.</p>
       ${PTS_ROW}
       <div class="rowbtns"><a class="cta" href="diem/">xem thể lệ</a><a class="cta cta-line" href="#lineup">về trang chính</a><button type="button" class="linkbtn" id="joinAgain">thêm số khác</button></div></section>`;
     document.getElementById("joinAgain").onclick=()=>{S.join=null;render()};return}
@@ -2512,12 +2528,14 @@ function renderJoin(){
         <label class="f wide">số điện thoại có zalo *<input id="j_phone" required inputmode="tel" maxlength="18" autocomplete="tel" placeholder="vd 09xx xxx xxx" value="${esc(J.phone)}"></label>
       </div>
       <div class="err" id="jErr" role="alert">${esc(J.err)}</div>
+      ${adsBox("j_ads",J.ads)}
       <p class="join-ok" id="joinOk">${esc(JOIN_TEXT[JOIN_V])}</p>
       <button class="cta" type="submit" aria-describedby="joinOk" ${!can||J.busy?"disabled":""}>${J.busy?"ĐANG GỬI…":"THAM GIA"}</button>
       <p class="tk-after"><a href="diem/">xem thể lệ và cách dùng điểm</a></p>
     </form>
   </section></div>`;
   const ph=document.getElementById("j_phone");ph.oninput=()=>{J.phone=ph.value};
+  const jq=document.getElementById("j_ads");jq.onchange=()=>{J.ads=jq.checked};
   document.getElementById("joinForm").onsubmit=async ev=>{
     ev.preventDefault();J.phone=val("j_phone");
     const phone=normPhone(J.phone);
@@ -2526,8 +2544,10 @@ function renderJoin(){
     try{
       // máy quản lý đọc được sổ: số đã có thì thôi, không ghi đè ngày tham gia cũ
       if(!(S.canEdit&&await S.db.memberOf(phone)))await S.db.joinLoyalty(phone,{phone,joinedAt:Date.now(),consent:JOIN_V,...(SRC?{src:SRC}:{})});
+      // ô quảng cáo ghi riêng (adsOk/{sđt}): khách cũ quét lại cũng tick được, ghi lỗi thì việc tham gia vẫn xong
+      if(J.ads&&S.db.adsOk)await S.db.adsOk(phone,{phone,ads:ADS_V,at:Date.now()}).catch(()=>{});
       S.memberSeen[phone]=true;
-      Object.assign(J,{busy:false,done:true,tail:phoneTail(phone),phone:""});render();
+      Object.assign(J,{busy:false,done:true,num:phone.replace(/^(\d{4})(\d{3})(\d{3})$/,"$1 $2 $3"),phone:""});render();
     }catch(_){J.busy=false;J.err="chưa gửi được, kiểm tra mạng rồi bấm lại.";render()}
   };
 }
@@ -2646,7 +2666,7 @@ function armDepPay(B){
 }
 function renderBook(idolId){
   const B=S.book;idolId=idolId||"";const anyone=!idolId; // anyone = khách không chọn promoter, quán xếp người
-  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(bookFrom(),idolId)?addDaysIso(bookFrom(),1):bookFrom()),time:"",guests:"",note:"",table:"",doneTable:"",doneUntil:0,doneId:"",doneDep:null,doneDate:"",err:"",tErr:false,busy:false,done:false,fromVoucher:null})}
+  if(B.idolKey!==idolId){Object.assign(B,{idolKey:idolId,idolIds:anyone?[]:[idolId],salutation:"",guestName:"",phone:"",dateText:isoToDM(!anyone&&loadFull(bookFrom(),idolId)?addDaysIso(bookFrom(),1):bookFrom()),time:"",guests:"",note:"",ads:false,table:"",doneTable:"",doneUntil:0,doneId:"",doneDep:null,doneDate:"",err:"",tErr:false,busy:false,done:false,fromVoucher:null})}
   if(S.wantDate&&B.wantFor!==S.wantDate){B.wantFor=S.wantDate;if(S.wantDate>=bookFrom())B.dateText=isoToDM(S.wantDate)}
   const i=anyone?{id:"",stageName:"BLK46"}:idolById(idolId);
   if(!anyone&&(!i||!isPublic(i))){app.innerHTML=`${banner()}<a class="back" href="#lineup">← về lineup</a><div class="empty" style="margin-top:20px"><b>${S.loaded.idols?"không tìm thấy promoter này.":"đang tải…"}</b></div>`;return}
@@ -2676,6 +2696,7 @@ function renderBook(idolId){
       <div class="dep" id="depBox" hidden></div>
       <div class="f tpick-f"><span>chọn bàn muốn ngồi - bấm vào bàn trong hình <span id="tReq">(không bắt buộc)</span></span>${tableMap(B.table)}</div>
       <label class="f">ghi chú<input id="b_note" maxlength="160" value="${esc(B.note)}" placeholder="sinh nhật, khách nước ngoài…"></label>
+      ${adsBox("b_ads",B.ads)}
       <div class="err" id="bErr" role="alert">${esc(B.err)}</div>
       <button class="cta" type="submit" ${!can||B.busy?"disabled":""}>${B.busy?"ĐANG GỬI…":"GỬI YÊU CẦU ĐẶT BÀN"}</button>
       <div class="book-help"><span>ngại điền gọi ngay <a class="call-nu" href="tel:${HOTLINE}">${HOTLINE_SHOW}</a></span><a href="${MENU_URL}" target="_blank" rel="noopener">xem menu</a>${anyone?"":`<button type="button" id="shareIdol">gửi link ${esc(i.stageName)} cho bạn</button><span id="shareMsg" role="status"></span>`}</div>
@@ -2689,7 +2710,7 @@ function renderBook(idolId){
     try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(url);if(msg)msg.textContent="đã copy link."}
     catch(e){if(e&&e.name==="AbortError")return;if(msg)msg.textContent=url}
   }}
-  const sync=()=>{B.guestName=val("b_name");B.phone=val("b_phone");B.dateText=val("b_date");B.time=val("b_time");B.guests=val("b_guests");B.note=val("b_note")};
+  const sync=()=>{B.guestName=val("b_name");B.phone=val("b_phone");B.dateText=val("b_date");B.time=val("b_time");B.guests=val("b_guests");B.note=val("b_note");B.ads=document.getElementById("b_ads").checked};
   fx("form");{const bf=document.getElementById("bookForm");if(bf){bf.addEventListener("input",()=>fx("dien"));bf.addEventListener("click",ev=>{if(ev.target.closest(".bsal,.tqb,.tspot"))fx("dien")})}}
   app.querySelectorAll(".bsal").forEach(x=>x.onclick=()=>{sync();B.salutation=x.dataset.v;B.err="";render()});
   app.querySelectorAll(".tspot").forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(HOLDS.taken.has(t))return;B.table=B.table===t?"":t;paintMap(B)});
@@ -2730,7 +2751,7 @@ function renderBook(idolId){
     {const n=overCap(date,table,B.guests);if(n){B.err=`bàn ${table} không đủ chỗ cho ${n} người. đổi bàn hoặc sửa số người rồi gửi lại.`;B.capErr=true;return render()}}
     B.busy=true;B.err="";render();
     try{const id="b"+rid(12);const now=Date.now();const dep=!!table&&depNeed(date,table);let holdUntil=holdUntilFor(date,B.time,now);if(dep)holdUntil=Math.min(holdUntil,depHoldEnd(now));
-      const booking={holdUntil,salutation:B.salutation,guestName:capName(B.guestName).slice(0,40),phone,date,time:B.time,guests:B.guests.replace(/\D/g,""),table,idolIds:anyone?[]:[idolId],note:B.note.slice(0,160),status:"requested",source:"web",code:"",createdAt:now};
+      const booking={holdUntil,salutation:B.salutation,guestName:capName(B.guestName).slice(0,40),phone,date,time:B.time,guests:B.guests.replace(/\D/g,""),table,idolIds:anyone?[]:[idolId],note:B.note.slice(0,160),status:"requested",source:"web",code:"",createdAt:now,...(B.ads?{ads:ADS_V}:{})};
       const put=()=>withSrc(b=>S.db.createBooking(id,b,table?holdKey(date,table):"",table?{date,table,bookingId:id,createdAt:now,until:holdUntil}:null),booking);
       try{await put()}catch(e){const u=now+DEP_HOLD_MIN*60e3;if(!dep||holdUntil<=u||!e||e.code!=="permission-denied")throw e;holdUntil=booking.holdUntil=u;await put()} // luật Firestore bản cũ chỉ cho giữ 36 phút
       if(HOLDS.off){HOLDS.off();HOLDS.off=null;HOLDS.date=""}B.doneTable=table;B.doneUntil=holdUntil;B.doneId=id;B.doneDep=dep?{amt:depAmt(table),memo:depMemo(id,table),date}:null;B.doneDate=date;B.doneWho=anyone?"":i.stageName;B.doneAt=now;B.donePaid=false;B.more=false;sentSave({id,date,time:B.time,guests:B.guests,table,who:B.doneWho,until:holdUntil,dep:dep?depAmt(table):0,at:now});B.busy=false;B.done=true;fx("xong");render()}
@@ -3657,7 +3678,7 @@ function ptsLook(phone,back){
    - web gộp các phiếu của một bàn, cộng tiền rồi mới làm tròn điểm, ghép với số tích điểm trên đặt bàn.
    - chưa ghi gì cho tới khi bấm "chốt sổ đêm". chốt rồi thì khoá đêm đó: tải lại file không cộng lần hai.
      mỗi đặt bàn chỉ có một dòng cộng (points/earn_{mã đặt bàn}), dù cộng tay hay từ file.
-   - phiếu khu BOD không tích điểm. tin zalo (giai đoạn 2) gửi 10h sáng hôm sau; chốt sau 10h thì gửi lúc chốt.
+   - phiếu khu BOD không tích điểm. tin zalo gửi 10h sáng hôm sau; chốt sau 10h thì gửi sau khi chốt, trong khung 10h đến 21h (DIEM.gioTu, gioDen trong Code.gs).
    - file chỉ đọc trên máy này, không tải lên đâu: chỉ lưu số phiếu, giờ đóng phiếu, tiền tính điểm. */
 const NIGHT_SEND_H=10,PTS_HAND_MAX=1e7,NIGHT_SLACK=30*60e3;
 /* chữ đầu số bàn → tên khu trên máy bán hàng (đúng với file máy bán hàng 11/12/2026: V1–V6 nằm ở "Khu VIP") */
@@ -3669,7 +3690,7 @@ const tableKey=t=>String(t||"").normalize("NFC").toUpperCase().replace(/^BÀN\s*
 let xlsLoad=null;
 /* phần đọc file .xls nằm riêng (xls.js), chỉ tải khi quản lý chọn file */
 function loadXls(){
-  return xlsLoad||(xlsLoad=new Promise((ok,no)=>{const s=document.createElement("script");s.src="xls.js?v=1";
+  return xlsLoad||(xlsLoad=new Promise((ok,no)=>{const s=document.createElement("script");s.src="xls.js?v=2";
     s.onload=()=>window.BLKXLS?ok(window.BLKXLS):no(new Error("xls"));
     s.onerror=()=>{xlsLoad=null;s.remove();no(Object.assign(new Error("chưa tải được phần đọc file, kiểm tra mạng rồi chọn lại file."),{code:"net"}))};
     document.head.appendChild(s)}));
@@ -3698,7 +3719,7 @@ function nightCalc(row){
   else if(mem===null)why="chưa kiểm được số này";
   else if(!mem)why=`số đuôi ${phoneTail(row.phone)} chưa tham gia: không cộng`;
   const points=why?0:ptsOf(amount);
-  return {bills,hand,amount,points,why};
+  return {bills,hand,amount,points,why,table:row.b?tablesText(row.b):[...new Set(bills.map(x=>x.table).filter(Boolean))].join(" + ")};
 }
 function nightCheck(phone){
   const N=S.night;if(!phone||phone in N.members)return;
@@ -3725,7 +3746,16 @@ async function nightOpen(file){
         const same=byTime.filter(o=>keys(o).includes(t)),i=same.indexOf(row),prev=same[i-1],next=same[i+1];
         const from=Math.max((row.b.seatedAt||0)-NIGHT_SLACK,prev&&isFinite(cut(prev,row))?cut(prev,row):0),to=next?cut(row,next):Infinity;
         return r.bills.filter(x=>x.table&&tableKey(x.table)===t&&vnMs(x.close)>=from&&vnMs(x.close)<to).map(x=>x.no)})})}
-    N.rows.forEach(row=>nightCheck(row.phone));
+    // thu ngân ghi số khách lên bill (31/12): số trên bill nhận điểm của bill đó. mọi phiếu của một bàn đặt trước ghi cùng một số thì đổi số của bàn, còn lại thì tách dòng riêng
+    const tel=no=>billByNo(no).phone||"";
+    N.rows.forEach(row=>{const l=N.pick[row.key]||[],ps=[...new Set(l.map(tel).filter(Boolean))];if(row.b.pts||!ps.length)return;
+      if(ps.length===1&&(!row.phone||l.every(tel))){if(row.phone&&row.phone!==ps[0])row.was=row.phone;row.raw=row.phone=ps[0];row.onBill=true}
+      else N.pick[row.key]=l.filter(n=>!tel(n)||tel(n)===row.phone)});
+    const used=nightTaken("");
+    r.bills.filter(x=>x.phone&&!used.has(x.no)).forEach(x=>{let w=N.rows.concat(N.walk).find(o=>o.phone===x.phone&&!(o.b&&o.b.pts));
+      if(!w){w={key:"w"+(++N.walkN),b:null,raw:x.phone,phone:x.phone,onBill:true};N.walk.push(w)}
+      (N.pick[w.key]||(N.pick[w.key]=[])).push(x.no)});
+    N.rows.concat(N.walk).forEach(row=>nightCheck(row.phone));
   }catch(e){N.err=e&&e.message?e.message:"chưa đọc được file."}
   N.busy=false;render();
 }
@@ -3746,12 +3776,12 @@ function nightRowHtml(row){
   const shown=[...new Set([...picks,...cands])];
   const others=N.r.bills.filter(x=>!taken.has(x.no)&&!shown.includes(x.no));
   const head=row.b?`<b>bàn ${esc(tablesText(row.b)||"?")}</b><span class="muted">vào ${row.b.seatedAt?esc(fmtHM(row.b.seatedAt)):"?"}${row.b.leftAt?" · về "+esc(fmtHM(row.b.leftAt)):""}${row.b.guestName?" · "+esc(guestLabel(row.b)):""}</span>`
-    :`<b>khách không đặt bàn</b><button type="button" class="linkbtn" data-nx="${esc(row.key)}">bỏ dòng này</button>`;
+    :`<b>khách không đặt bàn</b>${c.table?`<span class="muted">bàn ${esc(c.table)}</span>`:""}<button type="button" class="linkbtn" data-nx="${esc(row.key)}">bỏ dòng này</button>`;
   return `<div class="nrow${c.points?" on":""}">
     <div class="nrow-h">${head}</div>
-    <label class="f">số tích điểm<input inputmode="tel" maxlength="18" autocomplete="off" data-nph="${esc(row.key)}" value="${esc(row.raw)}"></label>
+    <label class="f">số tích điểm${row.onBill?" (ghi trên bill)":""}<input inputmode="tel" maxlength="18" autocomplete="off" data-nph="${esc(row.key)}" value="${esc(row.raw)}">${row.was?`<small class="dhint">số lúc đặt bàn: ${esc(row.was)}</small>`:""}</label>
     <div class="nchips" role="group" aria-label="phiếu của ${row.b?"bàn "+esc(tablesText(row.b)):"khách này"}">${shown.map(n=>nightChip(row.key,n,picks.includes(n))).join("")||`<span class="muted">${row.b&&row.b.pts?"bàn này đã cộng tay. phiếu của bàn chọn ở ô bên dưới để khỏi nằm trong phiếu chưa gán.":row.b?"không có phiếu khu này đóng sau giờ vào bàn":"chọn phiếu ở ô bên dưới"}</span>`}</div>
-    ${others.length?`<label class="f nadd">thêm phiếu khác<select data-nadd="${esc(row.key)}"><option value="">chọn phiếu…</option>${others.map(x=>`<option value="${esc(x.no)}">${esc(x.seq||x.no)} · ${esc(x.area)} · ${esc(hmOf(x.close))} · ${vnd(x.base)}</option>`).join("")}</select></label>`:""}
+    ${others.length?`<label class="f nadd">thêm phiếu khác<select data-nadd="${esc(row.key)}"><option value="">chọn phiếu…</option>${others.map(x=>`<option value="${esc(x.no)}">${esc(x.seq||x.no)} · ${esc(x.table||x.area)} · ${esc(hmOf(x.close))} · ${vnd(x.base)}</option>`).join("")}</select></label>`:""}
     <div class="nsum">${c.amount?vnd(c.amount):"chưa chọn phiếu"}${c.points?` → <b>+${c.points} điểm</b>`:c.amount&&!c.why?" → dưới 100.000đ, chưa có điểm":""}${c.why?`<span class="muted">${esc(c.why)}</span>`:""}</div>
   </div>`;
 }
@@ -3777,13 +3807,13 @@ function nightBox(){
   const free=r.bills.filter(x=>!taken.has(x.no)),pts=calcs.reduce((s,c)=>s+c.points,0),who=calcs.filter(c=>c.points).length;
   const busy=Object.values(N.members).some(v=>v===undefined);
   return `<section class="night" aria-label="chốt sổ đêm">${top}
-    <p class="note">mỗi bàn: bấm chọn các phiếu của bàn đó (đối chiếu số phiếu trên máy bán hàng). gợi ý là phiếu cùng khu, đóng sau giờ vào bàn. một bàn nhiều phiếu thì cộng tiền rồi mới tính điểm.</p>
+    <p class="note">bill có ghi số điện thoại thì web đã ghép sẵn. bill chưa ghi: bấm chọn các phiếu của bàn đó (đối chiếu số phiếu trên máy bán hàng). gợi ý là phiếu cùng khu, đóng sau giờ vào bàn. một khách nhiều phiếu thì cộng tiền rồi mới tính điểm.</p>
     ${rows.length?rows.map(nightRowHtml).join(""):`<div class="empty"><b>đêm ${esc(fmtDate(N.date))} không có bàn nào đã xếp khách.</b><span>khách không đặt bàn mà có tham gia thì thêm dòng bên dưới.</span></div>`}
     <div class="rowbtns"><button type="button" class="ghostbtn" id="nightWalk">+ khách không đặt bàn có tham gia</button></div>
     <details class="nfree"${free.length&&free.length<=12?" open":""}><summary>phiếu chưa gán (${free.length}) · ${vnd(free.reduce((s,x)=>s+x.base,0))}: không cộng điểm</summary>
-      ${free.length?`<div class="table"><table class="ptstable"><thead><tr><th>số phiếu</th><th>khu</th><th>giờ đóng</th><th class="num">tiền tính điểm</th></tr></thead><tbody>${free.map(x=>`<tr><td data-l="số phiếu">${esc(x.no)}</td><td data-l="khu">${esc(x.area)}</td><td data-l="giờ đóng">${esc(hmOf(x.close))}</td><td class="num" data-l="tiền">${vnd(x.base)}</td></tr>`).join("")}</tbody></table></div>`:""}</details>
+      ${free.length?`<div class="table"><table class="ptstable"><thead><tr><th>số phiếu</th><th>bàn, khu</th><th>giờ đóng</th><th class="num">tiền tính điểm</th></tr></thead><tbody>${free.map(x=>`<tr><td data-l="số phiếu">${esc(x.no)}</td><td data-l="bàn, khu">${esc(x.table?x.table+", "+x.area:x.area)}</td><td data-l="giờ đóng">${esc(hmOf(x.close))}</td><td class="num" data-l="tiền">${vnd(x.base)}</td></tr>`).join("")}</tbody></table></div>`:""}</details>
     ${r.skipped.length?`<details class="nfree"><summary>phiếu BOD (${r.skipped.length}): không tích điểm</summary><div class="table"><table class="ptstable"><tbody>${r.skipped.map(x=>`<tr><td data-l="số phiếu">${esc(x.no)}</td><td data-l="khu">${esc(x.area)}</td><td data-l="giờ đóng">${esc(hmOf(x.close))}</td><td class="num" data-l="tiền">${vnd(x.base)}</td></tr>`).join("")}</tbody></table></div></details>`:""}
-    <div class="nfoot"><span>sẽ cộng <b>${pts} điểm</b> cho ${who} khách. ${nightSendAt(N.date,Date.now())>Date.now()+60e3?`tin báo điểm qua zalo (giai đoạn 2) gửi lúc ${esc(fmtHM(nightSendAt(N.date,Date.now())))} ngày ${esc(fmtDay(nightSendAt(N.date,Date.now())))}.`:"đã qua 10h sáng hôm sau: tin báo điểm qua zalo (giai đoạn 2) gửi ngay khi chốt."}</span>
+    <div class="nfoot"><span>sẽ cộng <b>${pts} điểm</b> cho ${who} khách. ${nightSendAt(N.date,Date.now())>Date.now()+60e3?`tin báo điểm qua zalo gửi lúc ${esc(fmtHM(nightSendAt(N.date,Date.now())))} ngày ${esc(fmtDay(nightSendAt(N.date,Date.now())))}.`:"chốt xong khoảng 20 phút thì khách nhận tin báo điểm qua zalo. chốt sau 21h thì 10h sáng mai tin mới đi."}</span>
       <div class="rowbtns"><button type="button" class="cta" id="nightClose" ${N.saving||busy||(r.check&&!r.check.ok)?"disabled":""}>${N.saving?"đang chốt…":N.confirm?`bấm lần nữa: ghi điểm, khoá đêm ${esc(fmtDate(N.date))}`:`chốt sổ đêm ${esc(fmtDate(N.date))}`}</button><button type="button" class="ghostbtn" id="nightOther">chọn file khác</button></div>
       ${N.msg?`<p class="err" role="alert">${esc(N.msg)}</p>`:""}</div>
   </section>`;
@@ -3798,7 +3828,7 @@ function armNight(p){
     const i=l.indexOf(n);if(i>=0)l.splice(i,1);else{if(nightTaken(k).has(n))return;l.push(n)}N.confirm=false;render()});
   p.querySelectorAll("[data-nadd]").forEach(s=>s.onchange=()=>{const k=s.dataset.nadd,n=s.value;if(!n||nightTaken(k).has(n))return;(N.pick[k]||(N.pick[k]=[])).push(n);N.confirm=false;render()});
   p.querySelectorAll("[data-nph]").forEach(x=>{const row=rowOf(x.dataset.nph);
-    x.oninput=()=>{row.raw=x.value;row.phone=normPhone(x.value);N.confirm=false};
+    x.oninput=()=>{row.raw=x.value;row.phone=normPhone(x.value);row.onBill=N.confirm=false};
     x.onchange=()=>{nightCheck(row.phone);render()}});
   p.querySelectorAll("[data-nx]").forEach(b=>b.onclick=()=>{N.walk=(N.walk||[]).filter(x=>x.key!==b.dataset.nx);delete N.pick[b.dataset.nx];render()});
   const w=p.querySelector("#nightWalk");if(w)w.onclick=()=>{(N.walk||(N.walk=[])).push({key:"w"+(++N.walkN),b:null,raw:"",phone:""});render()};
@@ -3813,7 +3843,7 @@ async function nightCommit(){
     if(!c.points)continue;
     const last=Math.max(0,...c.bills.map(x=>vnMs(x.close)),c.hand?Number(row.b.ptsHold.at)||0:0)||at;
     const id=row.b?"earn_"+row.b.id:"earn_"+N.date.replace(/-/g,"")+"_"+String(c.bills[0].seq||c.bills[0].no).replace(/[^0-9A-Za-z]/g,"");
-    const entry={kind:"earn",phone:row.phone,amount:c.amount,points:c.points,bookingId:row.b?row.b.id:"",code:row.b&&row.b.code||"",table:tablesText(row.b),
+    const entry={kind:"earn",phone:row.phone,amount:c.amount,points:c.points,bookingId:row.b?row.b.id:"",code:row.b&&row.b.code||"",table:c.table,
       at:last,exp:ptsExp(last),by,src:"file",night:N.date,bills:c.bills.map(x=>x.no)};
     if(c.hand)entry.hand=c.hand;
     entries.push({id,entry});earned.push({id,table:entry.table,tail:phoneTail(row.phone),amount:c.amount,points:c.points});
