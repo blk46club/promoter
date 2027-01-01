@@ -824,6 +824,7 @@ function donDauCu_(p, now) {
  * Script Properties:
  *   DN_MAU_ID  ID mẫu "mã đăng nhập xem điểm" (loại Mẫu chứa mã xác thực, tham số otp) sau khi Zalo duyệt
  *   DN_TRAN    số tiền tối đa một tháng, tính bằng đồng. Không có dòng này thì dùng DN.tran
+ *   DN_CHAN_DEM  script tự ghi "co" khi Zalo báo không cho gửi loại tin này lúc 22h–7h. Xoá dòng này để thử lại
  * Script tự ghi thêm DN_THANG: tháng này đã gửi bao nhiêu mã.
  * thuMaDangNhap()  chạy tay, GỬI 1 MÃ MẪU tới số đầu tiên trong ZNS_CHI_GUI.
  * kiemDangNhap()   chạy tay, chỉ đọc: đang bật hay tắt, tháng này đã gửi bao nhiêu mã, còn bao nhiêu tiền.
@@ -884,12 +885,13 @@ function dnKhach_(token, so) { return layKhoang_(token, "members", "phone", { st
 function dnXin_(s84, dau) {
   const p = PropertiesService.getScriptProperties(), cfg = dnCfg_(p), cache = CacheService.getScriptCache(), so = dnSo_(s84), h = maSo_("dn", so);
   if (!cfg) return { loi: "tat" };
+  const gio = Number(Utilities.formatDate(new Date(), CFG.tz, "H")), khuya = gio >= 22 || gio < 7;
   const ma = dnMaMoi_();
   const chan = dnKhoa_(() => {
     const now = Date.now(), x = JSON.parse(cache.get("DN_X_" + h) || '{"n":0,"at":0}'), cho = DN.cachGiay - Math.floor((now - x.at) / 1000);
     if (x.n && cho > 0) return { loi: "cho", cho };
     if (!dnDem_(p, 0)) return { loi: "tran" };
-    if (cache.get("DN_DEM")) return { loi: "dem" };
+    if (cache.get("DN_DEM") || (khuya && p.getProperty("DN_CHAN_DEM") === "co")) return { loi: "dem" };
     if (x.n >= DN.moiSo) return { loi: "nhieu" };
     const kl = "DN_LUOT_" + Math.floor(now / 1000 / DN.luotGiay), luot = Number(cache.get(kl) || 0);
     if (luot >= DN.luot) return { loi: "ban" };
@@ -904,7 +906,10 @@ function dnXin_(s84, dau) {
     let r = null;
     try { r = dnGui_(p, cfg, s84, ma); } finally { if (!r || !r.ok) dnKhoa_(() => dnDem_(p, -1)); }
     console.log((r.ok ? "đã gửi mã đăng nhập " : "chưa gửi được mã đăng nhập ") + an_(s84) + (r.ok ? "" : " · " + r.err));
-    if (r.ma === -133) { cache.put("DN_DEM", "1", 1800); return { loi: "dem" }; }   // zalo chặn giờ khuya: 30 phút sau mới thử lại
+    if (r.ma === -133) {   // zalo chặn giờ khuya: nhớ luôn, từ đó 22h–7h trả lời ngay cho mọi số, không gọi zalo nữa
+      cache.put("DN_DEM", "1", 1800); if (khuya) p.setProperty("DN_CHAN_DEM", "co");
+      return { loi: "dem" };
+    }
   }
   Utilities.sleep(Math.max(0, DN.cham - (Date.now() - dau)));
   return { ok: 1, cho: DN.cachGiay };
