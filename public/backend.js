@@ -221,6 +221,13 @@ function makeDb(staff) {
       const s = await getDocs(query(collection(fs, "points"), where("phone", "==", phone)));
       return s.docs.map((d) => ({ ...d.data(), id: d.id }));
     },
+    // sổ điểm trong trang quản lý: chỉ đọc, chỉ khi quản lý mở mục đó. from = ngày của đêm cũ nhất cần xem
+    pointsAll: async (from) => {
+      const list = async (q) => (await getDocs(q)).docs.map((d) => ({ ...d.data(), id: d.id }));
+      const [members, points, nights] = await Promise.all([list(collection(fs, "members")),
+        list(collection(fs, "points")), list(query(collection(fs, "nights"), where("date", ">=", from)))]);
+      return { members, points, nights };
+    },
     // cộng điểm cho một bàn: khoá theo đặt bàn (points/earn_{id}), mỗi bàn một lần; ghi luôn vào đặt bàn để thẻ bàn hiện "đã cộng"
     earnPoints: (bookingId, entry) => runTransaction(fs, async (tx) => {
       const r = doc(fs, "points/earn_" + bookingId);
