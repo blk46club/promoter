@@ -264,6 +264,8 @@ function makeDb(staff) {
     // cộng bù (1/1/2027): các dòng đã cộng của một đêm, khách tham gia trong khoảng giờ, và ghi thêm dòng cho đêm đã chốt
     nightPoints: async (date) => (await getDocs(query(collection(fs, "points"), where("night", "==", date)))).docs.map((d) => ({ ...d.data(), id: d.id })),
     membersIn: async (a, z) => (await getDocs(query(collection(fs, "members"), where("joinedAt", ">=", a), where("joinedAt", "<", z)))).docs.map((d) => ({ ...d.data(), phone: d.id })),
+    // khách vừa tham gia bằng mã qr riêng của một bàn (src = banSrc trong index.html)
+    watchSrc: (src, next, err) => onSnapshot(query(collection(fs, "members"), where("src", "==", src)), (s) => next(s.docs.map((d) => ({ ...d.data(), phone: d.id }))), err),
     addNight: (date, entries, tin) => runTransaction(fs, async (tx) => {
       const refs = entries.map((x) => doc(fs, "points/" + x.id)), snaps = [], skipped = [];
       for (const r of refs) snaps.push(await tx.get(r));

@@ -435,7 +435,9 @@ label.f,div.f{display:grid;gap:4px;align-content:start;font-size:var(--fs-xs);co
 .gqr.sm p{font-size:var(--fs-ui);flex:1 1 170px}
 .join-ok{margin:0;font-size:var(--fs-ui);line-height:1.45;max-width:52ch}
 .ptsrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px;align-items:end;border-top:1px dashed var(--line);padding-top:10px}
-.ptsrow .note,.ptsrow .err,.ptsrow .gqr{grid-column:1/-1;margin:0}
+.ptsrow .note,.ptsrow .err,.ptsrow .ok-msg,.ptsrow .gqr,.ptsrow .rowbtns{grid-column:1/-1;margin:0}
+.ptsrow .rowbtns .muted{align-self:center}
+.gqr.sm.ban img{width:176px;height:176px}
 .ptsrow .note{max-width:none}
 .ptsrow{align-items:start}
 .ptsrow input{min-height:44px}
@@ -1353,6 +1355,7 @@ function route(){
   if(h.startsWith("idol-")||h.startsWith("book-"))return {view:"book",id:h.slice(5)};
   if(h.startsWith("table-"))return {view:"table",id:h.slice(6)};
   if(h==="tham-gia")return {view:"join"}; // trang khách tham gia tích điểm (mã qr ở quán)
+  if(/^tham-gia-[a-z0-9]{8,20}$/.test(h))return {view:"join",ban:"ban-"+h.slice(9)}; // mã qr riêng của một bàn, xem banSrc
   if(h==="admin")return {view:"admin"};
   if(h==="photo")return {view:"photo"};
   return {view:"lineup"};
@@ -2366,8 +2369,8 @@ function renderTable(bid){
     app.innerHTML=`<section class="done"><div class="eyebrow">bàn ${esc(tablesText(b))} · ${esc(guestLabel(b))}</div><h1 class="display">CẢM ƠN<span class="y">.</span></h1>
     <p class="lede">${tip?`tip ${vnd(tip)} sẽ được cộng vào bill khi bạn thanh toán. `:""}keep it loud. see you out there.</p>
     <div class="qrs">${GOOGLE_REVIEW_URL?`<div class="gqr"><img src="${esc(GOOGLE_REVIEW_QR)}" alt="mã qr mở trang đánh giá blk46 trên google" width="148" height="148" onerror="this.closest('.gqr').remove()"><p><b>tối nay thế nào?</b>quét mã bằng điện thoại của bạn, kể cho google nghe.</p></div>`:""}
-    ${joinQrFor(b)?`<div class="gqr"><img src="${esc(LOYALTY_QR)}" alt="mã qr mở trang tham gia tích điểm BLK46" width="148" height="148" onerror="this.closest('.gqr').remove()"><p><b>tích điểm</b>quét mã, bấm tham gia. bill tối nay được cộng điểm, lần tới trừ thẳng vào bill.</p></div>`:""}</div>
-    <p class="note" style="margin-top:40px">dành cho nhân viên: <a href="#admin">về quản lý</a></p></section>`;return;
+    ${joinQrFor(b)?`<div class="gqr"><img src="${esc(banImg(b))}" data-banqr="${esc(b.id)}" alt="mã qr mở trang tham gia tích điểm BLK46" width="148" height="148" onerror="this.closest('.gqr').remove()"><p><b>tích điểm</b>quét mã, bấm tham gia. bill tối nay được cộng điểm, lần tới trừ thẳng vào bill.</p></div>`:""}</div>
+    <p class="note" style="margin-top:40px">dành cho nhân viên: <a href="#admin">về quản lý</a></p></section>`;banQr(app);return;
   }
   const i=idolById(R.idolId);const rows=computeBoard();const r=rows.find(x=>x.idol.id===R.idolId)||{n:0};
   const cid=coverId(i);const g=grade(r);
@@ -2501,10 +2504,40 @@ function ptsBalance(list,now=Date.now()){
   });
   return {usable,pending,next,lo};
 }
+/* mã qr riêng của từng bàn (anh Minh 1/1/2027: khách tham gia bằng số khác số đặt bàn thì bill không tìm được số đó).
+   khách quét mã của bàn rồi tham gia: hồ sơ thành viên ghi src = banSrc(đơn), quản lý mở trang là số tự gắn vào bàn, quên mở thì lúc chốt sổ ghép.
+   banSrc là mã rút gọn từ id đơn và mã bàn: id đơn có trong tableHolds (công khai) nên không dùng thẳng. */
+function banSrc(b){
+  if(!b||!b.code)return "";
+  const h=k=>{let x=k;for(const c of b.id+"|"+b.code){x=Math.imul(x^c.charCodeAt(0),16777619);x^=x>>>13}return (x>>>0).toString(36).padStart(7,"0")};
+  return "ban-"+h(2166136261)+h(3735928559);
+}
+const banUrl=b=>LOYALTY_JOIN_URL+"-"+banSrc(b).slice(4);
+/* ảnh qr của bàn vẽ trong máy bằng qr.js. chưa tải được thì giữ mã chung: khách vẫn tham gia được, quản lý gõ số */
+const QRB={};
+const banImg=b=>QRB[banSrc(b)]||LOYALTY_QR;
+function banQr(p){
+  p.querySelectorAll("img[data-banqr]").forEach(im=>{const b=S.bookings.find(x=>x.id===im.dataset.banqr),k=banSrc(b);
+    if(k&&!QRB[k])loadQr().then(Q=>{im.src=QRB[k]=Q.png(banUrl(b),400)}).catch(()=>{})});
+}
+/* nghe khách vừa quét mã của bàn đang mở trên thẻ: số đầu tiên tự lưu vào bàn, trừ khi bàn đã có số tích điểm hoặc số đặt bàn đã là thành viên */
+const BQ={id:"",stop:null};
+function banNghe(id){
+  if(BQ.id===id)return;
+  if(BQ.stop)BQ.stop();BQ.id=id;BQ.stop=null;
+  const b=id&&S.bookings.find(x=>x.id===id);if(!b||!S.db.watchSrc)return;
+  BQ.stop=S.db.watchSrc(banSrc(b),async l=>{
+    const F=S.ptsForm[id],o=S.bookings.find(x=>x.id===id);if(!F||!o||BQ.id!==id)return;
+    F.quet=l.sort((x,y)=>x.joinedAt-y.joinedAt).map(m=>m.phone);
+    const cu=normPhone(o.phone);
+    if(l.length&&!o.ptsPhone&&!o.pts&&!F.busy&&!F.tuLuu&&!(cu&&await S.db.memberOf(cu).catch(()=>null))){F.tuLuu=true;F.phone=F.quet[0];return savePtsPhone(id)}
+    render();
+  },()=>{});
+}
 /* màn cảm ơn trên tablet: hiện mã tham gia khi số trên đặt bàn chưa là thành viên (hỏi một lần mỗi số) */
 function joinQrFor(b){
   if(!LOYALTY_JOIN_URL||b.pts)return false;
-  const ph=normPhone(b.phone);if(!ph||!S.db||!S.db.memberOf)return true;
+  const ph=normPhone(b.ptsPhone||b.phone);if(!ph||!S.db||!S.db.memberOf)return true;
   if(!(ph in S.memberSeen)){S.memberSeen[ph]=null;S.db.memberOf(ph).then(m=>{S.memberSeen[ph]=!!m},()=>{S.memberSeen[ph]=false}).then(()=>{if(route().view==="table")render()})}
   return S.memberSeen[ph]===false;
 }
@@ -2544,7 +2577,7 @@ function renderJoin(){
     J.busy=true;J.err="";render();
     try{
       // máy quản lý đọc được sổ: số đã có thì thôi, không ghi đè ngày tham gia cũ
-      if(!(S.canEdit&&await S.db.memberOf(phone)))await S.db.joinLoyalty(phone,{phone,joinedAt:Date.now(),consent:JOIN_V,...(SRC?{src:SRC}:{})});
+      if(!(S.canEdit&&await S.db.memberOf(phone)))await S.db.joinLoyalty(phone,{phone,joinedAt:Date.now(),consent:JOIN_V,...(route().ban||SRC?{src:route().ban||SRC}:{})});
       // ô quảng cáo ghi riêng (adsOk/{sđt}): khách cũ quét lại cũng tick được, ghi lỗi thì việc tham gia vẫn xong
       if(J.ads&&S.db.adsOk)await S.db.adsOk(phone,{phone,ads:ADS_V,at:Date.now()}).catch(()=>{});
       S.memberSeen[phone]=true;
@@ -3369,6 +3402,10 @@ function ptsRow(b){
     <label class="f">số tích điểm<input inputmode="tel" data-pp="${id}" maxlength="18" autocomplete="off" value="${esc(f.phone)}"><small class="dhint">hỏi lại khách: số đuôi <b data-pt="${id}">${esc(phoneTail(normPhone(f.phone)))||"—"}</b></small></label>
     <div class="f"><span aria-hidden="true">&nbsp;</span><button type="button" class="ghostbtn" data-ps="${id}" ${f.busy?"disabled":""}>lưu số</button></div>
     <p class="note">điểm bàn này cộng lúc chốt sổ cuối đêm, tiền lấy từ file máy bán hàng: thu ngân không cần gõ gì. khách đưa số có zalo khác số đặt bàn thì gõ số đó, bấm lưu số. <button type="button" class="linkbtn" data-pq="${id}">xem điểm số này</button></p>
+    ${banSrc(b)?`<div class="rowbtns"><button type="button" class="ghostbtn" data-pb="${id}" aria-expanded="${!!f.ban}">${f.ban?"đóng mã qr":"mã qr của bàn này"}</button></div>`:""}
+    ${f.ban?`<div class="gqr sm ban"><img src="${esc(banImg(b))}" data-banqr="${id}" alt="mã qr tích điểm của bàn ${esc(tablesText(b))}" width="176" height="176"><p><b>bàn ${esc(tablesText(b))}</b>quét mã, bấm tham gia. bill bàn này được cộng điểm.</p></div>
+      <p class="note">đưa cho người trả tiền. khách tham gia xong thì số tự vào ô bên trên. khách đã tham gia từ trước: gõ số vào ô đó, bấm lưu số.</p>`:""}
+    ${(f.quet||[]).some(x=>x!==normPhone(f.phone))?`<div class="rowbtns" role="group" aria-label="khách đã quét mã của bàn"><span class="muted">đã quét mã bàn này:</span>${f.quet.map(x=>`<button type="button" class="chip" data-pbs="${id}" data-v="${esc(x)}" aria-pressed="${x===normPhone(f.phone)}">số đuôi ${esc(phoneTail(x))}</button>`).join("")}</div>`:""}
     ${f.note?`<p class="ok-msg" role="status">${esc(f.note)}</p>`:""}
     <details class="hand" data-ph="${id}"${f.open?" open":""}><summary>máy bán hàng hỏng: gõ tay tổng bill</summary>
       <div class="ptsrow">
@@ -3390,6 +3427,10 @@ function armPts(p){
   p.querySelectorAll("[data-pe]").forEach(x=>x.onclick=()=>earnFor(x.dataset.pe));
   p.querySelectorAll("[data-ps]").forEach(x=>x.onclick=()=>savePtsPhone(x.dataset.ps));
   p.querySelectorAll("details[data-ph]").forEach(x=>x.ontoggle=()=>{const F=S.ptsForm[x.dataset.ph];if(F)F.open=x.open});
+  p.querySelectorAll("[data-pb]").forEach(x=>x.onclick=()=>{const id=x.dataset.pb,mo=!S.ptsForm[id].ban;
+    Object.values(S.ptsForm).forEach(F=>{F.ban=false});S.ptsForm[id].ban=mo;if(mo)S.ptsForm[id].qr=false;banNghe(mo?id:"");render()});
+  p.querySelectorAll("[data-pbs]").forEach(x=>x.onclick=()=>{const F=S.ptsForm[x.dataset.pbs];if(F.busy)return;F.phone=x.dataset.v;savePtsPhone(x.dataset.pbs)});
+  banQr(p);
   p.querySelectorAll("[data-pq]").forEach(x=>x.onclick=()=>{const F=S.ptsForm[x.dataset.pq]||{};
     ptsLook(F.phone||"")});
 }
@@ -3635,7 +3676,7 @@ function ptaMoi(d,x,khach){
   const doc=x.doc,join={};d.members.forEach(m=>{join[m.phone||m.id]=m.joinedAt||1});
   const B=S.bookings.filter(b=>!b.merged&&(b.seatedAt?nightIso(b.seatedAt):b.date)===x.iso),so=b=>normPhone(b.ptsPhone||b.phone);
   const R=x.J.map(m=>{
-    const p=m.phone||m.id,e=coDiem(x,p),l=B.filter(b=>so(b)===p||normPhone(b.phone)===p),b=l.find(b=>b.status==="seated")||l.find(b=>b.status!=="cancelled")||l[0];
+    const p=m.phone||m.id,e=coDiem(x,p),l=B.filter(b=>so(b)===p||normPhone(b.phone)===p||m.src&&m.src===banSrc(b)),b=l.find(b=>b.status==="seated")||l.find(b=>b.status!=="cancelled")||l[0];
     return {m,p,...(e.length?{g:0,t:`+${ptsSum(e)} điểm, bill ${vnd(e.reduce((t,y)=>t+(Number(y.amount)||0),0))}${e[0].table?`, bàn ${e[0].table}`:""}`}
       :b?{g:1,t:viSao(x,b,p,m.joinedAt)}:{g:2,t:doc&&m.joinedAt>doc.closedAt?"tham gia sau lúc chốt sổ":"không có đơn nào mang số này, và không được gán bill lúc chốt sổ"})}});
   R.sort((a,b)=>a.g-b.g||a.m.joinedAt-b.m.joinedAt);
@@ -3756,6 +3797,10 @@ async function nightOpen(file){
     N.rows.forEach(row=>{const l=N.pick[row.key]||[],ps=[...new Set(l.map(tel).filter(Boolean))];if(row.b.pts||!ps.length)return;
       if(ps.length===1&&(!row.phone||l.every(tel))){if(row.phone&&row.phone!==ps[0])row.was=row.phone;row.raw=row.phone=ps[0];row.onBill=true}
       else N.pick[row.key]=l.filter(n=>!tel(n)||tel(n)===row.phone)});
+    // khách quét mã riêng của bàn: lấy số đó, khi bàn chưa có số nào khác đã tham gia
+    await Promise.all(N.rows.map(async row=>{const m=!row.b.pts&&!row.onBill&&moi.filter(m=>m.src&&m.src===banSrc(row.b)).sort((x,y)=>x.joinedAt-y.joinedAt)[0];
+      if(!m||m.phone===row.phone||row.phone&&await S.db.memberOf(row.phone).catch(()=>1))return;
+      if(row.phone)row.was=row.phone;row.raw=row.phone=m.phone;row.quet=true}));
     const used=nightTaken("");
     r.bills.filter(x=>x.phone&&!used.has(x.no)).forEach(x=>{let w=N.rows.concat(N.walk).find(o=>o.phone===x.phone&&!(o.b&&o.b.pts));
       if(!w){w={key:"w"+(++N.walkN),b:null,raw:x.phone,phone:x.phone,onBill:true};N.walk.push(w)}
@@ -3802,7 +3847,7 @@ function nightRowHtml(row){
     :`<b>khách không đặt bàn</b>${c.table?`<span class="muted">bàn ${esc(c.table)}</span>`:""}<button type="button" class="linkbtn" data-nx="${esc(row.key)}">bỏ dòng này</button>`;
   return `<div class="nrow${c.points?" on":""}">
     <div class="nrow-h">${head}</div>
-    <div class="nso"><label class="f">số tích điểm${row.onBill?" (ghi trên bill)":""}<input inputmode="tel" maxlength="18" autocomplete="off" data-nph="${esc(row.key)}" value="${esc(row.raw)}">${row.was?`<small class="dhint">số lúc đặt bàn: ${esc(row.was)}</small>`:""}</label>
+    <div class="nso"><label class="f">số tích điểm${row.onBill?" (ghi trên bill)":row.quet?" (quét mã của bàn)":""}<input inputmode="tel" maxlength="18" autocomplete="off" data-nph="${esc(row.key)}" value="${esc(row.raw)}">${row.was?`<small class="dhint">số lúc đặt bàn: ${esc(row.was)}</small>`:""}</label>
     ${nightMoi(row)}</div>
     <div class="nchips" role="group" aria-label="phiếu của ${row.b?"bàn "+esc(tablesText(row.b)):"khách này"}">${shown.map(n=>nightChip(row.key,n,picks.includes(n))).join("")||`<span class="muted">${row.b&&row.b.pts?"bàn này đã cộng tay. phiếu của bàn chọn ở ô bên dưới để khỏi nằm trong phiếu chưa gán.":row.b?"không có phiếu khu này đóng sau giờ vào bàn":"chọn phiếu ở ô bên dưới"}</span>`}</div>
     ${others.length?`<label class="f nadd">thêm phiếu khác<select data-nadd="${esc(row.key)}"><option value="">chọn phiếu…</option>${others.map(x=>`<option value="${esc(x.no)}">${esc(x.seq||x.no)} · ${esc(x.table||x.area)} · ${esc(hmOf(x.close))} · ${vnd(x.base)}</option>`).join("")}</select></label>`:""}
@@ -3858,10 +3903,10 @@ function armNight(p){
     const i=l.indexOf(n);if(i>=0)l.splice(i,1);else{if(nightTaken(k).has(n))return;l.push(n)}N.confirm=false;render()});
   p.querySelectorAll("[data-nadd]").forEach(s=>s.onchange=()=>{const k=s.dataset.nadd,n=s.value;if(!n||nightTaken(k).has(n))return;(N.pick[k]||(N.pick[k]=[])).push(n);N.confirm=false;render()});
   p.querySelectorAll("[data-nph]").forEach(x=>{const row=rowOf(x.dataset.nph);
-    x.oninput=()=>{row.raw=x.value;row.phone=normPhone(x.value);row.onBill=N.confirm=false};
+    x.oninput=()=>{row.raw=x.value;row.phone=normPhone(x.value);row.onBill=row.quet=N.confirm=false};
     x.onchange=()=>{nightCheck(row.phone);render()}});
   p.querySelectorAll("[data-nmoi]").forEach(x=>x.onchange=()=>{const row=rowOf(x.dataset.nmoi);if(!x.value)return;
-    if(row.b&&row.phone&&!row.was)row.was=row.phone;row.raw=row.phone=x.value;row.onBill=N.confirm=false;nightCheck(row.phone);render()});
+    if(row.b&&row.phone&&!row.was)row.was=row.phone;row.raw=row.phone=x.value;row.onBill=row.quet=N.confirm=false;nightCheck(row.phone);render()});
   p.querySelectorAll("[data-nx]").forEach(b=>b.onclick=()=>{N.walk=(N.walk||[]).filter(x=>x.key!==b.dataset.nx);delete N.pick[b.dataset.nx];render()});
   const w=p.querySelector("#nightWalk");if(w)w.onclick=()=>{(N.walk||(N.walk=[])).push({key:"w"+(++N.walkN),b:null,raw:"",phone:""});render()};
   const c=p.querySelector("#nightClose");if(c)c.onclick=()=>{if(!N.confirm){N.confirm=true;N.msg="";render();return}nightCommit()};

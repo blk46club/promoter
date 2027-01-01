@@ -163,6 +163,11 @@ function makeDb(staff) {
     nightOf: async (date) => col("nights")[date] || null,
     nightPoints: async (date) => Object.entries(col("points")).filter(([, x]) => x.night === date).map(([id, x]) => ({ ...x, id })),
     membersIn: async (a, z) => Object.entries(col("members")).filter(([, x]) => x.joinedAt >= a && x.joinedAt < z).map(([id, x]) => ({ ...x, phone: id })),
+    watchSrc: (src, next) => {
+      const fire = () => next(Object.entries(col("members")).filter(([, x]) => x.src === src).map(([id, x]) => ({ ...x, phone: id })));
+      (subs.members = subs.members || []).push(fire); setTimeout(fire, 0);
+      return () => { subs.members = (subs.members || []).filter((f) => f !== fire); };
+    },
     addNight: async (date, entries, tin) => {
       const c = col("points"), skipped = [];
       entries.forEach((x) => {
