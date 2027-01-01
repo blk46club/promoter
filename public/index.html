@@ -1558,7 +1558,7 @@ async function withSrc(send,doc){
 /* ô tick trong form đặt bàn: khách đồng ý cho quán dùng số để chạy quảng cáo (anh Minh 30/12/2026, Luật 91/2025 điều 9 và 28).
    không tick sẵn, không bắt buộc. đơn lưu ads = số bản của câu khách đã đọc, cùng createdAt làm bằng chứng.
    đổi câu thì tăng ADS_V và thêm câu mới vào CAU_QC trong Code.gs, giữ nguyên câu cũ ở đó */
-const ADS_V=1,ADS_TXT="cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram, khoảng vài lần mỗi tuần.";
+const ADS_V=2,ADS_TXT="cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram.";
 const adsBox=(id,on)=>`<label class="adok"><input type="checkbox" id="${id}" ${on?"checked":""}><span>${ADS_TXT}</span><small>không bắt buộc. đổi ý thì gọi ${callUs}.</small></label>`;
 document.addEventListener("click",e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href^="tel:"]');if(a)fx("goi")});
 /* khách ở lại web bao lâu (anh Minh 27/12): chỉ cộng giây lúc web đang mở trước mặt khách (tab ẩn, khoá máy thì dừng).

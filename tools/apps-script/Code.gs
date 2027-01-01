@@ -129,6 +129,7 @@ function luuNgay(iso) {
  * Đơn thì dùng lại danh sách vừa đọc; trang tham gia thì đọc các số tick trong 7 ngày qua. Chưa có khách nào tick thì chưa tạo file. */
 const CAU_QC = {
   1: "cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram, khoảng vài lần mỗi tuần.",
+  2: "cho quán dùng số này để hiện quảng cáo của blk46 trên facebook, instagram.",
 };
 const COT_QC = ["số điện thoại", "tick lúc", "tick ở đâu (mã đơn)", "câu khách đã đọc", "đã rút (gõ x)"];
 function gomQuangCao_(list, token) {
