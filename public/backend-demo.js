@@ -155,8 +155,8 @@ function makeDb(staff) {
       if (b) { b.pts = { phone: entry.phone, amount: entry.amount, points: entry.points, at: entry.at }; b.updatedAt = entry.at; }
       save(); notify("points"); notify("bookings");
     },
-    pointsAll: async (from, night) => { const l = (n, ok) => Object.entries(col(n)).map(([id, x]) => ({ ...x, id })).filter(ok);
-      return { members: l("members", () => true), points: l("points", (x) => x.at >= from), nights: l("nights", (x) => x.date >= night) }; },
+    pointsAll: async (from) => { const l = (n) => Object.entries(col(n)).map(([id, x]) => ({ ...x, id }));
+      return { members: l("members"), points: l("points"), nights: l("nights").filter((x) => x.date >= from) }; },
     addPointsEntry: async (id, entry) => { col("points")[id] = JSON.parse(JSON.stringify(entry)); save(); notify("points"); },
     setCard: async (ma, d) => { col("diem")[ma] = d; save(); },
     nightOf: async (date) => col("nights")[date] || null,
