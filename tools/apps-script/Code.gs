@@ -1205,10 +1205,12 @@ function baoCaoDiem_(token, so, m, now) {
   const giu = {}, soMem = new Set(so.members.map((x) => x.phone || x.id));
   Object.keys(so.theoSo).forEach((s) => { giu[s] = soDu_(so.theoSo[s], now).tong; });
 
+  const coDiem_ = (x) => x.moi.filter((s) => x.L.some((e) => e.kind === "earn" && e.phone === s)).length;   // khách mới có điểm ngay đêm tham gia
   const ky = (k) => {
     const dau = Date.parse(k + "-01T00:00:00+07:00"), cuoi = Date.parse(thangKe_(k, 1) + "-01T00:00:00+07:00"), dem = {};
     const L = so.points.filter((x) => demCua_(x.at).slice(0, 7) === k), E = L.filter(la("earn")), U = L.filter(la("use")), F = L.filter(la("fix"));
-    const of = (d) => dem[d] || (dem[d] = { d, doc: null, ban: 0, L: [] });
+    const of = (d) => dem[d] || (dem[d] = { d, doc: null, ban: 0, L: [], moi: [] });
+    so.members.forEach((x) => { const d = demCua_(x.joinedAt || 0); if (d.slice(0, 7) === k) of(d).moi.push(x.phone || x.id); });
     nights.forEach((n) => { if (n.date.slice(0, 7) === k) of(n.date).doc = n; });
     dat.forEach((b) => { if (b.date.slice(0, 7) === k && b.date < todayVN_()) of(b.date).ban++; });
     L.forEach((x) => of(demCua_(x.at)).L.push(x));
@@ -1217,7 +1219,7 @@ function baoCaoDiem_(token, so, m, now) {
     E.forEach((x) => (x.bills || []).forEach((b) => { const key = (x.night || "") + b; if (thay[key] && thay[key] !== x.id) trung.push(x); thay[key] = x.id; }));
     let het = 0;
     Object.keys(so.theoSo).forEach((s) => soDu_(so.theoSo[s], dau).lo.forEach((l) => { if (hetDiem_(l[1]) <= cuoi) het += l[0]; }));
-    return { D, L, E, U, F, het, moi: so.members.filter((x) => demCua_(x.joinedAt || 0).slice(0, 7) === k).length,
+    return { D, L, E, U, F, het, moi: D.reduce((t, x) => t + x.moi.length, 0), moiCo: D.reduce((t, x) => t + coDiem_(x), 0),
       khach: new Set(E.map((x) => x.phone)).size, bill: E.reduce((t, x) => t + (Number(x.amount) || 0), 0),
       chua: D.filter((x) => !x.doc && x.ban).map((x) => x.d),
       lech: E.filter((x) => x.amount && x.points !== Math.floor(x.amount / THANG.per) * THANG.gain && !(x.at < THANG.x3 && x.points === Math.floor(x.amount / THANG.per))),
@@ -1237,6 +1239,7 @@ function baoCaoDiem_(token, so, m, now) {
   const noi = (l) => l.slice(0, 20).map((x) => an_(x.phone) + " đêm " + dmy_(demCua_(x.at))).join(", ");
   const s1 = ghi(0, "tổng quan", ["tháng " + ten + " (lập " + luc_(now) + ")", "tháng này", "tháng trước"], [
     ["khách mới tham gia", A.moi, B.moi],
+    ["khách mới có điểm ngay đêm tham gia", A.moiCo, B.moiCo],
     ["đêm có khách", A.D.filter((x) => x.ban).length, B.D.filter((x) => x.ban).length],
     ["đêm đã chốt sổ", A.D.filter((x) => x.doc).length, B.D.filter((x) => x.doc).length],
     ["số lần cộng điểm", A.E.length, B.E.length],
@@ -1256,14 +1259,15 @@ function baoCaoDiem_(token, so, m, now) {
     ["bill được cộng hai lần", noi(A.trung) || "không có", ""],
     ["điểm ghi cho số chưa tham gia", noi(A.la) || "không có", ""],
   ], [300, 260, 120]);
-  s1.getRange(2, 2, 13, 2).setNumberFormat("#,##0").setHorizontalAlignment("left");
-  s1.getRange(16, 1).setFontWeight("bold"); s1.getRange(17, 2, 4, 1).setWrap(true);
-  const s2 = ghi(1, "từng đêm", ["đêm", "thứ", "bàn có khách", "chốt sổ lúc", "khách được cộng", "tiền bill tính điểm", "điểm cộng", "điểm dùng", "tin zalo"], A.D.map((x) => {
+  s1.getRange(2, 2, 14, 2).setNumberFormat("#,##0").setHorizontalAlignment("left");
+  s1.getRange(17, 1).setFontWeight("bold"); s1.getRange(18, 2, 4, 1).setWrap(true);
+  const s2 = ghi(1, "từng đêm", ["đêm", "thứ", "bàn có khách", "chốt sổ lúc", "khách được cộng", "tiền bill tính điểm", "điểm cộng", "điểm dùng", "tin zalo", "khách mới tham gia", "khách mới có điểm đêm đó", "tổng khách tới đêm đó"], A.D.map((x) => {
     const E = x.L.filter(la("earn")), n = x.doc;
     return [dmy_(x.d), WD_VI[new Date(x.d + "T00:00:00Z").getUTCDay()], x.ban, n ? luc_(n.closedAt) : x.ban ? "CHƯA CHỐT" : "", new Set(E.map((e) => e.phone)).size,
       E.reduce((t, e) => t + (Number(e.amount) || 0), 0), tong(E), -tong(x.L.filter(la("use"))),
-      !n ? "" : n.sent ? (E.length ? "đã gửi " + luc_(n.sentAt) : "không có khách") : now > Number(n.sendAt) + DIEM.hanGio * 3600e3 ? "quá " + DIEM.hanGio + " giờ, không gửi" : "chưa gửi xong"];
-  }), [100, 80, 90, 110, 110, 140, 90, 90, 170]);
+      !n ? "" : n.sent ? (E.length ? "đã gửi " + luc_(n.sentAt) : "không có khách") : now > Number(n.sendAt) + DIEM.hanGio * 3600e3 ? "quá " + DIEM.hanGio + " giờ, không gửi" : "chưa gửi xong",
+      x.moi.length, coDiem_(x), so.members.filter((y) => demCua_(y.joinedAt || 0) <= x.d).length];
+  }), [100, 80, 90, 110, 110, 140, 90, 90, 170, 90, 110, 110]);
   const K = so.members.map((x) => { const s = x.phone || x.id, l = A.L.filter((e) => e.phone === s); return { s, x, l, giu: giu[s] || 0 }; })
     .filter((k) => k.l.length || k.giu || demCua_(k.x.joinedAt || 0).slice(0, 7) === m).sort((a, b) => b.giu - a.giu);
   ghi(2, "từng khách", ["số khách (đã che)", "tham gia ngày", "điểm cộng trong tháng", "điểm trừ trong tháng", "đang giữ, lúc lập file"], K.map((k) => [an_(k.s), dmy_(demCua_(k.x.joinedAt || 0)),
