@@ -565,13 +565,16 @@ nav.tabs{align-items:center}
 body.v-lineup .hbook,body.v-photo .hbook{display:inline-flex}
 .hbook:hover{background:var(--paper)}
 /* đầu trang luôn một hàng: "photo moment" rút còn "photo" khi hẹp. máy quản lý đã đăng nhập (có mục quản lý) thì ẩn mục này dưới 900px */
-@media (max-width:899px){nav.tabs:has(#adminTab:not([hidden])) .hpm{display:none}}
+@media (max-width:899px){nav.tabs:has(#adminTab:not([hidden])) :is(.hpm,.hpt){display:none}}
 @media (max-width:699px){body.v-photo nav.tabs:has(#adminTab:not([hidden])) a[data-tab="lineup"]{display:none}}
-@media (max-width:819px){.hpm span{display:none}}
-@media (min-width:700px) and (max-width:739px){nav.tabs a{padding-inline:9px}}
+@media (max-width:859px){.hpm span{display:none}}
+@media (min-width:700px) and (max-width:819px){nav.tabs a{padding-inline:8px}}
+@media (min-width:700px) and (max-width:739px){nav.tabs a{padding-inline:5px;letter-spacing:.02em}}
 @media (max-width:699px){nav.tabs a.hx{display:none}body.v-lineup nav.tabs a[data-tab="lineup"],body.v-photo .hpm{display:none}}
-@media (max-width:374px){header.top .wrap{gap:10px}nav.tabs a{padding-inline:4px}}
-@media (max-width:354px){.hpm,body.v-photo nav.tabs a[data-tab="lineup"]{display:none}}
+@media (max-width:429px){header.top .wrap{gap:8px}nav.tabs{gap:2px}nav.tabs a{padding-inline:5px}.mark{gap:5px}.hbook{margin-left:4px;padding-inline:11px}}
+@media (max-width:429px){body.v-photo nav.tabs a[data-tab="lineup"]{display:none}}
+@media (max-width:389px){.hpm{display:none}}
+@media (max-width:344px){.hpt{display:none}}
 
 /* tờ rơi đầu trang, hướng "tờ flyer vàng" (anh Minh chọn 10/11): nền vàng, chữ đen, tràn hết bề ngang.
    nội dung theo đêm đang chọn ở dải tuần ngay bên dưới (mặc định là đêm đang nói tới) */
@@ -1145,6 +1148,7 @@ body.paper .cta.cta-line:hover{background:transparent;color:inherit;opacity:.8}
       <a href="#lineup" data-tab="lineup">lineup</a>
       <a class="hx" href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a>
       <a class="hpm" href="#photo" data-tab="photo" aria-label="photo moment">photo<span> moment</span></a>
+      <a class="hpt" href="diem/" aria-label="tích điểm">điểm</a>
       <a class="hx" href="tel:0852839239">0852 839 239</a>
       <a href="#admin" data-tab="admin" id="adminTab" hidden>quản lý</a>
       <button type="button" class="hbook" data-go="book">ĐẶT BÀN</button>
@@ -1164,7 +1168,7 @@ body.paper .cta.cta-line:hover{background:transparent;color:inherit;opacity:.8}
   <div class="wrap">
     <img class="fmark" src="brand/blk46.svg" alt="BLK46®" width="156" height="22">
     <p class="fline">mỗi tối một bữa tiệc. mang năng lượng tới, phần còn lại để blk.</p>
-    <p class="finfo">tầng 1, 46 mã mây, hà nội · <a href="https://share.google/SntJEvVotOjQeHLYL" target="_blank" rel="noopener">xem bản đồ</a><span class="grate"><span class="gsep" aria-hidden="true"> · </span><b>★ 4,9</b> trên google · 271 đánh giá</span><!-- điểm google maps đọc ngày 18/12/2026 (ảnh anh Minh gửi), gõ tay: số đổi thì sửa ở đây --><br>thứ 2, 4, 5, chủ nhật: <span class="nw">21h – 3h sáng</span><br>thứ 6, thứ 7: <span class="nw">21h – 4h sáng</span> · nghỉ thứ 3<br>hotline <a href="tel:0852839239">0852 839 239</a> · <a href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a> · <a href="#photo">photo moment</a></p>
+    <p class="finfo">tầng 1, 46 mã mây, hà nội · <a href="https://share.google/SntJEvVotOjQeHLYL" target="_blank" rel="noopener">xem bản đồ</a><span class="grate"><span class="gsep" aria-hidden="true"> · </span><b>★ 4,9</b> trên google · 271 đánh giá</span><!-- điểm google maps đọc ngày 18/12/2026 (ảnh anh Minh gửi), gõ tay: số đổi thì sửa ở đây --><br>thứ 2, 4, 5, chủ nhật: <span class="nw">21h – 3h sáng</span><br>thứ 6, thứ 7: <span class="nw">21h – 4h sáng</span> · nghỉ thứ 3<br>hotline <a href="tel:0852839239">0852 839 239</a> · <a href="https://blkmenu.vercel.app" target="_blank" rel="noopener">menu</a> · <a href="#photo">photo moment</a> · <a href="diem/">tích điểm</a></p>
     <nav class="soc" id="socLinks" aria-label="mạng xã hội của quán"></nav>
   </div>
 </footer>

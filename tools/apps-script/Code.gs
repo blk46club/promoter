@@ -31,6 +31,8 @@
  *
  * Nhắn Zalo báo điểm sau mỗi đêm (thêm 29/12/2026): xem phần "Zalo: nhắn điểm" bên dưới. Mặc định tắt.
  *
+ * Gửi mã đăng nhập để khách xem điểm trên web (thêm 1/1/2027): xem phần "Đăng nhập xem điểm" bên dưới. Mặc định tắt.
+ *
  * Gom số khách tick đồng ý nhận quảng cáo (thêm 30/12/2026): xem hàm gomQuangCao_. Chạy cùng luuDemHomQua mỗi sáng.
  *
  * Khoá bàn đã cọc từ sheet cọc (thêm 21/12/2026): xem phần "Sheet cọc" bên dưới. Mặc định tắt.
@@ -721,7 +723,7 @@ function guiMau_(p, cfg, phone, data, trackingId) {
     let j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) { j = { error: "http" + r.getResponseCode(), message: r.getContentText().slice(0, 120) }; }
     if (Number(j.error) === 0) return { ok: true, msgId: (j.data || {}).msg_id };
     const tokenLoi = /token/i.test(String(j.message || "")) || [-124, -216].includes(Number(j.error));
-    if (!tokenLoi || lan > 0) return { ok: false, err: String(j.error) + " " + String(j.message || "").slice(0, 120) };
+    if (!tokenLoi || lan > 0 || cfg.giuToken) return { ok: false, tokenLoi, ma: Number(j.error), err: String(j.error) + " " + String(j.message || "").slice(0, 120) };
   }
 }
 
@@ -810,6 +812,155 @@ function donDauCu_(p, now) {
   });
 }
 
+/* ---------- Đăng nhập xem điểm trên web (thêm 1/1/2027) ----------
+ * Khách gõ số điện thoại ở blk46.com/diem → script gửi mã 6 số qua Zalo → khách nhập mã → web mở trang điểm riêng của số đó.
+ * Không có mật khẩu. Khách bấm nút trong tin báo điểm thì vào thẳng, không cần mã.
+ * Phần này chạy dạng "ứng dụng web" của Apps Script: Triển khai → Tuỳ chọn triển khai mới → Ứng dụng web.
+ * Sửa code của phần này thì phải vào Quản lý các bản triển khai, chọn Phiên bản mới, web mới chạy theo bản mới.
+ * Mặc định TẮT: chưa có DN_MAU_ID thì không gửi gì.
+ *
+ * Script Properties:
+ *   DN_MAU_ID  ID mẫu "mã đăng nhập xem điểm" (loại Mẫu chứa mã xác thực, tham số otp) sau khi Zalo duyệt
+ *   DN_TRAN    số tiền tối đa một tháng, tính bằng đồng. Không có dòng này thì dùng DN.tran
+ * Script tự ghi thêm DN_THANG: tháng này đã gửi bao nhiêu mã.
+ * thuMaDangNhap()  chạy tay, GỬI 1 MÃ MẪU tới số đầu tiên trong ZNS_CHI_GUI.
+ * kiemDangNhap()   chạy tay, chỉ đọc: đang bật hay tắt, tháng này đã gửi bao nhiêu mã, còn bao nhiêu tiền.
+ */
+const DN = {
+  tran: 300000,           // anh Minh chốt 1/1/2027: tối đa 300.000đ một tháng, hết thì web ngừng gửi mã tới đầu tháng sau
+  gia: 440,               // tiền một mã: 400đ và 10% VAT. Zalo đổi giá thì sửa ở đây
+  hanMa: 300,             // mã dùng được 5 phút, khớp câu trong mẫu tin
+  saiToiDa: 5,            // nhập sai 5 lần thì phải lấy mã mới
+  cachGiay: 60,           // 60 giây mới được lấy mã tiếp
+  moiSo: 3, moiSoGiay: 21600,   // mỗi số lấy tối đa 3 mã trong 6 giờ
+  luot: 60, luotGiay: 600,      // cả web tối đa 60 lượt xin mã trong 10 phút
+  cham: 2500,             // mọi lượt xin mã đều trả lời sau ít nhất 2,5 giây
+};
+
+/* mở link ứng dụng web bằng trình duyệt: thấy dòng này là đã triển khai đúng */
+function doGet() { return dnTra_({ blk46: "đăng nhập xem điểm", bat: !!dnCfg_(PropertiesService.getScriptProperties()) }); }
+
+/* web gọi vào đây. { v: "xin", so } → gửi mã; { v: "vao", so, ma } → đúng mã thì trả mã trang điểm của khách.
+   số chưa tham gia cũng nhận câu trả lời y như số đã tham gia, nên không dùng trang này để dò được ai là khách của quán */
+function doPost(e) {
+  const dau = Date.now();
+  let q = {};
+  try { q = JSON.parse(e.postData.contents) || {}; } catch (x) { /* gói tin lạ: rơi xuống lỗi số điện thoại */ }
+  const s84 = phone84_(q.so);
+  if (!s84) return dnTra_({ loi: "so" });
+  try { return dnTra_(q.v === "vao" ? dnVao_(s84, String(q.ma || "")) : dnXin_(s84, dau)); }
+  catch (x) { console.log("đăng nhập xem điểm lỗi: " + x.message); return dnTra_({ loi: "ban" }); }
+}
+
+const dnTra_ = (o) => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+const dnSo_ = (s84) => "0" + s84.slice(2);   // cách ghi số trong sổ thành viên
+
+function dnCfg_(p) {
+  const id = String(p.getProperty("DN_MAU_ID") || "").trim(), cfg = znsCfg_(p);
+  return cfg && id ? { appId: cfg.appId, template: id, only: cfg.only, giuToken: true } : null;
+}
+
+/* khoá riêng của phần đăng nhập, không đụng khoá của lịch 5 phút: mỗi lúc chỉ một lượt được đọc và sửa bộ đếm */
+function dnKhoa_(viec) {
+  const k = LockService.getUserLock();
+  if (!k.tryLock(8000)) throw new Error("nhiều người cùng lấy mã");
+  try { return viec(); } finally { k.releaseLock(); }
+}
+
+/* bộ đếm tiền trong tháng. them = 1 giữ chỗ trước khi gửi (hết tiền thì trả false), them = -1 trả chỗ khi Zalo không gửi được */
+function dnTran_(p) { const v = String(p.getProperty("DN_TRAN") || "").replace(/\D/g, ""); return v ? Number(v) : DN.tran; }
+function dnThang_(p) { const t = todayVN_().slice(0, 7), x = JSON.parse(p.getProperty("DN_THANG") || "{}"); return x.t === t ? x : { t, n: 0 }; }
+function dnDem_(p, them) {
+  const x = dnThang_(p);
+  if (them >= 0 && (x.n + 1) * DN.gia > dnTran_(p)) return false;
+  if (them) { x.n = Math.max(0, x.n + them); p.setProperty("DN_THANG", JSON.stringify(x)); }
+  return true;
+}
+
+function dnKhach_(token, so) { return layKhoang_(token, "members", "phone", { stringValue: so }, { stringValue: so + "~" })[0] || null; }
+
+function dnXin_(s84, dau) {
+  const p = PropertiesService.getScriptProperties(), cfg = dnCfg_(p), cache = CacheService.getScriptCache(), so = dnSo_(s84), h = maSo_("dn", so);
+  if (!cfg) return { loi: "tat" };
+  const ma = dnMaMoi_();
+  const chan = dnKhoa_(() => {
+    const now = Date.now(), x = JSON.parse(cache.get("DN_X_" + h) || '{"n":0,"at":0}'), cho = DN.cachGiay - Math.floor((now - x.at) / 1000);
+    if (x.n && cho > 0) return { loi: "cho", cho };
+    if (!dnDem_(p, 0)) return { loi: "tran" };
+    if (cache.get("DN_DEM")) return { loi: "dem" };
+    if (x.n >= DN.moiSo) return { loi: "nhieu" };
+    const kl = "DN_LUOT_" + Math.floor(now / 1000 / DN.luotGiay), luot = Number(cache.get(kl) || 0);
+    if (luot >= DN.luot) return { loi: "ban" };
+    cache.put(kl, String(luot + 1), DN.luotGiay);
+    cache.put("DN_X_" + h, JSON.stringify({ n: x.n + 1, at: now }), DN.moiSoGiay);
+    cache.put("DN_M_" + h, JSON.stringify({ m: maSo_(ma, so), sai: 0, het: now + DN.hanMa * 1000 }), DN.hanMa);
+    return null;
+  });
+  if (chan) return chan;
+  if (dnKhach_(dangNhapNhanh_(), so)) {
+    if (!dnKhoa_(() => dnDem_(p, 1))) return { loi: "tran" };
+    let r = null;
+    try { r = dnGui_(p, cfg, s84, ma); } finally { if (!r || !r.ok) dnKhoa_(() => dnDem_(p, -1)); }
+    console.log((r.ok ? "đã gửi mã đăng nhập " : "chưa gửi được mã đăng nhập ") + an_(s84) + (r.ok ? "" : " · " + r.err));
+    if (r.ma === -133) { cache.put("DN_DEM", "1", 1800); return { loi: "dem" }; }   // zalo chặn giờ khuya: 30 phút sau mới thử lại
+  }
+  Utilities.sleep(Math.max(0, DN.cham - (Date.now() - dau)));
+  return { ok: 1, cho: DN.cachGiay };
+}
+
+/* access token còn hạn thì dùng luôn. sắp hết hạn hoặc Zalo báo token hỏng thì phải giữ khoá chung với lịch 5 phút rồi mới làm mới:
+   refresh token chỉ dùng được một lần, hai nơi cùng làm mới là hỏng cả tin đặt bàn lẫn tin báo điểm */
+function dnGui_(p, cfg, s84, ma) {
+  const gui = (c) => guiMau_(p, c, s84, { otp: ma }, "dn" + Utilities.getUuid().replace(/-/g, ""));
+  if (p.getProperty("ZALO_ACCESS") && Number(p.getProperty("ZALO_ACCESS_HET") || 0) - Date.now() > 3600e3) {
+    const r = gui(cfg);
+    if (!r.tokenLoi) return r;
+  }
+  const k = LockService.getScriptLock();
+  if (!k.tryLock(15000)) return { ok: false, err: "đang chờ làm mới token Zalo" };
+  try { return gui(Object.assign({}, cfg, { giuToken: false })); } finally { k.releaseLock(); }
+}
+
+function dnVao_(s84, ma) {
+  const cache = CacheService.getScriptCache(), so = dnSo_(s84), h = maSo_("dn", so), key = "DN_M_" + h;
+  const chan = dnKhoa_(() => {
+    const now = Date.now(), x = JSON.parse(cache.get(key) || "null");
+    if (!x || x.het <= now) return { loi: "het" };
+    if (/^\d{6}$/.test(ma) && x.m === maSo_(ma, so)) { cache.remove(key); return null; }
+    x.sai++;
+    if (x.sai >= DN.saiToiDa) { cache.remove(key); return { loi: "het" }; }
+    cache.put(key, JSON.stringify(x), Math.max(1, Math.ceil((x.het - now) / 1000)));
+    return { loi: "sai", con: DN.saiToiDa - x.sai };
+  });
+  if (chan) return chan;
+  const token = dangNhapNhanh_(), m = dnKhach_(token, so), now = Date.now();
+  if (!m) return { loi: "het" };
+  const s = soDu_(layKhoang_(token, "points", "phone", { stringValue: so }, { stringValue: so + "~" }), now);
+  return { ok: 1, ma: trangDiem_(token, so, m, s, now) };
+}
+
+/* 6 số ngẫu nhiên, lấy từ mã UUID của Google chứ không dùng Math.random */
+function dnMaMoi_() {
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid()).map((x) => (x + 256) % 256);
+  return ("000000" + ((b[0] * 16777216 + b[1] * 65536 + b[2] * 256 + b[3]) % 1000000)).slice(-6);
+}
+
+/** Chạy tay sau khi Zalo duyệt mẫu mã đăng nhập: gửi 1 mã mẫu tới số đầu tiên trong ZNS_CHI_GUI. Mã này không đăng nhập được. */
+function thuMaDangNhap() {
+  const p = PropertiesService.getScriptProperties(), c = dnCfg_(p);
+  if (!c) throw new Error("chưa có DN_MAU_ID trong Script Properties");
+  if (!c.only.length) throw new Error("điền số của anh vào ZNS_CHI_GUI trước, ví dụ 0912345678");
+  const r = dnGui_(p, c, c.only[0], "482916");
+  console.log(r.ok ? "đã gửi mã thử 482916 tới " + an_(c.only[0]) + ". mở Zalo trên máy đó để xem." : "chưa gửi được: " + r.err);
+}
+
+/** Chạy tay, CHỈ ĐỌC: tháng này đã gửi bao nhiêu mã đăng nhập, còn bao nhiêu tiền. */
+function kiemDangNhap() {
+  const p = PropertiesService.getScriptProperties(), n = dnThang_(p).n, tran = dnTran_(p), tien = (x) => String(x).replace(/\B(?=(\d{3})+$)/g, ".") + "đ";
+  console.log(dnCfg_(p) ? "đăng nhập xem điểm đang BẬT" : "đăng nhập xem điểm đang TẮT: chưa có DN_MAU_ID");
+  console.log("tháng này đã gửi " + n + " mã, khoảng " + tien(n * DN.gia) + " trên trần " + tien(tran) + ". còn gửi được " + Math.max(0, Math.floor(tran / DN.gia) - n) + " mã");
+}
+
 /* ---------- Zalo: nhắn điểm cho khách sau mỗi đêm (thêm 29/12/2026) ----------
  * Quy trình anh Minh duyệt 17/11 và 19/11: quản lý bấm "chốt sổ đêm" trên web, 10h sáng hôm sau mỗi khách đã tham gia
  * tích điểm nhận đúng 1 tin (cộng và dùng trong đêm gộp chung). Chốt sau 10h thì gửi ngay lượt chạy tới.
@@ -892,11 +1043,15 @@ function tinDiem_(token, date, phone, d, now) {
   const m = d.cong > 0 || d.dung > 0 ? layKhoang_(token, "members", "phone", tu, den)[0] : null;
   if (!m) return null;
   const s = soDu_(layKhoang_(token, "points", "phone", tu, den), now);
-  // trang điểm riêng của khách: mã ngẫu nhiên tạo một lần, giữ trong hồ sơ thành viên. ghi trang trước rồi mới gửi tin, để bấm nút là có số
+  return mauDiem_(date, d, s, trangDiem_(token, phone, m, s, now));   // ghi trang trước rồi mới gửi tin, để bấm nút là có số
+}
+
+/* trang điểm riêng của khách: mã ngẫu nhiên tạo một lần, giữ trong hồ sơ thành viên. ghi số điểm mới nhất, trả về mã */
+function trangDiem_(token, phone, m, s, now) {
   const ma = m.ma || Utilities.getUuid().replace(/-/g, "").toLowerCase();
   if (!m.ma) fsGhi_(token, "members/" + phone, { ma }, ["ma"]);
   fsGhi_(token, "diem/" + ma, { lo: JSON.stringify(s.lo), at: now });
-  return mauDiem_(date, d, s, ma);
+  return ma;
 }
 
 /* tên tham số phải trùng đúng tên trong mẫu đăng ký với Zalo. ma_xem nằm trong link của nút: https://blk46.com/diem/<ma_xem> */
