@@ -492,6 +492,31 @@ table.ptstable{min-width:0}
 .nfoot{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px;font-size:var(--fs-ui)}
 .nfoot b{color:var(--acid)}
 .nfoot .cta:disabled{opacity:.5}
+/* tab tích điểm chia ba mục, sổ điểm theo tháng (1/1/2027) */
+.ptabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.ptabs button{background:var(--card);border:0;border-bottom:3px solid transparent;padding:12px 14px;min-height:44px;text-align:left;cursor:pointer;display:grid;gap:2px;align-content:start}
+.ptabs b{font-size:var(--fs-ui);line-height:1.3}
+.ptabs span{font-size:var(--fs-xs);color:var(--concrete);line-height:1.4}
+.ptabs [aria-selected="true"]{border-bottom-color:var(--acid)}
+.ptabs [aria-selected="true"] b{color:var(--acid)}
+.pta{display:grid;gap:16px}
+.pta .note,.pta .empty{margin:0}
+.ptaf{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:12px}
+.ptaf select{min-height:44px}
+.ptsum.p4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pck{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:var(--fs-sm);line-height:1.45}
+.pck li{display:flex;gap:10px;align-items:baseline}
+.pck .pill{flex:none}
+.ptad{margin:0;font-size:var(--fs-sm);line-height:1.6}
+.pta .ptstable .linkbtn{padding:0;text-align:left}
+.pta .ptstable .pill{white-space:nowrap}
+@media (max-width:700px){
+  .ptabs button{padding:10px}
+  .ptabs span{display:none}
+  .ptaf{grid-template-columns:1fr 1fr}
+  .ptsum.p4{grid-template-columns:1fr 1fr}
+  .pta .gst tr{grid-template-columns:1fr 1fr 1fr}
+}
 .ptsh{font-size:var(--fs-sm);letter-spacing:.12em;text-transform:uppercase;color:var(--concrete);font-weight:500;margin:0 0 8px}
 details.hand{grid-column:1/-1}
 details.hand summary{cursor:pointer;font-size:var(--fs-xs);color:var(--concrete)}
@@ -3362,7 +3387,7 @@ function armPts(p){
   p.querySelectorAll("[data-ps]").forEach(x=>x.onclick=()=>savePtsPhone(x.dataset.ps));
   p.querySelectorAll("details[data-ph]").forEach(x=>x.ontoggle=()=>{const F=S.ptsForm[x.dataset.ph];if(F)F.open=x.open});
   p.querySelectorAll("[data-pq]").forEach(x=>x.onclick=()=>{const F=S.ptsForm[x.dataset.pq]||{};
-    Object.assign(S.pq,{phone:F.phone||"",member:undefined,list:[],msg:"",note:"",leave:false,auto:true});S.adminTab="points";render();window.scrollTo(0,0)});
+    ptsLook(F.phone||"")});
 }
 async function earnFor(id){
   const b=S.bookings.find(x=>x.id===id),F=S.ptsForm[id];if(!b||!F||F.busy)return;
@@ -3400,11 +3425,19 @@ async function savePtsPhone(id){
   }catch(_){F.busy=false;F.msg="chưa lưu được số, thử lại."}
   render();
 }
-/* tab tích điểm: tra một số, xem điểm dùng được, trừ điểm khi khách dùng, ghi dòng sửa, xoá khi khách xin rời */
+/* tab tích điểm chia ba mục theo việc (anh Minh 1/1/2027). máy nhớ mục mở lần trước */
+const PTS_TABS=[["chot","chốt sổ đêm","cuối đêm: tải file bán hàng, cộng điểm"],["tra","tra một khách","tại quầy: xem điểm, trừ điểm"],["so","sổ điểm","xem theo tháng, theo đêm, theo khách"]];
+try{S.ptsTab=localStorage.getItem("blk46:pt")||"chot"}catch(_){}
+/* tra một số, xem điểm dùng được, trừ điểm khi khách dùng, ghi dòng sửa, xoá khi khách xin rời */
 function adminPoints(p){
   const Q=S.pq;
-  p.innerHTML=`${nightBox()}
-  <h2 class="ptsh">tra điểm một khách</h2>
+  const T=S.ptsTab=PTS_TABS.some(x=>x[0]===S.ptsTab)?S.ptsTab:"chot";
+  const tabs=`<div class="ptabs" role="tablist" aria-label="tích điểm">${PTS_TABS.map(([k,l,h])=>`<button type="button" role="tab" data-ptt="${k}" aria-selected="${T===k}"><b>${l}</b><span>${h}</span></button>`).join("")}</div>`;
+  const armTabs=()=>p.querySelectorAll("[data-ptt]").forEach(b=>b.onclick=()=>{S.ptsTab=b.dataset.ptt;Q.back=false;try{localStorage.setItem("blk46:pt",S.ptsTab)}catch(_){}render()});
+  if(T==="chot"){p.innerHTML=tabs+nightBox();armTabs();armNight(p);return}
+  if(T==="so"){p.innerHTML=tabs+ptaBox();armTabs();armPta(p);return}
+  p.innerHTML=`${tabs}
+  ${Q.back?`<div class="rowbtns"><button type="button" class="ghostbtn" id="pqBack">‹ quay lại sổ điểm</button></div>`:""}
   <form class="idol" id="pqForm">
     <div class="ptsrow" style="border:0;padding:0"><label class="f">số điện thoại khách<input id="pq_phone" inputmode="tel" maxlength="18" autocomplete="off" placeholder="vd 09xx xxx xxx" value="${esc(Q.phone)}"></label>
       <div class="f"><button class="cta" type="submit" ${Q.busy?"disabled":""}>${Q.busy?"đang tra…":"tra điểm"}</button></div></div>
@@ -3412,7 +3445,7 @@ function adminPoints(p){
   </form>
   ${Q.note?`<p class="ok-msg" role="status">${esc(Q.note)}</p>`:""}
   ${pointsOut()}`;
-  armNight(p);
+  armTabs();const bk=document.getElementById("pqBack");if(bk)bk.onclick=()=>{Q.back=false;S.ptsTab="so";render();scrollTo(0,0)};
   const ip=document.getElementById("pq_phone");ip.oninput=()=>{Q.phone=ip.value};
   const look=async()=>{
     const phone=normPhone(Q.phone);Q.note="";Q.leave=false;
@@ -3474,13 +3507,122 @@ function pointsOut(){
     </div>
     <div class="err" role="alert">${esc(Q.msg)}</div>
     ${rows.length?`<div class="table"><table class="ptstable"><thead><tr><th>ngày</th><th>loại</th><th class="num">điểm</th><th>bill, lý do</th><th>hết hạn</th><th>người ghi</th></tr></thead><tbody>${rows.map(e=>`<tr>
-      <td data-l="ngày">${esc(fmtDay(e.at))}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${esc(e.points)}</td>
+      <td data-l="ngày">${esc(fmtDay(e.at))}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${ptsThat(e)}</td>
       <td class="wide${e.amount||e.reason?"":" empty-m"}" data-l="bill, lý do">${e.amount?vnd(e.amount):""}${e.table?" · bàn "+esc(e.table):""}${e.reason?esc(e.reason):""}</td>
       <td class="${e.points>0?"":"empty-m"}" data-l="hết hạn">${e.points>0?esc(fmtDay(e.exp||ptsExp(e.at))):""}</td><td class="muted" data-l="người ghi">${esc(e.by||"")}</td></tr>`).join("")}</tbody></table></div>`
       :`<p class="note">chưa có dòng điểm nào.</p>`}
     <div class="rowbtns"><button type="button" class="ghostbtn danger" id="pqLeave">${Q.leave?"bấm lần nữa: xoá số và toàn bộ điểm":"khách xin rời chương trình"}</button></div>`;
 }
 
+/* ---------- sổ điểm (anh Minh 1/1/2027: xem điểm của khách theo tháng, theo đêm, để biết hệ thống chạy đúng chưa) ----------
+   chỉ đọc, không ghi gì. mở mục này mới đọc (1 lượt đọc cho mỗi khách, mỗi dòng điểm, mỗi đêm), đổi tháng hay đổi đêm không đọc lại.
+   đọc hết sổ điểm chứ không lọc theo ngày: dòng dùng điểm trừ vào các lô cũ hơn, thiếu lô cũ là sai số dư. sổ không phình vì Code.gs dọn điểm quá 6 tháng.
+   giờ gửi tin phải khớp DIEM.hanGio trong Code.gs: quá 48 giờ kể từ giờ phải gửi thì script không nhắn nữa. */
+const PTA_STEP=20,ZALO_LATE=48*3600e3,PTS_X3=Date.parse("2026-12-30T12:00:00+07:00"); // trước mốc này có đêm tính 1 điểm, có đêm tính 3 điểm
+const nightIso=ms=>isoOfVN(ms-432e5),thangTen=m=>`tháng ${+m.slice(5,7)}/${m.slice(0,4)}`,soVN=n=>Number(n||0).toLocaleString("vi-VN"),demTen=iso=>`${WD_FLY[dowOfIso(iso)].toLowerCase()}, ${fmtDate(iso)}`;
+const lastNight=()=>isoOfVN(Date.now()-30*3600e3); // đêm gần nhất đã xong (qua 6h sáng hôm sau)
+const ptaNew=()=>({d:null,at:0,busy:false,err:"",mon:lastNight().slice(0,7),night:"",by:"dem",n:PTA_STEP});
+async function ptaLoad(){
+  const A=S.pta;A.busy=true;A.err="";
+  try{const t=isoOfVN(Date.now()).slice(0,8)+"01";A.d=await S.db.pointsAll(isoOfVN(addMonths(vnMs(t),-PTS_MONTHS)));A.at=Date.now()}
+  catch(_){A.err="chưa đọc được sổ điểm. kiểm tra mạng rồi bấm đọc lại."}
+  A.busy=false;render();
+}
+/* các đêm trong kỳ: có khách mà chưa chốt thì chưa ai được cộng điểm; chốt rồi thì tin zalo tới đâu */
+function ptaNights(d,inP,now){
+  const M={},of=iso=>M[iso]||(M[iso]={iso,doc:null,seats:0,L:[]});
+  d.nights.forEach(x=>{if(inP(x.date))of(x.date).doc=x});
+  d.points.forEach(x=>{const iso=nightIso(x.at);if(inP(iso))of(iso).L.push(x)});
+  S.bookings.forEach(b=>{if(!b.seatedAt)return;const iso=nightIso(b.seatedAt);if(inP(iso)&&iso<=lastNight())of(iso).seats=-1});
+  return Object.values(M).sort((a,b)=>a.iso<b.iso?1:-1).map(x=>{
+    if(x.seats)x.seats=nightBookings(x.iso).length;
+    const E=x.L.filter(e=>e.kind==="earn"),doc=x.doc;x.who=new Set(E.map(e=>e.phone)).size;x.pts=ptsSum(E);x.use=-ptsSum(x.L.filter(e=>e.kind==="use"));
+    x.open=!doc&&x.seats>0&&x.iso<=lastNight();
+    x.z=!doc?["","—"]:doc.sent?["",x.who?`đã gửi${doc.sentAt?" "+ptaLuc(doc.sentAt):""}`:"không có khách"]
+      :now<doc.sendAt?["warn","gửi lúc "+ptaLuc(doc.sendAt)]:now>doc.sendAt+ZALO_LATE?["off","quá 48 giờ, không gửi"]:["warn","đang chờ gửi"];
+    return x}).filter(x=>x.doc||x.seats||x.L.length);
+}
+/* cu = phần đã trừ vào điểm quá hạn (Code.gs tách ra khi dọn sổ): cộng lại mới đúng số khách đã dùng */
+const ptsThat=x=>(Number(x.points)||0)-(Number(x.cu)||0),ptsSum=l=>l.reduce((t,x)=>t+ptsThat(x),0),ptaLuc=ms=>`${fmtHM(ms)} ${fmtDate(isoOfVN(ms))}`;
+/* tự kiểm sổ điểm trong kỳ: chỉ trả về các câu báo lệch, rỗng = ổn */
+function ptaCheck(d,nights){
+  const all=nights.flatMap(x=>x.L),earn=all.filter(x=>x.kind==="earn"&&x.amount),out=[];
+  const ten=x=>`đuôi ${phoneTail(x.phone)} đêm ${fmtDate(nightIso(x.at))}`,ds=l=>l.slice(0,5).map(ten).join(", ")+(l.length>5?` và ${l.length-5} dòng khác`:"");
+  const cho=nights.filter(x=>x.open);
+  const lech=earn.filter(x=>x.points!==ptsOf(x.amount)&&!(x.at<PTS_X3&&x.points===Math.floor(x.amount/PTS_PER)));
+  const seen=new Map(),trung=[];earn.forEach(x=>(x.bills||[]).forEach(b=>{const k=(x.night||"")+b;if(seen.has(k)&&seen.get(k)!==x.id)trung.push(x);seen.set(k,x.id)}));
+  const mem=new Set(d.members.map(m=>m.phone||m.id)),la=all.filter(x=>!mem.has(x.phone));
+  if(cho.length)out.push(`${cho.length} đêm có khách mà chưa chốt sổ: ${cho.map(x=>fmtDate(x.iso)).join(", ")}. khách các đêm này chưa được cộng điểm.`);
+  if(lech.length)out.push(`số điểm không khớp tiền bill: ${ds(lech)}.`);
+  if(trung.length)out.push(`có bill được cộng hai lần: ${ds(trung)}.`);
+  if(la.length)out.push(`có điểm ghi cho số chưa tham gia: ${ds(la)}. số này không nhận được tin zalo.`);
+  return out;
+}
+function ptaBox(){
+  const A=S.pta||(S.pta=ptaNew()),d=A.d,err=A.err?`<p class="err" role="alert">${esc(A.err)}</p>`:"";
+  if(!d)return A.err?`${err}<div class="rowbtns"><button type="button" class="ghostbtn" id="ptaGo">đọc lại</button></div>`:`<p class="note" role="status">đang đọc sổ điểm…</p>`;
+  const now=Date.now(),cur=isoOfVN(now).slice(0,7),all=A.mon==="all",dem=A.night;
+  const first=[...d.points.map(x=>nightIso(x.at)),...d.nights.map(x=>x.date),lastNight()].sort()[0].slice(0,7),mons=[];
+  for(let m=cur;m>=first&&mons.length<=PTS_MONTHS;m=isoOfVN(addMonths(vnMs(m+"-01"),-1)).slice(0,7))mons.push(m);
+  const inM=iso=>all||iso.slice(0,7)===A.mon,N=ptaNights(d,inM,now),X=dem?N.filter(x=>x.iso===dem):N,L=X.flatMap(x=>x.L);
+  const E=L.filter(x=>x.kind==="earn"),use=-ptsSum(L.filter(x=>x.kind==="use")),joined=d.members.filter(m=>{const iso=nightIso(m.joinedAt||0);return dem?iso===dem:inM(iso)}).length;
+  const bad=ptaCheck(d,X),ky=dem?`đêm ${fmtDate(dem)}`:all?`${PTS_MONTHS} tháng`:thangTen(A.mon),o=(v,t,c)=>`<option value="${esc(v)}" ${v===c?"selected":""}>${esc(t)}</option>`;
+  const name={};S.bookings.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(b=>{const p=normPhone(b.ptsPhone||b.phone);if(p&&b.guestName)name[p]=guestLabel(b)});
+  const khach=p=>`<button type="button" class="linkbtn" data-pta="${esc(p)}">${name[p]?esc(name[p])+" · ":""}số đuôi ${esc(phoneTail(p))}</button>`;
+  return `<div class="pta">
+    <div class="ptaf">
+      <label class="f">tháng<select id="ptaMon">${mons.map(m=>o(m,thangTen(m),A.mon)).join("")}${o("all",`cả ${PTS_MONTHS} tháng`,A.mon)}</select></label>
+      <label class="f">đêm<select id="ptaNight" ${all?"disabled":""}>${o("",all?"chọn tháng trước":"cả tháng",dem)}${all?"":N.map(x=>o(x.iso,demTen(x.iso)+(x.open?" · chưa chốt":""),dem)).join("")}</select></label>
+    </div>${err}
+    <div class="ptsum p4">
+      <div><span class="muted">điểm cộng</span><b>${soVN(ptsSum(E))}</b><span>cho ${new Set(E.map(x=>x.phone)).size} khách</span></div>
+      <div><span class="muted">điểm khách dùng</span><b>${soVN(use)}</b><span>bằng ${vnd(use*PTS_VND)}</span></div>
+      <div><span class="muted">bill tính điểm</span><b>${vnd(E.reduce((t,x)=>t+(Number(x.amount)||0),0))}</b><span>${E.length} lần cộng</span></div>
+      <div><span class="muted">khách mới tham gia</span><b>${soVN(joined)}</b><span>tổng cộng ${soVN(d.members.length)} khách</span></div>
+    </div>
+    <ul class="pck" aria-label="tự kiểm ${esc(ky)}">${bad.length?bad.map(t=>`<li><span class="pill bad">xem lại</span><span>${esc(t)}</span></li>`).join(""):!X.length?"":`<li><span class="pill warn">ổn</span><span>${esc(ky)}: đã chốt sổ đủ, điểm khớp tiền bill, không có bill cộng hai lần.</span></li>`}</ul>
+    ${dem?ptaDem(X[0],khach):`<div class="subtabs" role="group" aria-label="cách xem">${[["dem","từng đêm"],["khach","từng khách"]].map(([k,l])=>`<button type="button" class="chip" data-ptby="${k}" aria-pressed="${A.by===k}">${l}</button>`).join("")}</div>
+    ${A.by==="dem"?ptaDems(N):ptaKhach(d,L,all,inM,khach,now)}`}
+    <p class="note">số đọc lúc ${esc(fmtHM(A.at))}. <button type="button" class="linkbtn" id="ptaGo" ${A.busy?"disabled":""}>${A.busy?"đang đọc…":"đọc lại"}</button> mục này chỉ để xem. điểm quá ${PTS_MONTHS} tháng thì hết hạn và bị xoá khỏi sổ. mùng 1 hằng tháng có file báo cáo của tháng trước trên drive của quán.</p></div>`;
+}
+const ptaMore=n=>n>S.pta.n?`<div class="rowbtns"><button type="button" class="ghostbtn" id="ptaMore">xem thêm ${Math.min(PTA_STEP,n-S.pta.n)} dòng</button></div>`:"";
+function ptaDems(N){
+  if(!N.length)return `<div class="empty"><b>tháng này chưa có đêm nào có khách.</b><span>chọn tháng khác ở trên.</span></div>`;
+  return `<div class="table"><table class="ptstable"><thead><tr><th>đêm</th><th>chốt sổ</th><th class="num">bàn có khách</th><th>điểm cộng</th><th>tin zalo</th></tr></thead><tbody>${N.slice(0,S.pta.n).map(x=>`<tr>
+    <td data-l="đêm"><button type="button" class="linkbtn" data-ptn="${x.iso}">${esc(demTen(x.iso))}</button></td><td data-l="chốt sổ">${x.doc?esc(ptaLuc(x.doc.closedAt)):x.open?`<span class="pill bad">chưa chốt</span>`:"—"}</td>
+    <td class="num" data-l="bàn">${x.seats}</td><td data-l="điểm cộng">${x.who?`+${soVN(x.pts)}, ${x.who} khách`:"0"}</td><td data-l="tin zalo">${x.z[0]?`<span class="pill ${x.z[0]}">${esc(x.z[1])}</span>`:esc(x.z[1])}</td></tr>`).join("")}</tbody></table></div>${ptaMore(N.length)}`;
+}
+/* một đêm: từng lần cộng, dùng, sửa điểm */
+function ptaDem(x,khach){
+  const back=`<div class="rowbtns"><button type="button" class="ghostbtn" data-ptn="">‹ xem cả ${esc(thangTen(S.pta.mon))}</button></div>`,KIND={earn:"cộng theo bill",use:"dùng điểm",fix:"sửa tay"};
+  if(!x)return back;
+  return `<p class="ptad"><b>đêm ${esc(demTen(x.iso))}</b> · ${x.seats} bàn có khách · ${x.doc?`chốt sổ ${esc(ptaLuc(x.doc.closedAt))}`:`<span class="pill bad">chưa chốt sổ</span>`}${x.doc?` · tin zalo: ${esc(x.z[1])}`:""}</p>
+    ${x.L.length?`<div class="table"><table class="ptstable"><thead><tr><th>khách</th><th>loại</th><th>bill, lý do</th><th class="num">điểm</th></tr></thead><tbody>${x.L.slice().sort((a,b)=>a.at-b.at).map(e=>`<tr>
+      <td class="wide">${khach(e.phone)}</td><td data-l="loại">${esc(KIND[e.kind]||e.kind||"")}</td><td data-l="bill, lý do">${[e.amount&&vnd(e.amount),e.table&&"bàn "+esc(e.table),e.reason&&esc(e.reason)].filter(Boolean).join(" · ")||"trừ vào bill"}</td><td class="num" data-l="điểm">${e.points>0?"+":""}${soVN(ptsThat(e))}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="note">đêm này chưa có dòng điểm nào.</p>`}${back}`;
+}
+function ptaKhach(d,L,all,inM,khach,now){
+  const by={},of={};d.points.forEach(x=>(by[x.phone]||(by[x.phone]=[])).push(x));L.forEach(x=>(of[x.phone]||(of[x.phone]=[])).push(x));
+  const K=d.members.map(m=>{const p=m.phone||m.id,l=of[p]||[],B=ptsBalance(by[p]||[],now);return {p,m,l,giu:B.usable+B.pending}}).filter(x=>all||x.l.length||inM(nightIso(x.m.joinedAt||0)))
+    .sort((a,b)=>b.giu-a.giu||(b.m.joinedAt||0)-(a.m.joinedAt||0));
+  if(!K.length)return `<div class="empty"><b>tháng này chưa có khách nào tích điểm.</b><span>chọn tháng khác ở trên.</span></div>`;
+  return `<div class="table"><table class="ptstable gst"><thead><tr><th>khách</th><th class="num">cộng trong kỳ</th><th class="num">dùng trong kỳ</th><th class="num">đang giữ</th></tr></thead><tbody>${K.slice(0,S.pta.n).map(x=>`<tr>
+    <td class="wide">${khach(x.p)}</td><td class="num" data-l="cộng">${soVN(ptsSum(x.l.filter(e=>ptsThat(e)>0)))}</td><td class="num" data-l="dùng">${soVN(-ptsSum(x.l.filter(e=>ptsThat(e)<0)))}</td><td class="num" data-l="đang giữ"><b>${soVN(x.giu)}</b></td></tr>`).join("")}</tbody></table></div>${ptaMore(K.length)}
+    <p class="note">xếp theo số điểm khách đang giữ. bấm tên để xem từng lần cộng, trừ và ngày hết hạn.</p>`;
+}
+function armPta(p){
+  const A=S.pta,on=(q,f)=>p.querySelectorAll(q).forEach(b=>b.onclick=()=>f(b)),sel=(id,f)=>{const s=p.querySelector(id);if(s)s.onchange=()=>{f(s.value);A.n=PTA_STEP;render()}};
+  if(!A.d&&!A.busy&&!A.err)return ptaLoad();
+  on("#ptaGo",()=>{ptaLoad();render()});on("#ptaMore",()=>{A.n+=PTA_STEP;render()});
+  sel("#ptaMon",v=>{A.mon=v;A.night=""});sel("#ptaNight",v=>{A.night=v});
+  on("[data-ptby]",b=>{A.by=b.dataset.ptby;A.n=PTA_STEP;render()});
+  on("[data-ptn]",b=>{const v=b.dataset.ptn;if(v)A.mon=v.slice(0,7);A.night=v;A.n=PTA_STEP;render();scrollTo(0,0)});
+  on("[data-pta]",b=>ptsLook(b.dataset.pta,true));
+}
+/* mở mục "tra một khách" và tra luôn số này. back = hiện nút quay lại sổ điểm */
+function ptsLook(phone,back){
+  Object.assign(S.pq,{phone,member:undefined,list:[],msg:"",note:"",leave:false,auto:true,back:!!back});S.ptsTab="tra";S.adminTab="points";render();scrollTo(0,0);
+}
 /* ---------- chốt sổ đêm (anh Minh 19/11): điểm lấy từ file máy bán hàng, soát rồi mới ghi ----------
    - thu ngân không gõ gì. cuối đêm quản lý tải file báo cáo bán hàng (.xls) của đêm đó vào đây.
    - web gộp các phiếu của một bàn, cộng tiền rồi mới làm tròn điểm, ghép với số tích điểm trên đặt bàn.
@@ -3607,7 +3749,7 @@ function nightBox(){
   if(N.done){
     const d=N.done,e=d.earned||[];
     return `<section class="night" aria-label="chốt sổ đêm">${top}
-      <div class="banner" data-kind="warn">đêm ${esc(fmtDate(N.date))} đã chốt lúc ${esc(fmtHM(d.closedAt))} ${esc(fmtDay(d.closedAt))}${d.by?" ("+esc(d.by)+")":""}: cộng ${e.reduce((s,x)=>s+(x.points||0),0)} điểm cho ${e.length} khách. tải lại file không cộng lần nữa. sai ở đâu thì tra số đó bên dưới, ghi dòng sửa điểm.</div>
+      <div class="banner" data-kind="warn">đêm ${esc(fmtDate(N.date))} đã chốt lúc ${esc(fmtHM(d.closedAt))} ${esc(fmtDay(d.closedAt))}${d.by?" ("+esc(d.by)+")":""}: cộng ${e.reduce((s,x)=>s+(x.points||0),0)} điểm cho ${e.length} khách. tải lại file không cộng lần nữa. sai ở đâu thì sang mục "tra một khách", ghi dòng sửa điểm.</div>
       ${e.length?`<div class="table"><table class="ptstable"><thead><tr><th>bàn</th><th>số đuôi</th><th class="num">tiền tính điểm</th><th class="num">điểm</th></tr></thead><tbody>${e.map(x=>`<tr><td data-l="bàn">${esc(x.table||"không đặt bàn")}</td><td data-l="số đuôi">${esc(x.tail||"")}</td><td class="num" data-l="tiền">${vnd(x.amount)}</td><td class="num" data-l="điểm">+${esc(x.points)}</td></tr>`).join("")}</tbody></table></div>`:""}
       <div class="rowbtns"><button type="button" class="ghostbtn" id="nightOther">chọn file khác</button></div></section>`;
   }
@@ -3737,11 +3879,11 @@ function renderAdmin(){
   app.innerHTML=`${banner()}
   <section class="admin">
     <div class="hero" style="padding:12px 0 0"><div class="eyebrow">chỉ quản lý thấy</div><h1 class="display admin-title">QUẢN LÝ</h1><div class="rowbtns"><span class="muted">${esc(S.authEmail||"")}</span><button class="ghostbtn" id="adminOut">đăng xuất</button><button class="ghostbtn bell" id="bellBtn" aria-pressed="${NB.bell}">${NB.bell?"chuông đơn mới: đang bật":"bật chuông đơn mới"}</button>${NB.bell?"":`<span class="muted bell-tip">tablet trực: bấm một lần mỗi khi mở lại trang này, để trang mở và cắm sạc.</span>`}</div></div>
-    ${usageBox()}
     <div class="subtabs" role="tablist">
       ${[["bookings","đặt bàn"],["points","tích điểm"],["idols","hồ sơ promoter"],["reviews","đánh giá & tip"]].map(([k,l])=>`<button class="chip" role="tab" data-at="${k}" aria-pressed="${t===k}">${l}</button>`).join("")}
     </div>
     <div class="panel" id="panel"></div>
+    ${usageBox()}
   </section>`;
   app.querySelectorAll("[data-at]").forEach(b=>b.onclick=()=>{S.adminTab=b.dataset.at;S.editing=null;render()});
   document.getElementById("adminOut").onclick=async()=>{await __backend.logout();location.reload()};

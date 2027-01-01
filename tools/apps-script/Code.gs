@@ -19,6 +19,7 @@
  * Thêm 27/12/2026: khách ở lại web bao lâu (mốc 10 giây, 30 giây, 1 phút, 3 phút), xem hồ sơ promoter,
  * tin Zalo đã gửi, tích điểm. File báo cáo tuần cũng được chia sẻ quyền xem cho các email trong XEM_CUNG
  * (như file "Đặt bàn …"), để Claude đọc và nhắn tóm tắt cho anh Minh mỗi sáng thứ 2.
+ * Thêm 1/1/2027: báo cáo điểm mỗi mùng 1 và dọn điểm quá 6 tháng, xem phần "báo cáo điểm hằng tháng".
  *
  * Chia sẻ quyền xem file "Đặt bàn …" (thêm 14/11/2026): mỗi lần lưu, file được chia sẻ quyền
  * Người xem cho các email trong Script Properties XEM_CUNG (nhiều email thì cách nhau dấu phẩy),
@@ -577,6 +578,7 @@ function guiZaloXacNhan() {
     if (quet) { p.setProperty("QUET_ZALO_NGAY", today); console.log("đã quét bù đơn 7 ngày tới (" + today + ")"); }
     donDauCu_(p, now);
     try { guiDiem_(p, cfg, token, now); } catch (e) { console.log("tin báo điểm lỗi, không ảnh hưởng tin đặt bàn: " + e.message); }
+    try { thangDiem_(p, token, now); } catch (e) { console.log("báo cáo điểm tháng lỗi, một tiếng sau thử lại: " + e.message); }
   } finally { lock.releaseLock(); }
 }
 
@@ -1141,6 +1143,180 @@ function kiemZaloDiem() {
       console.log("   " + an_(phone84_(s)) + " · +" + Math.max(0, dem[s].cong) + " −" + Math.max(0, dem[s].dung) + " · " + (st === 1 ? "ĐÃ GỬI" : st <= -ZNS.maxTries ? "Zalo từ chối 3 lần" : st < 0 ? "lỗi " + -st + " lần, sẽ thử lại" : "chưa gửi"));
     });
   });
+}
+
+/* ---------- báo cáo điểm hằng tháng, dọn điểm quá hạn (thêm 1/1/2027) ----------
+ * Mùng 1 hằng tháng, sau 14h, lịch 5 phút của Zalo tự lưu file của tháng vừa hết (Google Sheet):
+ *   BLK46 - Báo cáo điểm / 2026 / Báo cáo điểm 12-2026
+ * Mùng 2 và mùng 3 ghi lại đúng file đó, để đêm chốt sổ muộn cũng có số. Mới dán code giữa tháng thì chạy bù một lần.
+ * File không có tên khách, số điện thoại đã che 3 số giữa. Chia sẻ quyền xem cho XEM_CUNG như file báo cáo tuần.
+ * Lưu xong lượt mùng 3 thì xoá khỏi sổ mọi dòng điểm quá 6 tháng, xem donDiem_.
+ * Không phải đặt lịch hay thêm Script Properties. Script tự ghi DIEM_THANG = ngày chạy gần nhất.
+ * baoCaoDiemNay()   chạy tay: file của tháng đang chạy, số tới lúc bấm. Không xoá gì.
+ * xemDiemSapXoa()   chạy tay, CHỈ ĐỌC: các dòng điểm sẽ bị xoá ở lượt dọn tới.
+ */
+const THANG = {
+  folder: "BLK46 - Báo cáo điểm",
+  gio: 14,                                                // sau giờ chốt sổ và giờ nhắn điểm của đêm cuối tháng
+  xongNgay: 3,                                            // ghi lại tới mùng 3, rồi mới dọn
+  per: 100000, gain: 3,                                   // giống PTS_PER, PTS_GAIN trong public/index.html, sửa thì sửa cùng lúc
+  x3: Date.parse("2026-12-30T12:00:00+07:00"),            // trước mốc này có đêm tính 1 điểm, có đêm tính 3 điểm
+};
+const demCua_ = (ms) => Utilities.formatDate(new Date(Number(ms) - 432e5), CFG.tz, "yyyy-MM-dd");   // đêm = 12h trưa tới 12h trưa hôm sau
+const that_ = (x) => (Number(x.points) || 0) - (Number(x.cu) || 0);   // số điểm thật của dòng, kể cả phần đã trừ vào điểm quá hạn (xem donDiem_)
+const luc_ = (ms) => ms ? Utilities.formatDate(new Date(Number(ms)), CFG.tz, "HH:mm dd/MM") : "";
+const thangKe_ = (m, n) => { const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+
+function thangDiem_(p, token, now) {
+  const t = todayVN_(), ngay = Number(t.slice(8)), dau = p.getProperty("DIEM_THANG") || "", cache = CacheService.getScriptCache();
+  if (Number(Utilities.formatDate(new Date(now), CFG.tz, "H")) < THANG.gio || dau === t) return;
+  if (ngay > THANG.xongNgay && dau >= t.slice(0, 8) + "01") return;
+  if (cache.get("DIEM_THANG_THU")) return;
+  cache.put("DIEM_THANG_THU", "1", 3600);                 // lỗi giữa chừng thì một tiếng sau mới thử lại
+  const so = docSoDiem_(token);
+  baoCaoDiem_(token, so, thangKe_(t, -1), now);
+  if (ngay >= THANG.xongNgay) donDiem_(token, so, now, false);
+  p.setProperty("DIEM_THANG", t);
+}
+
+/** Chạy tay: báo cáo điểm của tháng đang chạy, số tới lúc bấm. Không xoá gì. */
+function baoCaoDiemNay() { const token = dangNhapNhanh_(); baoCaoDiem_(token, docSoDiem_(token), todayVN_().slice(0, 7), Date.now()); }
+
+/** Chạy tay, CHỈ ĐỌC: các dòng điểm quá hạn sẽ bị xoá ở lượt dọn tới. */
+function xemDiemSapXoa() { const token = dangNhapNhanh_(); donDiem_(token, docSoDiem_(token), Date.now(), true); }
+
+/* cả sổ điểm, gom theo số khách */
+function docSoDiem_(token) {
+  const den = { integerValue: String(Date.now() + 864e5) }, tu = { integerValue: "0" };
+  const members = layKhoang_(token, "members", "joinedAt", tu, den), points = layKhoang_(token, "points", "at", tu, den), theoSo = {};
+  points.forEach((x) => { (theoSo[x.phone] || (theoSo[x.phone] = [])).push(x); });
+  return { members, points, theoSo };
+}
+
+function baoCaoDiem_(token, so, m, now) {
+  const truoc = thangKe_(m, -1), sau = thangKe_(m, 1), tong = (l) => l.reduce((t, x) => t + that_(x), 0), la = (k) => (x) => x.kind === k;
+  const nights = layKhoang_(token, "nights", "date", { stringValue: truoc + "-01" }, { stringValue: sau + "-01" });
+  const dat = layKhoang_(token, "bookings", "date", { stringValue: truoc + "-01" }, { stringValue: sau + "-01" }).filter((b) => b.status === "seated" && !b.merged);
+  const giu = {}, soMem = new Set(so.members.map((x) => x.phone || x.id));
+  Object.keys(so.theoSo).forEach((s) => { giu[s] = soDu_(so.theoSo[s], now).tong; });
+
+  const ky = (k) => {
+    const dau = Date.parse(k + "-01T00:00:00+07:00"), cuoi = Date.parse(thangKe_(k, 1) + "-01T00:00:00+07:00"), dem = {};
+    const L = so.points.filter((x) => demCua_(x.at).slice(0, 7) === k), E = L.filter(la("earn")), U = L.filter(la("use")), F = L.filter(la("fix"));
+    const of = (d) => dem[d] || (dem[d] = { d, doc: null, ban: 0, L: [] });
+    nights.forEach((n) => { if (n.date.slice(0, 7) === k) of(n.date).doc = n; });
+    dat.forEach((b) => { if (b.date.slice(0, 7) === k && b.date < todayVN_()) of(b.date).ban++; });
+    L.forEach((x) => of(demCua_(x.at)).L.push(x));
+    const D = Object.keys(dem).sort().map((d) => dem[d]);
+    const thay = {}, trung = [];
+    E.forEach((x) => (x.bills || []).forEach((b) => { const key = (x.night || "") + b; if (thay[key] && thay[key] !== x.id) trung.push(x); thay[key] = x.id; }));
+    let het = 0;
+    Object.keys(so.theoSo).forEach((s) => soDu_(so.theoSo[s], dau).lo.forEach((l) => { if (hetDiem_(l[1]) <= cuoi) het += l[0]; }));
+    return { D, L, E, U, F, het, moi: so.members.filter((x) => demCua_(x.joinedAt || 0).slice(0, 7) === k).length,
+      khach: new Set(E.map((x) => x.phone)).size, bill: E.reduce((t, x) => t + (Number(x.amount) || 0), 0),
+      chua: D.filter((x) => !x.doc && x.ban).map((x) => x.d),
+      lech: E.filter((x) => x.amount && x.points !== Math.floor(x.amount / THANG.per) * THANG.gain && !(x.at < THANG.x3 && x.points === Math.floor(x.amount / THANG.per))),
+      trung, la: L.filter((x) => !soMem.has(x.phone)) };
+  };
+  const A = ky(m), B = ky(truoc), ten = m.slice(5) + "-" + m.slice(0, 4);
+  const ss = fileSheet_(thuMuc_(thuMuc_(DriveApp.getRootFolder(), THANG.folder), m.slice(0, 4)), "Báo cáo điểm " + ten);
+  const ghi = (i, name, head, rows, rong) => {
+    const sh = tab_(ss, i, name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold").setWrap(true);
+    if (rows.length) sh.getRange(2, 1, rows.length, head.length).setValues(safe_(rows)).setVerticalAlignment("top");
+    else sh.getRange(2, 1).setValue("tháng này chưa có");
+    rong.forEach((w, c) => sh.setColumnWidth(c + 1, w));
+    sh.setFrozenRows(1);
+    return sh;
+  };
+  const noi = (l) => l.slice(0, 20).map((x) => an_(x.phone) + " đêm " + dmy_(demCua_(x.at))).join(", ");
+  const s1 = ghi(0, "tổng quan", ["tháng " + ten + " (lập " + luc_(now) + ")", "tháng này", "tháng trước"], [
+    ["khách mới tham gia", A.moi, B.moi],
+    ["đêm có khách", A.D.filter((x) => x.ban).length, B.D.filter((x) => x.ban).length],
+    ["đêm đã chốt sổ", A.D.filter((x) => x.doc).length, B.D.filter((x) => x.doc).length],
+    ["số lần cộng điểm", A.E.length, B.E.length],
+    ["số khách được cộng điểm", A.khach, B.khach],
+    ["tiền bill tính điểm (đ)", A.bill, B.bill],
+    ["điểm cộng", tong(A.E), tong(B.E)],
+    ["điểm khách dùng (1 điểm = 1.000đ)", -tong(A.U), -tong(B.U)],
+    ["điểm quản lý sửa tay", tong(A.F), tong(B.F)],
+    ["điểm hết hạn trong tháng", A.het, B.het],
+    ["", "", ""],
+    ["tổng khách đã tham gia, lúc lập file", so.members.length, ""],
+    ["tổng điểm khách đang giữ, lúc lập file", Object.keys(giu).reduce((t, s) => t + giu[s], 0), ""],
+    ["", "", ""],
+    ["TỰ KIỂM", "", ""],
+    ["đêm có khách mà chưa chốt sổ", A.chua.map(dmy_).join(", ") || "không có", ""],
+    ["số điểm không khớp tiền bill", noi(A.lech) || "không có", ""],
+    ["bill được cộng hai lần", noi(A.trung) || "không có", ""],
+    ["điểm ghi cho số chưa tham gia", noi(A.la) || "không có", ""],
+  ], [300, 260, 120]);
+  s1.getRange(2, 2, 13, 2).setNumberFormat("#,##0").setHorizontalAlignment("left");
+  s1.getRange(16, 1).setFontWeight("bold"); s1.getRange(17, 2, 4, 1).setWrap(true);
+  const s2 = ghi(1, "từng đêm", ["đêm", "thứ", "bàn có khách", "chốt sổ lúc", "khách được cộng", "tiền bill tính điểm", "điểm cộng", "điểm dùng", "tin zalo"], A.D.map((x) => {
+    const E = x.L.filter(la("earn")), n = x.doc;
+    return [dmy_(x.d), WD_VI[new Date(x.d + "T00:00:00Z").getUTCDay()], x.ban, n ? luc_(n.closedAt) : x.ban ? "CHƯA CHỐT" : "", new Set(E.map((e) => e.phone)).size,
+      E.reduce((t, e) => t + (Number(e.amount) || 0), 0), tong(E), -tong(x.L.filter(la("use"))),
+      !n ? "" : n.sent ? (E.length ? "đã gửi " + luc_(n.sentAt) : "không có khách") : now > Number(n.sendAt) + DIEM.hanGio * 3600e3 ? "quá " + DIEM.hanGio + " giờ, không gửi" : "chưa gửi xong"];
+  }), [100, 80, 90, 110, 110, 140, 90, 90, 170]);
+  const K = so.members.map((x) => { const s = x.phone || x.id, l = A.L.filter((e) => e.phone === s); return { s, x, l, giu: giu[s] || 0 }; })
+    .filter((k) => k.l.length || k.giu || demCua_(k.x.joinedAt || 0).slice(0, 7) === m).sort((a, b) => b.giu - a.giu);
+  ghi(2, "từng khách", ["số khách (đã che)", "tham gia ngày", "điểm cộng trong tháng", "điểm trừ trong tháng", "đang giữ, lúc lập file"], K.map((k) => [an_(k.s), dmy_(demCua_(k.x.joinedAt || 0)),
+    tong(k.l.filter((e) => that_(e) > 0)), -tong(k.l.filter((e) => that_(e) < 0)), k.giu]), [150, 120, 120, 120, 130]);
+  const LOAI = { earn: "cộng theo bill", use: "dùng điểm", fix: "sửa tay" };
+  const s4 = ghi(3, "từng lần", ["đêm", "số khách (đã che)", "loại", "bàn", "mã bàn", "tiền bill", "điểm", "hết hạn", "số phiếu", "lý do", "người ghi"],
+    A.L.slice().sort((a, b) => a.at - b.at).map((e) => [dmy_(demCua_(e.at)), an_(e.phone), LOAI[e.kind] || e.kind || "", e.table || "", e.code || "", Number(e.amount) || "", that_(e),
+      e.points > 0 ? dmy_(Utilities.formatDate(new Date(Number(e.exp) || hanDiem_(e.at)), CFG.tz, "yyyy-MM-dd")) : "", (e.bills || []).join(", "), e.reason || "", e.by || ""]),
+    [100, 150, 110, 80, 90, 120, 70, 100, 200, 200, 180]);
+  if (A.D.length) s2.getRange(2, 6, A.D.length, 1).setNumberFormat("#,##0");
+  if (A.L.length) s4.getRange(2, 6, A.L.length, 1).setNumberFormat("#,##0");
+  ss.setActiveSheet(s1);
+  console.log("đã lưu báo cáo điểm tháng " + ten + ": " + ss.getUrl());
+  chiaSeXem_(ss.getId(), ss.getName()).forEach((e) => console.log("chưa chia sẻ được: " + e));
+}
+
+/* dọn sổ: xoá mọi dòng quá 6 tháng. lần dùng điểm còn trong 6 tháng mà đã trừ vào điểm vừa xoá thì thay bằng dòng mới:
+   points = phần trừ vào điểm còn hạn, cu = phần đã trừ vào điểm quá hạn (web và báo cáo cộng lại hai phần khi tính điểm khách đã dùng).
+   luật Firestore không cho sửa dòng điểm, nên thay = xoá dòng cũ và tạo dòng mới trong cùng một lượt ghi.
+   trước khi ghi tính lại số dư: điểm khách đang giữ lệch đi dù 1 điểm thì để nguyên khách đó và báo trong nhật ký. */
+function donDiem_(token, so, now, chiXem) {
+  const dau = "projects/" + CFG.projectId + "/databases/(default)/documents/points/", het = (x) => hetDiem_(Number(x.exp) || hanDiem_(x.at)) <= now;
+  let loat = [], xoa = 0, khach = 0;
+  const gui = () => { if (loat.length && !chiXem) fs_(token, ":commit", { writes: loat }); loat = []; };
+  Object.keys(so.theoSo).forEach((s) => {
+    const l = so.theoSo[s], bo = l.filter(het);
+    if (!bo.length) return;
+    const cu = truVaoCu_(l, het), thay = l.filter((x) => !het(x) && cu[x.id]).map((x) => {
+      const o = {}, tong = (Number(x.cu) || 0) + cu[x.id];
+      Object.keys(x).forEach((k) => { if (k !== "id") o[k] = x[k]; });
+      return Object.assign(o, { points: Number(x.points) + cu[x.id], cu: tong, id: x.id.replace(/~\d+$/, "") + "~" + now, tu: x.id });
+    });
+    const con = l.filter((x) => !het(x) && !cu[x.id]).concat(thay);
+    if (JSON.stringify(soDu_(con, now).lo) !== JSON.stringify(soDu_(l, now).lo)) { console.log("KHÔNG xoá " + an_(s) + ": xoá xong thì số dư lệch, cần xem lại"); return; }
+    const ghi = bo.map((x) => ({ delete: dau + x.id }));
+    thay.forEach((x) => { const f = Object.assign({}, x); delete f.id; delete f.tu; ghi.push({ delete: dau + x.tu }, { update: { name: dau + x.id, fields: fsFields_(f) }, currentDocument: { exists: false } }); });
+    if (loat.length + ghi.length > 400) gui();            // một khách luôn nằm gọn trong một lượt ghi: được cả hoặc không gì cả
+    loat = loat.concat(ghi); xoa += bo.length; khach++;
+    if (chiXem) console.log(an_(s) + ": " + bo.map((x) => dmy_(demCua_(x.at)) + " " + (x.points > 0 ? "+" : "") + x.points).join(", "));
+  });
+  gui();
+  console.log((chiXem ? "sẽ xoá " : "đã xoá ") + xoa + " dòng điểm quá 6 tháng của " + khach + " khách");
+}
+
+/* mỗi lần dùng (hoặc sửa bớt) đã trừ bao nhiêu vào các lô quá hạn. cùng cách trừ với soDu_ */
+function truVaoCu_(list, het) {
+  const cho = DIEM.choGio * 3600e3, lots = [], out = {};
+  list.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach((e) => {
+    const n = Math.round(Number(e.points) || 0);
+    if (n > 0) { lots.push({ at: e.at, exp: e.exp || hanDiem_(e.at), left: n, cu: het(e) }); return; }
+    let need = -n;
+    lots.slice().sort((a, b) => a.exp - b.exp).forEach((l) => {
+      if (!need || !l.left || hetDiem_(l.exp) <= e.at || l.at > (e.kind === "use" ? e.at - cho : e.at)) return;
+      const t = Math.min(l.left, need); l.left -= t; need -= t;
+      if (l.cu) out[e.id] = (out[e.id] || 0) + t;
+    });
+  });
+  return out;
 }
 
 /* ---------- Sheet cọc → khoá bàn trên web (thêm 21/12/2026) ----------
