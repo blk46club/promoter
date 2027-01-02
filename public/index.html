@@ -591,7 +591,7 @@ body.paper .back{color:var(--muted-p)}
 body.paper .back:hover{color:var(--ink);background:var(--acid)}
 body.paper .back.back-swap{color:var(--ink);font-size:var(--fs-md);text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px;margin-top:12px}
 
-/* đầu trang: nút đặt bàn vàng chỉ hiện ở lineup; máy tính thêm menu + hotline */
+/* đầu trang: nút đặt bàn vàng chỉ hiện ở lineup và photo moment; máy tính thêm menu + hotline */
 nav.tabs{align-items:center}
 .hbook{display:none;align-items:center;background:var(--acid);color:var(--ink);border:0;font-family:var(--display);font-size:var(--fs-body);letter-spacing:.06em;padding:0 14px;min-height:38px;cursor:pointer;margin-left:6px}
 body.v-lineup .hbook,body.v-photo .hbook{display:inline-flex}
@@ -781,6 +781,8 @@ html.nye .fly .promo{--ink:var(--k-ink);--acid:var(--k-acid);--paper:var(--k-pap
 .pm-t.later{display:none}
 .pm-more{grid-column:1/-1;display:flex;justify-content:center;align-items:center;margin-top:10px}
 .pm-more .sq{min-width:min(260px,100%)}
+/* điện thoại: "xem thêm" nằm bên trái, chừa 156px bên phải cho nút đặt bàn dạng nước đậu */
+@media (max-width:699px){.pm-more{justify-content:flex-start}.pm-more .sq{min-width:0;width:calc(100% - 156px)}}
 @media (hover:hover){.pm-t:hover img{transform:scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.pm-t img{transition:none}.pm-t:hover img{transform:none}}
 @media (min-width:900px){.pm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pm-t.w{aspect-ratio:8/5}.pm-al{margin-top:56px}.pm-al h2{font-size:var(--fs-d-xl)}.pm-h{gap:8px 24px}.pm-h .btn-acid{min-height:50px;padding:0 24px;font-size:var(--fs-md)}.pm-more.in{grid-column:span 2;margin:0}}
