@@ -770,7 +770,9 @@ html.nye .fly .promo{--ink:var(--k-ink);--acid:var(--k-acid);--paper:var(--k-pap
 .pm-nav button{min-height:44px;padding:0 16px;background:none;border:1px solid var(--concrete);color:var(--paper);font-family:var(--display);font-size:var(--fs-body);letter-spacing:.06em;cursor:pointer}
 .pm-nav button:hover{border-color:var(--acid);color:var(--acid)}
 .pm-al{margin-top:40px;scroll-margin-top:80px}
-.pm-al h2{margin:0 0 14px;font-family:var(--display);font-weight:400;font-size:var(--fs-d-m);line-height:1.2;text-transform:uppercase}
+.pm-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
+.pm-h .btn-acid{min-height:44px;padding:0 12px;font-size:var(--fs-body);white-space:nowrap}
+.pm-al h2{margin:0;font-family:var(--display);font-weight:400;font-size:var(--fs-d-m);line-height:1.2;text-transform:uppercase}
 .pm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;grid-auto-flow:dense}
 .pm-t{position:relative;display:block;justify-self:stretch;align-self:stretch;aspect-ratio:4/5;padding:0;border:0;background:var(--frame);overflow:hidden;cursor:zoom-in}
 .pm-t.w{grid-column:span 2;aspect-ratio:3/2}
@@ -781,7 +783,7 @@ html.nye .fly .promo{--ink:var(--k-ink);--acid:var(--k-acid);--paper:var(--k-pap
 .pm-more .sq{min-width:min(260px,100%)}
 @media (hover:hover){.pm-t:hover img{transform:scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.pm-t img{transition:none}.pm-t:hover img{transform:none}}
-@media (min-width:900px){.pm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pm-t.w{aspect-ratio:8/5}.pm-al{margin-top:56px}.pm-al h2{font-size:var(--fs-d-xl)}.pm-more.in{grid-column:span 2;margin:0}}
+@media (min-width:900px){.pm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pm-t.w{aspect-ratio:8/5}.pm-al{margin-top:56px}.pm-al h2{font-size:var(--fs-d-xl)}.pm-h{gap:8px 24px}.pm-h .btn-acid{min-height:50px;padding:0 24px;font-size:var(--fs-md)}.pm-more.in{grid-column:span 2;margin:0}}
 .pdlg.pm-dlg{max-width:none;overflow:hidden}
 .pm-dlg img{--r:1.5;width:min(92vw,1040px,calc((94vh - 84px)*var(--r)));max-width:none;max-height:none;aspect-ratio:var(--r);background:var(--frame) center/cover}
 .pm-go{position:absolute;top:calc(50% - 60px);width:44px;height:56px;border:0;background:var(--ink);color:var(--paper);font-size:var(--fs-2xl);line-height:1;cursor:pointer}
@@ -2046,9 +2048,10 @@ function openPromoPoster(dow){
    album chưa có ảnh thì không hiện.
    mỗi album hiện 3 ảnh, mỗi lần bấm "xem thêm" mở 3 ảnh nữa (anh Minh 26/12). xếp theo nhóm 3: ngang dọc dọc trước, các ảnh ngang còn lại sau,
    thì hàng nào cũng kín; trên điện thoại ảnh dọc luôn đi thành cặp.
-   ảnh chưa mở thì chưa tải; xem ảnh to vẫn lướt được đủ album */
+   ảnh chưa mở thì chưa tải; xem ảnh to vẫn lướt được đủ album.
+   combo: nút cạnh tên album, mở đúng trang combo trong menu của quán (anh Minh 02/01/2027) */
 const ALBUMS=[
-  {key:"birthday",name:"BIRTHDAY",pics:[
+  {key:"birthday",name:"BIRTHDAY",combo:["XEM ƯU ĐÃI COMBO SINH NHẬT","/birthday"],pics:[
     {f:"01",w:1600,h:1066,alt:"mưa kim tuyến, nhân viên giơ bảng HAPPY BIRTHDAY MR HAI, bánh kem đã thắp nến"},
     {f:"02",w:1000,h:1500,alt:"khách đội vương miện, đeo kính đen, thổi nến trên bánh dâu"},
     {f:"03",w:998,h:1500,pos:"50% 0%",alt:"chủ tiệc ngả đầu cười dưới bảng HAPPY BIRTHDAY UYEN CHI"},
@@ -2057,7 +2060,7 @@ const ALBUMS=[
     {f:"06",w:1600,h:1064,alt:"nhóm bạn gái nâng ly, một người giơ cao bánh kem"},
     {f:"07",w:1600,h:1064,pos:"50% 0%",alt:"chủ tiệc nâng ly đứng dưới bảng đèn, bên cạnh là bánh kem"},
   ]},
-  {key:"wedding",name:"WEDDING",pics:[
+  {key:"wedding",name:"WEDDING",combo:["XEM ƯU ĐÃI COMBO WEDDING","/after-wedding"],pics:[
     {f:"01",w:1600,h:1066,pos:"50% 100%",alt:"cả quán giơ tay chúc mừng, cô dâu chú rể đứng giữa mưa kim tuyến dưới bảng HAPPILY EVER AFTER"},
     {f:"02",w:1000,h:1500,alt:"cô dâu đeo kính đen, chú rể giơ giấy chứng nhận kết hôn in logo BLK"},
     {f:"03",w:998,h:1500,alt:"cô dâu đội khăn voan hôn má chú rể dưới bảng HAPPILY EVERAFTER"},
@@ -2102,7 +2105,7 @@ function renderPhoto(){
   app.innerHTML=`<section class="pm" aria-label="photo moment"><a class="back" href="#lineup">← về trang chính</a>
     <h1>PHOTO MOMENT</h1>
     ${list.length>1?`<nav class="pm-nav" aria-label="chọn album">${list.map(m=>`<button type="button" data-al="${m.key}">${esc(m.name)}</button>`).join("")}</nav>`:""}
-    ${list.map(m=>`<section class="pm-al" id="mm-${m.key}"><h2>${esc(m.name)}</h2>
+    ${list.map(m=>`<section class="pm-al" id="mm-${m.key}"><div class="pm-h"><h2>${esc(m.name)}</h2>${m.combo?`<a class="btn-acid" href="${MENU_URL+m.combo[1]}" target="_blank" rel="noopener">${m.combo[0]}</a>`:""}</div>
       <div class="pm-grid">${m.pics.map((p,k)=>`<button type="button" class="pm-t${p.w>p.h?" w":""}${k<PM_CUT?"":" later"}" data-mm="${m.key}" data-k="${k}" aria-label="xem to: ${esc(p.alt)}"><img src="${mmSmall(m,p)}" alt="" loading="lazy" decoding="async"${p.pos?` style="object-position:${p.pos}"`:""}></button>`).join("")}${m.pics.length>PM_CUT?`<div class="pm-more"><button type="button" class="sq" data-more aria-label="xem thêm ảnh ${esc(m.name)}">xem thêm</button></div>`:""}</div></section>`).join("")}
   </section>`;
   app.querySelector(".pm").onclick=e=>{const a=e.target.closest("[data-al]"),t=e.target.closest("[data-mm]"),x=e.target.closest("[data-more]");
