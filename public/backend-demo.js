@@ -47,7 +47,12 @@ function seed() {
     const comment = SAMPLE_COMMENTS[(n * 7) % SAMPLE_COMMENTS.length];
     reviews[id] = { idolId: "demo" + (k + 1), stars: s, tags: POS.filter((_, t) => ((t + 1) * (k + 2) + j) % 5 < 1 + ((t + k) % 4)), comment: j % 3 === 0 ? comment : "", createdAt: now - j * 3600e3 };
   }));
-  return { idols, reviews, moderation: {}, notes: {}, bills: {}, redeemed: {}, bookings: {}, tableHolds: {}, idolLoad: {} };
+  // hai khách mẫu để quản lý tập trừ điểm: số đuôi 101 có 240 điểm dùng được, số đuôi 202 chỉ có điểm của bill tối nay (đang chờ)
+  const NGAY = 864e5, A = "0900000101", B = "0900000202", tv = (phone, at) => ({ phone, joinedAt: at, consent: "v2" });
+  const diem = (phone, points, amount, table, at) => ({ kind: "earn", phone, points, amount, table, at, by: "dữ liệu mẫu" });
+  return { idols, reviews, moderation: {}, notes: {}, bills: {}, redeemed: {}, bookings: {}, tableHolds: {}, idolLoad: {},
+    members: { [A]: tv(A, now - 9 * NGAY), [B]: tv(B, now - 36e5) },
+    points: { mau1: diem(A, 90, 3e6, "C1", now - 8 * NGAY), mau2: diem(A, 150, 5e6, "V2", now - 2 * NGAY), mau3: diem(B, 60, 2e6, "C3", now - 6e5) } };
 }
 if (!data) { data = seed(); try { save(); } catch (_) {} }
 
