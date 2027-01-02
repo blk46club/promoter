@@ -2,7 +2,7 @@
    chảy tới chỗ trống trên màn hình rồi phồng thành nút, và đi theo khi khách cuộn.
    - chỉ đậu ở chỗ không có chữ, ảnh, nút. nội dung sắp trôi tới thì thu thành giọt nhỏ, chảy sang chỗ trống khác.
    - hết chỗ trống thì nước chảy ngược về nút trên đầu trang.
-   - chỉ chạy ở trang lineup của khách. index.html tải file này khi khách đã ở lại, nên không làm chậm lần mở đầu.
+   - chỉ chạy ở trang lineup và trang photo moment (anh Minh 2/1) của khách. index.html tải file này khi khách đã ở lại, nên không làm chậm lần mở đầu.
    - đứng yên thì ngừng vẽ, để khỏi tốn pin. máy bật "giảm chuyển động" thì nút chỉ hiện và ẩn, không chảy.
    không đọc hay ghi Firestore. */
 const NS="http://www.w3.org/2000/svg",TAU=Math.PI*2,O=4; // O = cạnh ô (px) của bản đồ chỗ trống
@@ -143,7 +143,7 @@ export function batDau({an,cho=0}){
   let khung=0,luc=0,daDat=false,hen=0,henQuet=0;
   const vong=t=>{const dt=kep((t-luc)/1000,.004,.034);luc=t;khung=buoc(dt)?requestAnimationFrame(vong):0};
   const day_=()=>{if(tt==="tat"||khung||document.hidden)return;if(nghi<0)nghi=0;luc=performance.now()-16;khung=requestAnimationFrame(vong)};
-  const duoc=()=>document.body.classList.contains("v-lineup")&&!daDat&&!an();
+  const duoc=()=>/\bv-(lineup|photo)\b/.test(document.body.className)&&!daDat&&!an();
   function mo(){if(tt!=="tat"||!duoc())return;quet();syCu=scrollY;vsy=0;dau=top.getBoundingClientRect().bottom;const h=nha();P.x=h.x;P.y=h.y;
     if(tinh){tt="tinh";document.body.append(nut);nut.classList.add("nn-tinh");datTinh();return}
     Object.assign(P,{vx:0,vy:0,s:0,vs:0});M.forEach(m=>m.a=m.v=0);muc=1;dich=null;vet4=[];nghi=0;document.body.append(svg,nut);hb.classList.add("nn-voi");hb.append(lop);doi("ri");day_()}
@@ -156,7 +156,7 @@ export function batDau({an,cho=0}){
     if(!duoc())return dongLai();if(tt==="tat")return mo();quet();if(tt==="tinh")datTinh();else day_()},160)};
   new MutationObserver(quetLai).observe(app,{childList:true,subtree:true});
   new MutationObserver(()=>{if(!duoc())dongLai();else quetLai()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
-  app.addEventListener("scroll",quetLai,{capture:true,passive:true});app.addEventListener("load",quetLai,true);addEventListener("resize",quetLai);
+  app.addEventListener("scroll",quetLai,{capture:true,passive:true});app.addEventListener("load",quetLai,true);app.addEventListener("click",quetLai);addEventListener("resize",quetLai); // click: "xem thêm" ở photo moment chỉ đổi class, không thêm thẻ mới
   document.addEventListener("visibilitychange",day_);
   setInterval(()=>{if(tt==="chay"&&!khung&&!document.hidden&&!document.querySelector("dialog[open]")){dong(.7);day_()}},7000); // lâu lâu gợn nhẹ một cái
   /* chạm xuống là gợn sóng, nhấc tay là mở form, điền sẵn đêm khách đang xem.
