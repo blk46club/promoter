@@ -26,6 +26,10 @@ const THEM = ["MOMENTS", "TITLE_ART", "titleOf", "HOTLINE", "MAP_URL", "ICO_ARW"
 const KEM = ["HOTLINE_SHOW", "MENU_URL", "NYE_TO", "NYE_0H"]; // khai báo chung dòng với HOTLINE, MAP_URL, NYE_FROM
 const SO_DEM_KHAC = 6; // số đêm sắp tới liệt kê cuối trang
 
+/* link quảng cáo trỏ thẳng vào trang đêm (?src=...): nhớ nguồn vào đúng chỗ readSrc() của trang chính đọc, để khách bấm
+   "giữ bàn đêm này" vẫn tính đúng nguồn. trang chính tự làm sạch chữ khi đọc. khách từ google thì chỉ ghi khi chưa có nguồn nào. */
+const NHO_NGUON = `try{const q=new URLSearchParams(location.search),k="blk46:src",v=q.get("src")||[q.get("utm_source"),q.get("utm_campaign")].filter(Boolean).join("-")||(q.get("fbclid")?/Instagram/i.test(navigator.userAgent)?"ig":"fb":!localStorage.getItem(k)&&/google\\./i.test(document.referrer)?"google":"");if(/[a-z0-9]/i.test(v))localStorage.setItem(k,JSON.stringify({v:v.slice(0,60),t:Date.now()}))}catch(_){}`;
+
 // kích thước ảnh (rộng, cao) đọc thẳng từ đầu file webp / jpg / png, không cần thư viện. không đọc được thì null
 function coAnh(file) {
   const b = fs.readFileSync(file);
@@ -220,6 +224,7 @@ ${khac ? `<ul>${khac}</ul>` : ""}
 </section>
 </main>
 <footer><div class="wrap"><p>BLK46® · tầng 1, 46 mã mây, hà nội · <a href="${esc(L.MAP_URL)}" target="_blank" rel="noopener">xem bản đồ</a> · <a href="tel:${esc(L.HOTLINE)}">${esc(L.HOTLINE_SHOW)}</a></p></div></footer>
+<script>${NHO_NGUON}</script>
 <script>(()=>{const n=Date.now();if(n>${het})document.body.classList.add("qua");document.querySelectorAll("[data-het]").forEach(e=>{if(n>+e.dataset.het)e.remove()})})()</script>
 ${nye ? `<script type="module">import("/phao-hoa.js").then(m=>m.gan(${L.NYE_0H})).catch(()=>{})</script>\n` : ""}</body>
 </html>
